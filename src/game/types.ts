@@ -1,5 +1,17 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/**
+ * The saved slot a run belongs to, beside its theme. Every run today is its difficulty's slot, so a mode
+ * equals its difficulty; `classic` is the level-schedule slot, which this build can't read or write yet.
+ */
+export type RunMode = Difficulty | 'classic';
+
+/** From level `from` onwards a schedule draws words of this tier (until the next step). */
+export interface TierStep {
+  from: number;
+  tier: Difficulty;
+}
+
 /** A category that owns a word bank. */
 export type CategoryId = 'filmy' | 'khana' | 'safar' | 'cricket' | 'tyohar';
 

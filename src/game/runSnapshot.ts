@@ -1,5 +1,5 @@
 /**
- * The saved form of one run: the document kept for each theme + difficulty.
+ * The saved form of one run: the document kept for each theme + mode (a mode is a difficulty so far).
  * One JSON document holds everything that has to agree (the rules the run
  * started under, the complete run, the matching shuffle bag, the best score
  * and the terminal outcome), so a single completed write is a transition.
@@ -13,17 +13,26 @@ import { defaultGameConfig, mergeGameConfig, validateGameConfig, type GameConfig
 import type { ClueSettings } from './difficulty';
 import { Ladder, activeLadder, type Rung } from './milestones';
 import { livesLeft, type RunState, type WordPlay } from './run';
+import { upgradeDoc } from './runMigration';
 import type { BagState } from './shuffleBag';
-import type { CategoryId, ClueLevel, Difficulty, ThemeId, Word } from './types';
+import type { CategoryId, ClueLevel, Difficulty, RunMode, ThemeId, Word } from './types';
 
-/** Bump when the document layout changes. Other versions recover visibly instead of loading. */
-export const SCHEMA_VERSION = 1;
-/** Bump when the meaning of the saved rules (how actions use them) changes. */
-export const RULES_VERSION = 1;
+/**
+ * Bump when the document layout changes, and add a step to `runMigration.ts`. A version with no step
+ * recovers visibly instead of loading. 2 added `mode`.
+ */
+export const SCHEMA_VERSION = 2;
+/** Bump when the meaning of the saved rules (how actions use them) changes. 2 added `rules.draw`. */
+export const RULES_VERSION = 2;
 
 const MAX_COUNT = 1_000_000;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 const THEMES: readonly ThemeId[] = [...CATEGORIES, 'masala'];
+
+/** How a run picks its next word. Only the shuffle bag exists so far. */
+export interface DrawRule {
+  kind: 'bag';
+}
 
 /** The rules a run was started under. Actions on a saved run read these, never the live config. */
 export interface SavedRules {
@@ -31,6 +40,7 @@ export interface SavedRules {
   clues: ClueSettings;
   /** Word tiers the run draws from. */
   pool: Difficulty[];
+  draw: DrawRule;
 }
 
 /** A positive best only; a zero-only best is stored as `null` ("not played yet"). */
@@ -55,6 +65,9 @@ export interface SlotDoc {
   schema: typeof SCHEMA_VERSION;
   rulesVersion: typeof RULES_VERSION;
   theme: ThemeId;
+  /** The slot this run is saved in. For every run so far it equals `difficulty`. */
+  mode: RunMode;
+  /** The rules tier the engine reads lives and clues from. */
   difficulty: Difficulty;
   /** Identity of this run. A New run gets a new one. */
   runId: string;
@@ -78,6 +91,7 @@ export function currentRules(difficulty: Difficulty, rungs: readonly Rung[] = ac
     config: mergeGameConfig(defaultGameConfig, { ladder: rungs }),
     clues: { showChips: d.showChips, shownClues: [...d.shownClues], hiddenClues: [...d.hiddenClues] },
     pool: [...d.pool],
+    draw: { kind: 'bag' },
   };
 }
 
@@ -193,10 +207,15 @@ function readRules(v: unknown): SavedRules {
   const pool = v.pool;
   need(Array.isArray(pool) && pool.length > 0 && pool.every((d) => DIFFICULTY_ORDER.includes(d as Difficulty)), 'rules.pool: bad tiers');
   need(new Set(pool as string[]).size === (pool as string[]).length, 'rules.pool: repeated tiers');
+  need(isRecord(v.draw), 'rules.draw: missing');
+  const draw = v.draw as Record<string, unknown>;
+  need(draw.kind !== 'schedule', 'rules.draw: a schedule is not readable in this build');
+  need(draw.kind === 'bag', 'rules.draw: unknown kind');
   return {
     config: (checked as { ok: true; config: GameConfig }).config,
     clues: { showChips: clues.showChips as boolean, shownClues: readClueLevels(clues.shownClues, 'rules.clues.shownClues'), hiddenClues: readClueLevels(clues.hiddenClues, 'rules.clues.hiddenClues') },
     pool: [...(pool as Difficulty[])],
+    draw: { kind: 'bag' },
   };
 }
 
@@ -295,6 +314,8 @@ function readSlotBest(v: unknown, name: string): BestScore | null {
 
 function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Difficulty): SlotDoc {
   need(THEMES.includes(o.theme as ThemeId) && o.theme === theme && o.difficulty === difficulty, 'document is for another slot');
+  need(o.mode !== 'classic', 'mode: classic is not readable in this build');
+  need(o.mode === difficulty, 'mode: does not match the slot');
   need(typeof o.runId === 'string' && o.runId.length > 0 && o.runId.length <= 80, 'runId');
   need(isCount(o.revision), 'revision');
   const rules = readRules(o.rules);
@@ -325,6 +346,7 @@ function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Diffic
     schema: SCHEMA_VERSION,
     rulesVersion: RULES_VERSION,
     theme,
+    mode: difficulty,
     difficulty,
     runId: o.runId as string,
     revision: o.revision as number,
@@ -337,7 +359,10 @@ function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Diffic
   };
 }
 
-/** Validates a stored document for one slot. Never throws; a bad document says why and what is still trustworthy. */
+/**
+ * Validates a stored document for one slot. Never throws; a bad document says why and what is still trustworthy.
+ * A document from an older build is upgraded in memory first (`runMigration.ts`); nothing is written.
+ */
 export function parseDoc(raw: string, theme: ThemeId, difficulty: Difficulty): ParseResult {
   let data: unknown;
   try {
@@ -352,11 +377,12 @@ export function parseDoc(raw: string, theme: ThemeId, difficulty: Difficulty): P
     const bag = readBag(data.bag);
     return { best: betterBest(a.ok ? a.best : null, b.ok ? b.best : null), bag };
   };
-  if (data.schema !== SCHEMA_VERSION || data.rulesVersion !== RULES_VERSION) {
+  const upgraded = upgradeDoc(data);
+  if (upgraded.schema !== SCHEMA_VERSION || upgraded.rulesVersion !== RULES_VERSION) {
     return { ok: false, reason: 'unsupported', detail: `schema ${String(data.schema)} / rules ${String(data.rulesVersion)}`, salvage: salvage() };
   }
   try {
-    return { ok: true, doc: validate(data, theme, difficulty) };
+    return { ok: true, doc: validate(upgraded, theme, difficulty) };
   } catch (e) {
     return { ok: false, reason: 'corrupt', detail: e instanceof Invalid ? e.message : 'unreadable', salvage: salvage() };
   }
