@@ -9,7 +9,7 @@ import { assertReleaseEnv } from './src/lib/releaseGuard.ts';
 assertReleaseEnv(process.env);
 
 /**
- * App config. The name and bundle IDs are placeholders until the open
+ * App config. The bundle IDs are placeholders until the open
  * decisions are made. The web origin is the real production address
  * (https://hangman-desi.vercel.app). They all live in src/config/game.json.
  */
