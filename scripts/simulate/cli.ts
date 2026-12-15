@@ -21,7 +21,7 @@ export interface Io {
   err(text: string): void;
 }
 
-const THEMES: readonly string[] = [...CATEGORY_IDS, 'masala'];
+const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
 
 export interface CliOptions {

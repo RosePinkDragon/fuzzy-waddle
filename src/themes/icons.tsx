@@ -71,12 +71,6 @@ export const ICONS = {
   dadiChat: [p('M4 5h16v11H10l-5 4v-4H4z'), p('M8 10.5h.01M12 10.5h.01M16 10.5h.01')],
   diya: [p('M3 14h18a9 5 0 0 1-18 0z'), p('M12 3c2 2.5 2 4.5 0 6.5-2-2-2-4 0-6.5z')],
   broom: [p('M15 3l-4 8'), p('M7 11h8l2 10H5z'), p('M9 15v6M13 15v6')],
-
-  // Masala Mix
-  bulb: [p('M9 18h6M10 21h4'), p('M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z')],
-  book: [p('M5 4h13v16H7a2 2 0 0 1-2-2z'), p('M5 18a2 2 0 0 1 2-2h11'), p('M9 8h6')],
-  uturn: [p('M7 20V9a5 5 0 0 1 10 0v9'), p('M14 15l3 3 3-3')],
-  exit: [p('M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'), p('M10 16l-4-4 4-4'), p('M6 12h10')],
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof ICONS;

@@ -256,25 +256,6 @@ describe('a run through the hook', () => {
     expect(second.calls.act.filter((a) => a === 'newRun:saved')).toHaveLength(1);
   });
 
-  it('keeps a Masala Mix word concealed until its reel lands, on every mount', async () => {
-    const storage = new FakeStorage();
-    const first = await mount(storage, { theme: 'masala' });
-    expect(game(first).reelLanded).toBe(false);
-    expect(game(first).powerEnabled).toEqual([false, false, false, false]);
-    await press(first, wrongLetters(first)[0]);
-    expect(game(first).run!.current!.wrong).toEqual([]);
-    await act(async () => game(first).onReelLanded());
-    expect(game(first).reelLanded).toBe(true);
-    await press(first, wrongLetters(first)[0]);
-    expect(game(first).run!.current!.wrong).toHaveLength(1);
-    await first.hook.unmount();
-
-    const second = await mount(storage, { theme: 'masala' });
-    expect(game(second).reelLanded).toBe(false);
-    await act(async () => game(second).onReelLanded());
-    expect(game(second).reelLanded).toBe(true);
-  });
-
   it('shows the replaced word once and clears it when dismissed', async () => {
     const storage = new FakeStorage();
     const first = await mount(storage);
@@ -563,7 +544,7 @@ describe('the difficulty picker: New run and finished runs', () => {
   });
 
   it('when the run changed since the sheet opened, it sends no new run, closes the sheet and looks again', async () => {
-    const theme = use('masala');
+    const theme = use('khana');
     await runStore.open(theme, 'medium');
     const seen = await stored(theme, 'medium');
     await render(createElement(DifficultyPicker));

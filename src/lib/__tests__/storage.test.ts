@@ -39,7 +39,7 @@ describe('storage wrapper', () => {
 
   it('keeps the key format stable (it is a persistence contract)', () => {
     expect(keys.bag('filmy', 'easy')).toBe('bag:filmy:easy');
-    expect(keys.best('masala', 'hard')).toBe('best:masala:hard');
+    expect(keys.best('khana', 'hard')).toBe('best:khana:hard');
     expect(keys.run('filmy', 'medium')).toBe('run:filmy:medium');
     expect(keys.playerName).toBe('playerName');
   });

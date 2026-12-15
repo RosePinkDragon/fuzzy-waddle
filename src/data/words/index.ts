@@ -37,13 +37,13 @@ function playable(w: Word): boolean {
 }
 
 /**
- * Words a run of this theme and difficulty draws from. Masala Mix uses every category.
+ * Words a run of this theme and difficulty draws from.
  * A saved run passes the word tiers it was started with; everything else reads the live ones.
  */
 export function poolFor(theme: ThemeId, difficulty: Difficulty, poolTiers: readonly Difficulty[] = poolDifficulties(difficulty)): Word[] {
   const tiers = new Set(poolTiers);
   return ALL_WORDS.filter(
-    (w) => (theme === 'masala' || w.category === theme) && tiers.has(w.difficulty) && playable(w),
+    (w) => w.category === theme && tiers.has(w.difficulty) && playable(w),
   );
 }
 

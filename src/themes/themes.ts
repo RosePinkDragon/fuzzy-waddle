@@ -1,12 +1,12 @@
 /**
- * The six themes as config. Adding a category means adding an entry here (plus
+ * The five themes as config. Adding a category means adding an entry here (plus
  * copy in src/copy/strings.ts, scenes and a word bank), not new screens.
  * Colours are the exact values from design/source/*.dc.html.
  */
 import { themeCopy } from '@/copy/strings';
 import type { ThemeId } from '@/game/types';
 
-import { cricketScenes, filmyScenes, khanaScenes, masalaScenes, safarScenes, tyoharScenes } from './scenes';
+import { cricketScenes, filmyScenes, khanaScenes, safarScenes, tyoharScenes } from './scenes';
 import type { Theme } from './types';
 
 const STAMP = { winSize: 28, winRotate: -6, loseSize: 28 };
@@ -206,48 +206,9 @@ export const THEMES: Record<ThemeId, Theme> = {
     scenes: tyoharScenes,
     categoryChip: { bg: '#2A0E3A', text: '#FF9F1C', border: '#FF9F1C' },
   },
-  masala: {
-    id: 'masala',
-    copy: themeCopy.masala,
-    mixed: true,
-    colors: {
-      bg: '#1E1A17',
-      panel: '#2C2621',
-      border: '#4A3F35',
-      accent: '#F2B705',
-      text: '#FFF4DC',
-      muted: '#EAD9C0',
-      onAccent: '#1E1A17',
-      chip: { bg: '#F3E3C4', text: '#5A3A10' },
-      badge: { bg: '#F2B705', text: '#1E1A17' },
-      primary: { bg: '#F2B705', text: '#1E1A17' },
-      keyRight: { bg: '#F2B705', text: '#1E1A17' },
-      keyWrong: { bg: '#2A231E', text: '#A89482' },
-      winStamp: '#F2B705',
-      card: { bg: '#FFF4DC', text: '#1E1A17', label: '#8A3A10', dash: '#D9C4A0', foot: '#5A4A3A' },
-    },
-    scene: {
-      game: { bg: '#2C2621' },
-      win: { bg: '#2C2621', border: { width: 1, color: '#4A3F35' } },
-      lose: { bg: '#2C2621' },
-    },
-    stamp: STAMP,
-    lives: {
-      kind: 'letters',
-      groups: ['DESI', 'MASTI'],
-      fontSize: 15,
-      live: '#F2B705',
-      used: '#A89482',
-      strike: '#E2402F',
-      locked: '#4A3F35',
-    },
-    powerUpIcons: ['bulb', 'book', 'uturn', 'exit'],
-    scenes: masalaScenes,
-    categoryChip: { bg: '#1E1A17', text: '#F2B705', border: '#F2B705' },
-  },
 };
 
-export const THEME_ORDER: ThemeId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar', 'masala'];
+export const THEME_ORDER: ThemeId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 
 export function themeFor(id: ThemeId): Theme {
   return THEMES[id];

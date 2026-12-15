@@ -17,13 +17,11 @@ import { maxLives, type RunState } from '@/game/run';
 import { ladderOf, type SavedRules } from '@/game/runSnapshot';
 import type { Word } from '@/game/types';
 import { challengeUrl } from '@/lib/share';
-import { THEMES } from '@/themes/themes';
 import type { Theme } from '@/themes/types';
 
-/** Facts under the solved word: its chips, led by the category in Masala Mix. */
-export function wordFacts(theme: Theme, word: Word): string {
-  const facts = theme.mixed ? [THEMES[word.category].copy.name, ...word.chips] : word.chips;
-  return facts.slice(0, 2).join(' · ');
+/** Facts under the solved word: its first two chips. */
+export function wordFacts(word: Word): string {
+  return word.chips.slice(0, 2).join(' · ');
 }
 
 interface MilestoneViewProps {
@@ -79,7 +77,7 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules 
       <View style={styles.word}>
         <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} maxLines={3} />
         <Txt size={13} lh={1.4} color={colors.muted}>
-          {wordFacts(theme, word)}
+          {wordFacts(word)}
         </Txt>
       </View>
 

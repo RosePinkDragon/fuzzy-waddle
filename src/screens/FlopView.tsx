@@ -17,14 +17,12 @@ import { bestToShow, ladderOf, type SavedRules } from '@/game/runSnapshot';
 import type { Word } from '@/game/types';
 import type { Best } from '@/lib/storage';
 import { challengeUrl } from '@/lib/share';
-import { THEMES } from '@/themes/themes';
 import type { Theme } from '@/themes/types';
 
 export const FLOP_STAMP = '#FF5A64';
 
-/** "(1998)" for films with a year chip, "(Safar)" in Masala Mix. */
-export function answerSuffix(theme: Theme, word: Word): string {
-  if (theme.mixed) return ` (${THEMES[word.category].copy.name})`;
+/** "(1998)" for films with a year chip. */
+export function answerSuffix(word: Word): string {
   const year = word.chips.find((c) => /^\d{4}$/.test(c));
   return year ? ` (${year})` : '';
 }
@@ -78,7 +76,7 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDiffi
           <Txt size={14} weight={800} lh={1.35} color={colors.text}>
             {displayAnswer(word.answer, word.display)}
           </Txt>
-          {`${answerSuffix(theme, word)}.`}
+          {`${answerSuffix(word)}.`}
         </Txt>
       </View>
 

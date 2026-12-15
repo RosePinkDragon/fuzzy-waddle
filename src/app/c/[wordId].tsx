@@ -63,7 +63,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
       <Screen theme={theme} testID="challenge-landing">
         <Header label={GAME_NAME.toUpperCase()} title={copy.name} onBack={home} backLabel={challenge.home} />
         <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} style={styles.scene}>
-          <Scene marks={lifeMarks(word.difficulty, 0)} category={word.category} spinKey={null} instantReel />
+          <Scene marks={lifeMarks(word.difficulty, 0)} />
         </SceneBox>
         <View style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.border }]}>
           <Txt size={11} weight={800} em={0.14} lh={1.3} color={colors.accent}>
@@ -98,8 +98,6 @@ function Challenge({ word, from }: { word: Word; from: string }) {
         theme={theme}
         run={run}
         mode="challenge"
-        reelLanded
-        onReelLanded={game.onReelLanded}
         onPress={game.press}
         onPower={game.usePower}
         powerEnabled={game.powerEnabled}
@@ -135,7 +133,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
       <View style={styles.word}>
         <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />
         <Txt size={13} lh={1.4} color={colors.muted}>
-          {wordFacts(theme, word)}
+          {wordFacts(word)}
         </Txt>
       </View>
       <View style={styles.center}>

@@ -28,7 +28,7 @@ jest.setTimeout(30000);
 const bgOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)?.backgroundColor;
 
 describe('run route while the saved run loads', () => {
-  it.each(['safar', 'khana', 'cricket', 'tyohar', 'masala', 'filmy'] as const)(
+  it.each(['safar', 'khana', 'cricket', 'tyohar', 'filmy'] as const)(
     'shows a %s placeholder, not nothing',
     async (theme) => {
       mockParams = { theme, difficulty: 'easy' };

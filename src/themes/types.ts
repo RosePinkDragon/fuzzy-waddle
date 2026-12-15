@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { ThemeCopy } from '@/copy/strings';
 import type { LifeMark } from '@/game/difficulty';
-import type { CategoryId, ThemeId } from '@/game/types';
+import type { ThemeId } from '@/game/types';
 
 import type { IconName } from './icons';
 
@@ -29,7 +29,7 @@ export interface MarkStyle {
 export type LivesStyle =
   | {
       kind: 'letters';
-      /** Words whose letters are the nine marks, e.g. ['BOLLYWOOD'] or ['DESI', 'MASTI']. */
+      /** Words whose letters are the nine marks, e.g. ['BOLLYWOOD']. */
       groups: string[];
       fontSize: number;
       live: string;
@@ -50,12 +50,6 @@ export type LivesStyle =
 
 export interface SceneProps {
   marks: LifeMark[];
-  /** Masala Mix: the category the current word came from (drives the slot reel). */
-  category?: CategoryId | null;
-  /** Masala Mix: changes per word to start a reel spin. */
-  spinKey?: string | null;
-  onReelLanded?: () => void;
-  instantReel?: boolean;
 }
 
 export interface ThemeScenes {
@@ -71,8 +65,6 @@ export interface ThemeScenes {
 export interface Theme {
   id: ThemeId;
   copy: ThemeCopy;
-  /** Draws each word from a random category (Masala Mix): adds the slot reel and category chip. */
-  mixed?: boolean;
   colors: {
     bg: string;
     panel: string;
@@ -102,6 +94,6 @@ export interface Theme {
   lives: LivesStyle;
   powerUpIcons: [IconName, IconName, IconName, IconName];
   scenes: ThemeScenes;
-  /** For Masala Mix's category chip: how a category is shown inside another theme. */
+  /** The category chip: how a category is shown on a challenge landing. */
   categoryChip: { bg: string; text: string; border: string };
 }

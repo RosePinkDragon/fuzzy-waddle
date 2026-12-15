@@ -80,8 +80,6 @@ function Run({ themeId, difficulty }: { themeId: ThemeId; difficulty: Difficulty
         run={run}
         rules={doc.rules}
         mode="run"
-        reelLanded={game.reelLanded}
-        onReelLanded={game.onReelLanded}
         onPress={game.press}
         onPower={game.usePower}
         powerEnabled={game.powerEnabled}

@@ -27,7 +27,7 @@ export const RULES_VERSION = 2;
 
 const MAX_COUNT = 1_000_000;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
-const THEMES: readonly ThemeId[] = [...CATEGORIES, 'masala'];
+const THEMES: readonly ThemeId[] = CATEGORIES;
 
 /** How a run picks its next word. Only the shuffle bag exists so far. */
 export interface DrawRule {

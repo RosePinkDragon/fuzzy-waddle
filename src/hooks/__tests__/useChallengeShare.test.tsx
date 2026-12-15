@@ -20,7 +20,7 @@ jest.mock('@/lib/share', () => ({ shareText: jest.fn(() => Promise.resolve('shar
 // The first render on a cold cache loads the whole component graph.
 jest.setTimeout(30000);
 
-const THEME_IDS: ThemeId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar', 'masala'];
+const THEME_IDS: ThemeId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 
 /** Mounts the hook the way the run route does: a share button, with the prompt beside it. */
 function Harness({ themeId, build }: { themeId: ThemeId; build: (name: string) => string }) {
