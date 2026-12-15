@@ -1,6 +1,6 @@
 # [Game name] — v1 build brief
 
-Indian hangman for phones: endless runs across six desi categories, with filmy humour throughout. The name isn't decided yet, so keep it in one config value (placeholder `[Game name]`).
+Indian hangman for phones: endless runs across five desi categories, with filmy humour throughout. The name isn't decided yet, so keep it in one config value (placeholder `[Game name]`).
 
 Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4Eq (private until the owner shares it). Rendered PNGs of every screen are in `design/screens/`, and the mockup source files are in `design/source/`.
 
@@ -15,9 +15,9 @@ Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4E
 
 | Screen | Status |
 |---|---|
-| Game (×6 themes) | Designed — `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar`, `MasalaMix` |
-| Milestone win (×6) | Designed — `Win`, `KhanaWin`, … |
-| Run over / flop (×6) | Designed — `Lose`, `KhanaLose`, … |
+| Game (×5 themes) | Designed — `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` |
+| Milestone win (×5) | Designed — `Win`, `KhanaWin`, … |
+| Run over / flop (×5) | Designed — `Lose`, `KhanaLose`, … |
 | Home (category picker) | **Not designed** — build in the same style, flag for review |
 | Difficulty picker | **Not designed** — same |
 | Challenge landing | **Not designed** — "<name> ne challenge kiya!" then a one-word game, then "Challenge back" |
@@ -47,7 +47,6 @@ The lives sign always shows 9 marks, with pre-locked ones drawn much fainter tha
 | Safar | 9 coaches |
 | Cricket | 9 wickets |
 | Tyohar | 9 diyas |
-| Masala Mix | letters of DESI MASTI |
 
 **Milestones**
 - Clubs come at a set number of hits: 50 Cr Club (10), 100 Cr (20), 200 Cr (35), 500 Cr (55), 1000 Cr (80). Keep the ladder in config and continue it sensibly after 1000.
@@ -57,14 +56,12 @@ The lives sign always shows 9 marks, with pre-locked ones drawn much fainter tha
 - Four slots, and each slot does the same thing in every theme. Only the name and icon change.
 - Each run starts with 2 of slot 1 and 1 of each of the others. These numbers live in config.
 
-| Slot | Does | Filmy | Khana | Safar | Cricket | Tyohar | Masala Mix |
-|---|---|---|---|---|---|---|---|
-| 1 | Reveal a letter | Director's Cut | Chakh Lo | Window Seat | Free Hit | Phuljhadi | Jugaad |
-| 2 | Extra clue | Trailer | Maa se Pucho | Rasta Pucho | Commentary | Dadi se Pucho | Gyaan |
-| 3 | Undo a wrong guess | Flashback | Aloo Daalo | Chain Kheecho | DRS | Diya Jalao | U-Turn |
-| 4 | Remove 3 wrong letters | Censor Board | Chhaan Lo | TC Check | Run Out | Safai | Bhagao |
-
-**Masala Mix:** each word comes from a random category. A slot-reel animation reveals the category before the word, and the category chip shows in the clue box as the first clue.
+| Slot | Does | Filmy | Khana | Safar | Cricket | Tyohar |
+|---|---|---|---|---|---|---|
+| 1 | Reveal a letter | Director's Cut | Chakh Lo | Window Seat | Free Hit | Phuljhadi |
+| 2 | Extra clue | Trailer | Maa se Pucho | Rasta Pucho | Commentary | Dadi se Pucho |
+| 3 | Undo a wrong guess | Flashback | Aloo Daalo | Chain Kheecho | DRS | Diya Jalao |
+| 4 | Remove 3 wrong letters | Censor Board | Chhaan Lo | TC Check | Run Out | Safai |
 
 **Randomness:** keep one shuffle bag per category + difficulty, so no word repeats until the pool is used up. Save it between runs.
 
@@ -92,7 +89,6 @@ The lives sign always shows 9 marks, with pre-locked ones drawn much fainter tha
 | Safar | #0F1E3D | #1A2C55 | #2F4A80 | #F5A524 | #F4F1E8 |
 | Cricket | #0B2A1A | #12402A | #1F6B45 | #E9F07A (correct keys #1F7A45) | #F4F1E8 |
 | Tyohar | #2A0E3A | #3B1652 | #6A2C8C | #FF9F1C | #FFF4E6 |
-| Masala Mix | #1E1A17 | #2C2621 | #4A3F35 | #F2B705 | #FFF4DC |
 
 Flop stamps use #FF5A64.
 
@@ -107,7 +103,6 @@ Write in Hinglish, WhatsApp tone, in Roman script. Keep functional UI (buttons, 
 | Safar | Pahunch Gaye! | Train Chhoot Gayi! | Agli wali pakad lena. | Agli train pakdo | Ek bhi train miss nahi hui. Tu bata? |
 | Cricket | Chhakka! | All Out! | Pitch hi kharab thi. | Phir se batting | Match jeeta, wo bhi last ball pe. Tu? |
 | Tyohar | Badhai Ho! | Light Chali Gayi! | Mehmaan aa gaye, ghar mein andhera. | Diye phir jalao | Saare diye jalte rahe. Tu bata? |
-| Masala Mix | Paisa Vasool! | Mirchi Lag Gayi! | Thanda paani piyo, phir aao. | Ek aur plate | Sab mix tha, phir bhi jeet gaya. Tu? |
 
 The milestone heading is "{Club} mein entry!". Keep all copy in one strings file so it's easy to swap. The lines are waiting on a review by real fans.
 
@@ -154,7 +149,7 @@ Online multiplayer, party games (Dumb Charades, Who Am I, etc.), daily puzzle, a
 
 ## 11. Done for the first build
 
-1. The app runs on web and in Expo Go. All six themes work end to end: home → difficulty → endless run → milestone → flop → restart, plus the challenge-link flow.
+1. The app runs on web and in Expo Go. All five themes work end to end: home → difficulty → endless run → milestone → flop → restart, plus the challenge-link flow.
 2. Screens closely match `design/screens/`. Home, difficulty picker and challenge landing follow the same style and are flagged for review.
 3. Unit tests cover lives, difficulty, the milestone ladder, shuffle bag, auto-reveal and power-ups.
 4. Draft word bank, about 30 words per category.
