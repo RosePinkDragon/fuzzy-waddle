@@ -1,5 +1,5 @@
 import { ALPHABET, lettersOf } from '../answer';
-import { upgradeDoc } from '../runMigration';
+import { MIGRATION_STEPS, upgradeDoc } from '../runMigration';
 import { parseDoc, serializeDoc, RULES_VERSION, SCHEMA_VERSION, type SlotDoc } from '../runSnapshot';
 import { reduce, type SessionAction, type SessionEnv } from '../runSession';
 import type { Difficulty } from '../types';
@@ -244,6 +244,25 @@ describe('upgradeDoc', () => {
     expect(upgradeDoc(v2)).toBe(v2);
     for (const doc of [{ schema: 3, rulesVersion: 2 }, { schema: 1, rulesVersion: 2 }, { schema: 2, rulesVersion: 1 }, {}]) {
       expect(upgradeDoc(doc)).toBe(doc);
+    }
+  });
+
+  it('chains its steps one into the next and ends at this build\'s versions', () => {
+    const [first] = MIGRATION_STEPS;
+    expect(first.from).toEqual({ schema: 1, rulesVersion: 1 });
+    MIGRATION_STEPS.slice(1).forEach((step, i) => expect(step.from).toEqual(MIGRATION_STEPS[i].to));
+    expect(MIGRATION_STEPS[MIGRATION_STEPS.length - 1].to).toEqual({ schema: SCHEMA_VERSION, rulesVersion: RULES_VERSION });
+  });
+
+  it('overwrites a stray mode or draw on a version 1 document, because version 1 ignored them', () => {
+    const v1 = JSON.parse(V1_DOCS['easy.playing']);
+    v1.mode = 'classic';
+    v1.rules.draw = { kind: 'schedule', steps: [{ from: 1, tier: 'hard' }] };
+    const r = parseDoc(JSON.stringify(v1), 'filmy', 'easy');
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.doc.mode).toBe('easy');
+      expect(r.doc.rules.draw).toEqual({ kind: 'bag' });
     }
   });
 

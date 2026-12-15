@@ -17,7 +17,7 @@ export type RawDoc = Record<string, unknown>;
 interface Step {
   from: { schema: number; rulesVersion: number };
   to: { schema: number; rulesVersion: number };
-  /** Returns a new document; never changes its input. */
+  /** Returns a new document with this step's field changes; never changes its input. `upgradeDoc` stamps `to`. */
   apply(doc: RawDoc): RawDoc;
 }
 
@@ -33,8 +33,6 @@ const v1ToV2: Step = {
   to: { schema: 2, rulesVersion: 2 },
   apply: (doc) => ({
     ...doc,
-    schema: 2,
-    rulesVersion: 2,
     mode: doc.difficulty,
     ...(isRecord(doc.rules) ? { rules: { ...doc.rules, draw: { kind: 'bag' } } } : {}),
   }),
@@ -46,7 +44,9 @@ export const MIGRATION_STEPS: readonly Step[] = [v1ToV2];
 export function upgradeDoc(data: RawDoc): RawDoc {
   let doc = data;
   for (const step of MIGRATION_STEPS) {
-    if (doc.schema === step.from.schema && doc.rulesVersion === step.from.rulesVersion) doc = step.apply(doc);
+    if (doc.schema === step.from.schema && doc.rulesVersion === step.from.rulesVersion) {
+      doc = { ...step.apply(doc), schema: step.to.schema, rulesVersion: step.to.rulesVersion };
+    }
   }
   return doc;
 }
