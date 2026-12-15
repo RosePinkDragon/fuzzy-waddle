@@ -1,5 +1,5 @@
 import { answerProblem, lettersOf } from '@/game/answer';
-import { DIFFICULTY_ORDER } from '@/game/config';
+import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { layoutTiles } from '@/game/tileLayout';
 import type { ThemeId } from '@/game/types';
 
@@ -75,6 +75,17 @@ describe('word bank', () => {
     const themes: ThemeId[] = [...CATEGORY_IDS];
     for (const t of themes) {
       for (const d of DIFFICULTY_ORDER) expect(poolFor(t, d).length).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('gives every category a playable word in every tier Classic schedules, and enough easy words for its first step', () => {
+    for (const t of CATEGORY_IDS) {
+      const pool = poolFor(t, CLASSIC_RULES.rules, DIFFICULTY_ORDER);
+      for (const step of CLASSIC_RULES.schedule) {
+        expect(`${t} ${step.tier}:${pool.filter((w) => w.difficulty === step.tier).length > 0}`).toBe(`${t} ${step.tier}:true`);
+      }
+      const [first, second] = CLASSIC_RULES.schedule;
+      expect(pool.filter((w) => w.difficulty === first.tier).length).toBeGreaterThanOrEqual(second.from - first.from);
     }
   });
 

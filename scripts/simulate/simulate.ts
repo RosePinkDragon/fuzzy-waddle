@@ -5,8 +5,8 @@
  */
 import { continueRun, type RunState } from '@/game/run';
 import { seededRng } from '@/game/rng';
-import { emptyBag, type BagState } from '@/game/shuffleBag';
-import type { Rng, ThemeId, Difficulty } from '@/game/types';
+import { emptyBag, startingBag, type BagState } from '@/game/shuffleBag';
+import type { Rng, ThemeId, Difficulty, TierStep } from '@/game/types';
 import type { PowerUpSlot } from '@/game/powerUps';
 
 import type { Player, Policy } from './players';
@@ -59,6 +59,10 @@ export interface RunRecord {
   /** Words played, counting the one that was lost. */
   words: number;
   wordIds: string[];
+  /** The word tier of each word played, in order. */
+  tiers: Difficulty[];
+  /** The level of each word played: the hits so far plus one. */
+  levels: number[];
   /** Clubs entered (0 before the first). */
   clubs: number;
   /** Wrong guesses by ladder interval (0 is before the first club). */
@@ -83,6 +87,8 @@ export interface BatchOptions {
   policy: Policy;
   /** The word pool. The CLI passes `poolFor(theme, difficulty)`. */
   pool: PoolInfo;
+  /** Classic's tier schedule, or null/absent to draw from the whole bag as Easy, Medium and Hard do. */
+  schedule?: readonly TierStep[] | null;
 }
 
 export interface BatchResult {
@@ -101,26 +107,32 @@ export interface RunOptions extends Omit<BatchOptions, 'runs' | 'seed' | 'bags'>
 /** Plays one run. Returns the record and the bag as it ends. */
 export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState } {
   const { rules, pool, player, policy } = o;
+  const schedule = o.schedule ?? null;
   const drawRng = seededRng(mixSeed(o.seed, o.runIndex, STREAM.draw));
   const effectRng = seededRng(mixSeed(o.seed, o.runIndex, STREAM.effect));
   const playerSeed = mixSeed(o.seed, o.runIndex, STREAM.player);
 
   let run: RunState = rules.startRun(o.theme, o.difficulty);
-  let bag = o.bag;
+  // The same start-of-run check as `startDoc`: a scheduled run never opens on a harder tier because the carried bag ran low.
+  let bag = schedule ? startingBag(o.bag, pool.words, schedule) : o.bag;
   const misses: number[] = [];
   const bosses: BossRecord[] = [];
   const uses: PowerUpUse[] = [];
   const earned: number[] = run.powerUps.map(() => 0);
   const wordIds: string[] = [];
+  const tiers: Difficulty[] = [];
+  const levels: number[] = [];
   const seen = new Set<string>();
   let repeats = 0;
   let words = 0;
 
   while (run.status !== 'over' && words < o.cap) {
-    const drawn = drawWord(rules, run, bag, pool, drawRng);
+    const drawn = drawWord(rules, run, bag, pool, drawRng, schedule);
     run = drawn.run;
     bag = drawn.bag;
     const play = run.current!;
+    tiers.push(play.word.difficulty);
+    levels.push(run.hits + 1);
     const wordIndex = words;
     words += 1;
     wordIds.push(play.word.id);
@@ -185,6 +197,8 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
     hits: run.hits,
     words,
     wordIds,
+    tiers,
+    levels,
     clubs: (rules.ladder.reached(run.hits)?.index ?? -1) + 1,
     misses,
     bosses,
@@ -208,6 +222,7 @@ export function simulateBatch(options: BatchOptions): BatchResult {
       player: options.player,
       policy: options.policy,
       pool: options.pool,
+      schedule: options.schedule,
       seed: options.seed,
       runIndex,
       bag: options.bags === 'carry' ? bag : emptyBag(),
