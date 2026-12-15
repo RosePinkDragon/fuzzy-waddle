@@ -170,7 +170,7 @@ export const challengeMessage = (category: CategoryId, url: string) =>
 export const shareMessage = (line: string, url: string) => `${line} ${url}`;
 
 export const home = {
-  tagline: 'Desi hangman. Endless runs, filmy drama.',
+  tagline: 'Endless runs. Filmy drama.',
   pick: 'PICK A CATEGORY',
   best: (hits: number, club: string | null) => `Best: ${plural(hits, 'hit', 'hits')}${club ? ` · ${club}` : ''}`,
   noBest: 'Not played yet',
