@@ -24,8 +24,8 @@ import {
   type TerminalInfo,
 } from './runSnapshot';
 import { beginWord, continueRun, guess, startRun, type GuessResult, type RunState } from './run';
-import { drawBoss, drawNext, drawScheduled, type BagState } from './shuffleBag';
-import type { Difficulty, Rng, RunMode, ThemeId, TierStep, Word } from './types';
+import { drawBoss, drawNext, drawScheduled, startingBag, type BagState } from './shuffleBag';
+import type { Difficulty, Rng, RunMode, ThemeId, Word } from './types';
 
 /** The word bank, as the session needs it. `data/words` provides the real one. */
 export interface Content {
@@ -90,20 +90,6 @@ function drawInto(
       : drawNext(bag, pool.map((w) => w.id), env.rng);
   const word = pool.find((w) => w.id === drawn.id)!;
   return { run: beginWord(run, word, boss), bag: drawn.bag };
-}
-
-/**
- * The bag a scheduled run starts from. When the carried bag has fewer unused words of the first step's
- * tier than that step covers (its levels, at most the tier's size), the run would open on a harder tier,
- * so a fresh cycle starts and levels 1-5 are always easy. This is the one place a word can come back
- * before its whole category has been used (invariant 2, relaxed for Classic); inside a run nothing repeats.
- */
-function startingBag(bag: BagState, pool: readonly Word[], steps: readonly TierStep[]): BagState {
-  const first = steps[0];
-  const inTier = new Set(pool.filter((w) => w.difficulty === first.tier).map((w) => w.id));
-  const covers = steps.length > 1 ? steps[1].from - first.from : inTier.size;
-  const unused = bag.remaining.filter((id) => inTier.has(id)).length;
-  return unused >= Math.min(covers, inTier.size) ? bag : { remaining: [], ...(bag.last ? { last: bag.last } : {}) };
 }
 
 /**
