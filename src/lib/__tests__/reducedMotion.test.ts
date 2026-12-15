@@ -164,6 +164,58 @@ describe('the default instance', () => {
   });
 });
 
+describe('the default instance on the web', () => {
+  const realMatchMedia = (globalThis as { window?: { matchMedia?: unknown } }).window?.matchMedia;
+  const globals = globalThis as unknown as { window?: Record<string, unknown> };
+  let hadWindow = false;
+
+  afterEach(() => {
+    if (!hadWindow) delete globals.window;
+    else if (globals.window) globals.window.matchMedia = realMatchMedia;
+  });
+
+  /** Loads a fresh copy of the module on a fake web platform whose media query answers `matches`. */
+  function loadOnWeb(matches: boolean) {
+    hadWindow = typeof globals.window !== 'undefined';
+    if (!hadWindow) globals.window = {};
+    const matchMedia = jest.fn(() => ({ matches }));
+    globals.window!.matchMedia = matchMedia;
+    let mod: typeof import('../reducedMotion') | undefined;
+    let freshAdd: jest.Mock | undefined;
+    jest.isolateModules(() => {
+      // The isolated registry holds its own copy of react-native, so set the platform on that copy.
+      const rn = jest.requireActual('react-native') as typeof import('react-native');
+      (rn.Platform as { OS: string }).OS = 'web';
+      freshAdd = rn.AccessibilityInfo.addEventListener as jest.Mock;
+      freshAdd.mockClear();
+      freshAdd.mockImplementation(() => ({ remove: jest.fn() }));
+      mod = jest.requireActual('../reducedMotion');
+    });
+    return { source: mod!.reducedMotion, matchMedia, add: freshAdd! };
+  }
+
+  it('reports reduce motion on the first read, before any query answers', () => {
+    const { source, matchMedia } = loadOnWeb(true);
+    // No await: the browser answered synchronously, so the first frame is already right.
+    expect(source.get()).toBe(true);
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    source.dispose();
+  });
+
+  it('reports motion on when the browser setting is off', () => {
+    const { source } = loadOnWeb(false);
+    expect(source.get()).toBe(false);
+    source.dispose();
+  });
+
+  it('attaches the platform listener when the module loads, before anything reads it', () => {
+    const { source, add } = loadOnWeb(true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add.mock.calls[0][0]).toBe('reduceMotionChanged');
+    source.dispose();
+  });
+});
+
 describe('useReduceMotion', () => {
   it('flips when the source changes', async () => {
     const f = fakeEnv(false);
