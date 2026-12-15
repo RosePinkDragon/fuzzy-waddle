@@ -3,8 +3,8 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 /** A category that owns a word bank. */
 export type CategoryId = 'filmy' | 'khana' | 'safar' | 'cricket' | 'tyohar';
 
-/** A playable theme: every category, plus Masala Mix which draws from all of them. */
-export type ThemeId = CategoryId | 'masala';
+/** A playable theme: one per category. */
+export type ThemeId = CategoryId;
 
 export type WordStatus = 'draft' | 'approved';
 

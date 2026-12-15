@@ -151,17 +151,28 @@ describe('saving and resuming', () => {
     const store = makeStore(storage);
     const a = docOf(await store.open('filmy', 'easy'));
     const b = docOf(await store.open('filmy', 'medium'));
-    const c = docOf(await store.open('masala', 'easy'));
+    const c = docOf(await store.open('khana', 'easy'));
     await solve(store, a);
     expect(stored(storage, 'filmy', 'medium')).toEqual(b);
-    expect(stored(storage, 'masala', 'easy')).toEqual(c);
+    expect(stored(storage, 'khana', 'easy')).toEqual(c);
     expect(stored(storage).run.hits).toBe(1);
     expect([...storage.data.keys()].sort()).toEqual(
-      [keys.run('filmy', 'easy'), keys.run('filmy', 'medium'), keys.run('masala', 'easy')].sort(),
+      [keys.run('filmy', 'easy'), keys.run('filmy', 'medium'), keys.run('khana', 'easy')].sort(),
     );
     // Opening one slot never reads or rewrites another slot's document.
     const other = makeStore(storage);
     expect(docOf(await other.open('filmy', 'medium'))).toEqual(b);
+  });
+
+  it('leaves a retired theme\'s saved run (#124) alone: never read, rewritten or deleted', async () => {
+    const storage = new FakeStorage();
+    const old = '{"theme":"masala","difficulty":"easy","note":"from before the theme was removed"}';
+    storage.data.set('run:masala:easy', old);
+    const store = makeStore(storage);
+    await solve(store, docOf(await store.open('filmy', 'easy')));
+    expect(storage.data.get('run:masala:easy')).toBe(old);
+    expect(storage.writes).not.toContain('run:masala:easy');
+    expect([...storage.data.keys()].sort()).toEqual(['run:filmy:easy', 'run:masala:easy']);
   });
 });
 

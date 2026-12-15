@@ -20,8 +20,6 @@ interface TilesProps {
   /** Tile height / width (game 48/38, win 42/34). */
   aspect?: number;
   lineGap?: number;
-  /** Hide letters (Masala Mix while the reel spins). */
-  concealed?: boolean;
 }
 
 export function useTileLayout(answer: string, opts: Omit<TilesProps, 'answer' | 'shown'>): TileLayout {
@@ -39,19 +37,19 @@ export function useTileLayout(answer: string, opts: Omit<TilesProps, 'answer' | 
  * Answer tiles. Wrap at word breaks; shrink (to ~26px) when a word will not
  * fit on one line. Non-letters are always shown.
  */
-export function Tiles({ answer, shown, maxWidth, maxSize = 38, maxLines = 3, maxHeight, aspect = 48 / 38, lineGap = 8, concealed }: TilesProps) {
+export function Tiles({ answer, shown, maxWidth, maxSize = 38, maxLines = 3, maxHeight, aspect = 48 / 38, lineGap = 8 }: TilesProps) {
   const { colors } = useTheme();
   const reduced = useReduceMotion();
   const layout = useTileLayout(answer, { maxWidth, maxSize, maxLines, maxHeight, aspect, lineGap });
   const radius = Math.max(6, Math.round(layout.size * 0.21));
   return (
-    <View style={[styles.col, { gap: lineGap }]} accessibilityLabel={concealed ? undefined : describe(answer, shown)} accessible>
+    <View style={[styles.col, { gap: lineGap }]} accessibilityLabel={describe(answer, shown)} accessible>
       {layout.lines.map((line, li) => (
         <View key={li} style={[styles.row, { gap: layout.wordGap }]}>
           {line.map((word, wi) => (
             <View key={wi} style={[styles.row, { gap: layout.gap }]}>
               {word.map((t, ti) => {
-                const visible = !concealed && (t.auto || shown === 'all' || shown.has(t.ch));
+                const visible = (t.auto || shown === 'all' || shown.has(t.ch));
                 return visible ? (
                   <Animated.View
                     key={`${ti}-on`}

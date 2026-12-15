@@ -17,7 +17,7 @@ export function Chip({ text }: { text: string }) {
   );
 }
 
-/** Masala Mix: a category chip drawn in that category's own colours. */
+/** A category chip drawn in that category's own colours (challenge landing). */
 export function CategoryChip({ category }: { category: CategoryId }) {
   const t = THEMES[category];
   return (

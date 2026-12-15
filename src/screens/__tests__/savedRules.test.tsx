@@ -62,7 +62,7 @@ function ui2(el: ReactElement) {
 }
 
 const game = (doc: SlotDoc, rules?: SavedRules) => (
-  <GameView theme={theme} run={doc.run} rules={rules} mode="run" reelLanded onReelLanded={noop} onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
+  <GameView theme={theme} run={doc.run} rules={rules} mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
 );
 const milestone = (doc: SlotDoc, rules?: SavedRules) => (
   <MilestoneView theme={theme} run={doc.run} rules={rules} onKeepPlaying={noop} onBack={noop} share={noop} />

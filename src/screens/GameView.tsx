@@ -27,8 +27,6 @@ interface GameViewProps {
   theme: Theme;
   run: RunState;
   mode: 'run' | 'challenge';
-  reelLanded: boolean;
-  onReelLanded: () => void;
   onPress: (letter: string) => void;
   onPower: (slot: PowerUpSlot) => void;
   powerEnabled: boolean[];
@@ -39,7 +37,7 @@ interface GameViewProps {
   rules?: SavedRules;
 }
 
-export function GameView({ theme, run, mode, reelLanded, onReelLanded, onPress, onPower, powerEnabled, onBack, saved = true, rules }: GameViewProps) {
+export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules }: GameViewProps) {
   const { contentWidth, compact } = useScreenSize();
   const [sceneHeight, setSceneHeight] = useState(200);
   const play = run.current!;
@@ -48,8 +46,7 @@ export function GameView({ theme, run, mode, reelLanded, onReelLanded, onPress, 
   const left = livesLeft(run, rules?.config);
   const rungs = rules ? ladderOf(rules) : ladder;
   const signAbove = sceneHeight < SIGN_INSIDE_MIN;
-  const concealed = !!theme.mixed && !reelLanded;
-  const playing = run.status === 'playing' && !concealed;
+  const playing = run.status === 'playing';
 
   const shown = new Set(run.status === 'solved' ? lettersOf(answer) : play.correct);
   const inAnswer = lettersOf(answer);
@@ -106,24 +103,13 @@ export function GameView({ theme, run, mode, reelLanded, onReelLanded, onPress, 
           testID="game-scene"
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
-          <Scene
-            marks={marks}
-            category={play.word.category}
-            spinKey={`${play.word.id}:${run.hits}`}
-            onReelLanded={onReelLanded}
-          />
+          <Scene marks={marks} />
         </SceneBox>
       </View>
 
-      <Tiles
-        answer={answer}
-        shown={shown}
-        maxWidth={contentWidth}
-        maxHeight={compact ? 104 : 160}
-        concealed={concealed}
-      />
+      <Tiles answer={answer} shown={shown} maxWidth={contentWidth} maxHeight={compact ? 104 : 160} />
 
-      <CluePanel word={play.word} difficulty={run.difficulty} cluesRevealed={play.cluesRevealed} clues={rules?.clues} concealed={concealed} />
+      <CluePanel word={play.word} difficulty={run.difficulty} cluesRevealed={play.cluesRevealed} clues={rules?.clues} />
 
       <View style={styles.bottom}>
         <PowerUpBar counts={run.powerUps} enabled={playing ? powerEnabled : [false, false, false, false]} onUse={onPower} />

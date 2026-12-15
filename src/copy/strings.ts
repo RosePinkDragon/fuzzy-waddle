@@ -159,19 +159,6 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
     livesLabel: 'DIYAS',
     powerUps: ['Phuljhadi', 'Dadi se Pucho', 'Diya Jalao', 'Safai'],
   },
-  masala: {
-    label: 'MASALA MIX',
-    name: 'Masala Mix',
-    blurb: 'Sab kuch, thoda thoda',
-    winStamp: 'Paisa Vasool!',
-    flopStamp: 'Mirchi Lag Gayi!',
-    flopLine: 'Thanda paani piyo, phir aao.',
-    restart: 'Ek aur plate',
-    shareLine: 'Sab mix tha, phir bhi jeet gaya. Tu?',
-    cardLabel: 'MIX PLATE',
-    answerNoun: 'answer',
-    powerUps: ['Jugaad', 'Gyaan', 'U-Turn', 'Bhagao'],
-  },
 };
 
 export const shareLineFor = (theme: ThemeId, clubLong: string) => themeCopy[theme].shareLine.replace('{club}', clubLong);

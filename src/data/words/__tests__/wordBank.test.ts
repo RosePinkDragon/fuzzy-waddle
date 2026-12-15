@@ -72,14 +72,16 @@ describe('word bank', () => {
   });
 
   it('gives every theme and difficulty a decent pool', () => {
-    const themes: ThemeId[] = [...CATEGORY_IDS, 'masala'];
+    const themes: ThemeId[] = [...CATEGORY_IDS];
     for (const t of themes) {
       for (const d of DIFFICULTY_ORDER) expect(poolFor(t, d).length).toBeGreaterThanOrEqual(12);
     }
   });
 
-  it('Masala Mix draws from every category', () => {
-    const cats = new Set(poolFor('masala', 'easy').map((w) => w.category));
-    expect(cats.size).toBe(CATEGORY_IDS.length);
+  it('draws each theme only from its own category', () => {
+    for (const t of CATEGORY_IDS) {
+      const cats = new Set(poolFor(t, 'easy').map((w) => w.category));
+      expect([...cats]).toEqual([t]);
+    }
   });
 });

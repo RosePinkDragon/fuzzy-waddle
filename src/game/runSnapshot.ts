@@ -23,7 +23,7 @@ export const RULES_VERSION = 1;
 
 const MAX_COUNT = 1_000_000;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
-const THEMES: readonly ThemeId[] = [...CATEGORIES, 'masala'];
+const THEMES: readonly ThemeId[] = CATEGORIES;
 
 /** The rules a run was started under. Actions on a saved run read these, never the live config. */
 export interface SavedRules {
