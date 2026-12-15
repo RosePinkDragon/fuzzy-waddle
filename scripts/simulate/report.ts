@@ -4,9 +4,11 @@
  * number has a fixed format, so the same inputs print the same report.
  */
 import { lettersOf } from '@/game/answer';
-import { DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, POWER_UP_SLOTS } from '@/game/config';
+import { DIFFICULTY_ORDER, DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, POWER_UP_SLOTS } from '@/game/config';
+import { tierForLevel } from '@/game/difficulty';
 import { defaultGameConfig, type GameConfig } from '@/game/gameConfig';
 import { UNDO } from '@/game/powerUps';
+import type { Difficulty } from '@/game/types';
 
 import { configIdentity } from './rules';
 import type { BatchResult, RunRecord } from './simulate';
@@ -79,6 +81,23 @@ export interface Spread {
   p90: number | null;
 }
 
+/** One level band of a Classic run: how many words were drawn at those levels, and from which tiers. */
+export interface BandRow {
+  band: string;
+  draws: number;
+  /** Words drawn per tier. */
+  counts: Record<Difficulty, number>;
+  /** Share of the band's draws per tier; null when nothing was drawn at those levels. */
+  shares: Record<Difficulty, number | null>;
+}
+
+/** Classic only: the tier mix by level band and how often the early levels left the schedule. */
+export interface ClassicSummary {
+  bands: BandRow[];
+  /** Levels 1-5, non-boss draws from a tier other than the scheduled one. */
+  offSchedule: { draws: number; of: number; share: number | null; runs: number };
+}
+
 export interface Summary {
   header: Header;
   outcomes: { lost: number; capped: number };
@@ -89,7 +108,16 @@ export interface Summary {
   repeats: { mean: number; max: number };
   remove: { uses: number; avgRemoved: number | null; shareShort: number | null; asked: number };
   boss: { draws: number; shareSmallBag: number | null; candidates: number };
+  /** Present only when a Classic schedule was simulated, so the report for Easy, Medium and Hard is unchanged. */
+  classic?: ClassicSummary;
 }
+
+/** Level bands for the Classic tier mix; the first is also the window for off-schedule draws. */
+const BANDS: readonly { label: string; from: number; to: number }[] = [
+  { label: '1-5', from: 1, to: 5 },
+  { label: '6-15', from: 6, to: 15 },
+  { label: '16+', from: 16, to: Infinity },
+];
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const ratio = (a: number, b: number) => (b === 0 ? null : r6(a / b));
@@ -159,7 +187,7 @@ function buildHeader(result: BatchResult, ctx: ReportContext): Header {
     player: { name: o.player.name, lines: o.player.describe },
     policy: { name: o.policy.name, triggers: o.policy.triggers },
     theme: o.theme,
-    difficulty: o.difficulty,
+    difficulty: o.schedule ? 'classic' : o.difficulty,
     bags: o.bags,
     cap: o.cap,
     capSource: ctx.capSource,
@@ -214,6 +242,36 @@ function clubRows(result: BatchResult, minDepth: number): ClubRow[] {
   return rows;
 }
 
+function classicSummary(result: BatchResult): ClassicSummary | undefined {
+  const { records, options } = result;
+  const schedule = options.schedule;
+  if (!schedule) return undefined;
+  const bands = BANDS.map(({ label, from, to }): BandRow => {
+    const counts: Record<Difficulty, number> = { easy: 0, medium: 0, hard: 0 };
+    for (const r of records) r.levels.forEach((level, i) => level >= from && level <= to && (counts[r.tiers[i]] += 1));
+    const draws = DIFFICULTY_ORDER.reduce((t, d) => t + counts[d], 0);
+    const shares = Object.fromEntries(DIFFICULTY_ORDER.map((d) => [d, ratio(counts[d], draws)])) as BandRow['shares'];
+    return { band: label, draws, counts, shares };
+  });
+  let of = 0;
+  let off = 0;
+  let runs = 0;
+  for (const r of records) {
+    const boss = new Set(r.bosses.map((b) => b.wordIndex));
+    let hit = false;
+    r.levels.forEach((level, i) => {
+      if (level > BANDS[0].to || boss.has(i)) return;
+      of += 1;
+      if (r.tiers[i] !== tierForLevel(schedule, level)) {
+        off += 1;
+        hit = true;
+      }
+    });
+    if (hit) runs += 1;
+  }
+  return { bands, offSchedule: { draws: off, of, share: ratio(off, of), runs } };
+}
+
 export function summarize(result: BatchResult, ctx: ReportContext): Summary {
   const { records, options } = result;
   const n = records.length;
@@ -248,6 +306,7 @@ export function summarize(result: BatchResult, ctx: ReportContext): Summary {
       shareSmallBag: ratio(bossDraws.filter((b) => b.bagSize <= options.rules.config.bossCandidates).length, bossDraws.length),
       candidates: options.rules.config.bossCandidates,
     },
+    ...(options.schedule ? { classic: classicSummary(result) } : {}),
   };
 }
 
@@ -297,6 +356,10 @@ export function metrics(s: Summary): Metric[] {
   add('remove.avg', 'letters removed per Remove (average)', 'num', s.remove.avgRemoved);
   add('remove.short', 'Removes that took fewer than asked', 'pct', s.remove.shareShort);
   add('boss.smallBag', 'boss draws from a bag no bigger than bossCandidates', 'pct', s.boss.shareSmallBag);
+  if (s.classic) {
+    for (const b of s.classic.bands) for (const d of DIFFICULTY_ORDER) add(`classic.${b.band}.${d}`, `levels ${b.band} drawn from ${d}`, 'pct', b.shares[d]);
+    add('classic.offSchedule', 'levels 1-5 draws off the schedule', 'pct', s.classic.offSchedule.share);
+  }
   return m;
 }
 
@@ -384,7 +447,19 @@ export function renderText(s: Summary): string {
     `Remove: ${s.remove.uses} uses, asked for ${s.remove.asked}, average letters removed ${fmt(s.remove.avgRemoved, 'num')}, fewer than asked ${fmt(s.remove.shareShort, 'pct')}`,
   );
   lines.push(`Boss draws: ${s.boss.draws}, from a bag no bigger than bossCandidates (${s.boss.candidates}): ${fmt(s.boss.shareSmallBag, 'pct')}`);
+  if (s.classic) lines.push(...classicLines(s.classic));
   return `${lines.join('\n')}\n`;
+}
+
+function classicLines(c: ClassicSummary): string[] {
+  const rows = [['levels', 'draws', 'easy', 'medium', 'hard'], ...c.bands.map((b) => [b.band, String(b.draws), ...DIFFICULTY_ORDER.map((d) => fmt(b.shares[d], 'pct'))])];
+  const o = c.offSchedule;
+  return [
+    '',
+    'Classic tier mix by level band (share of the words drawn at those levels)',
+    ...table(rows).map((l) => `  ${l}`),
+    `Levels 1-5 off the schedule: ${o.draws} of ${o.of} draws (${fmt(o.share, 'pct')}), in ${o.runs} runs`,
+  ];
 }
 
 // ---------------------------------------------------------------------------

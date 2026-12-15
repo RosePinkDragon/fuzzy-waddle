@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { poolFor } from '@/data/words';
+import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { BANK_WORDS, word } from '@/game/__tests__/helpers';
 import { lettersOf } from '@/game/answer';
 import { defaultGameConfig, mergeGameConfig, type GameConfigOverride } from '@/game/gameConfig';
@@ -10,7 +11,7 @@ import { seededRng } from '@/game/rng';
 import { beginWord } from '@/game/run';
 import type { TierStep, Word } from '@/game/types';
 
-import { POLICIES, scriptedPlayer, type Player } from '../players';
+import { letterOrder, POLICIES, presetPlayer, scriptedPlayer, type Player } from '../players';
 import { bindRules, drawWord, loadConfig, makePool, type PoolInfo } from '../rules';
 import { mixSeed, simulateBatch, STREAM, type BagMode, type BatchOptions } from '../simulate';
 
@@ -308,6 +309,22 @@ describe('rule wiring', () => {
     expect(session).toContain('ladder.isBossWord(ready.hits)');
   });
 
+  it('startDoc and simulateRun both apply the shared start-of-run check, and neither keeps a private copy', () => {
+    const session = fs.readFileSync(path.resolve(__dirname, '../../../src/game/runSession.ts'), 'utf8');
+    const sim = fs.readFileSync(path.resolve(__dirname, '../simulate.ts'), 'utf8');
+    const bodyOf = (text: string, signature: string) => {
+      const start = text.indexOf(signature);
+      expect(start).toBeGreaterThan(-1);
+      return text.slice(start, text.indexOf('\n}\n', start));
+    };
+    expect(bodyOf(session, 'export function startDoc(')).toContain("startingBag(bag, env.content.pool(theme, difficulty, rules.pool), rules.draw.steps)");
+    expect(bodyOf(sim, 'export function simulateRun(')).toContain('startingBag(o.bag, pool.words, schedule)');
+    for (const text of [session, sim]) {
+      expect(text).toMatch(/import \{[^}]*\bstartingBag\b[^}]*\} from '(@\/game\/|\.\/)shuffleBag'/);
+      expect(text).not.toMatch(/function startingBag/);
+    }
+  });
+
   it('never reads Math.random or the clock', () => {
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
       const text = fs.readFileSync(path.join(dir, file), 'utf8');
@@ -370,5 +387,47 @@ describe('drawWord', () => {
       expect(tiers).toEqual(['easy', 'easy', 'medium', 'medium', 'hard', 'hard']);
       expect(new Set(ids).size).toBe(6);
     });
+  });
+});
+
+describe('a Classic batch', () => {
+  const classic = (over: Partial<BatchOptions> = {}) =>
+    simulateBatch(
+      options({
+        theme: 'filmy',
+        difficulty: 'medium',
+        schedule: CLASSIC_RULES.schedule,
+        pool: makePool(poolFor('filmy', 'medium', DIFFICULTY_ORDER)),
+        player: presetPlayer('casual', letterOrder(poolFor('filmy', 'medium', DIFFICULTY_ORDER))),
+        policy: POLICIES.greedy,
+        runs: 60,
+        cap: 40,
+        ...over,
+      }),
+    );
+
+  it('records the tier and level of every word, and the level is the hits so far plus one', () => {
+    for (const r of classic().records) {
+      expect(r.tiers).toHaveLength(r.words);
+      expect(r.levels).toEqual(Array.from({ length: r.words }, (_, i) => i + 1));
+      r.tiers.slice(0, 5).forEach((tier) => expect(tier).toBe('easy'));
+    }
+  });
+
+  it('opens every run on easy words in carry mode, because the start check gives it a fresh cycle', () => {
+    const { records } = classic({ bags: 'carry' });
+    expect(records.length).toBeGreaterThan(10);
+    for (const r of records) expect(r.tiers.slice(0, Math.min(5, r.words))).toEqual(Array(Math.min(5, r.words)).fill('easy'));
+  });
+
+  it('plays the same words in carry and reset mode for run 0, and is repeatable', () => {
+    const a = classic({ bags: 'carry' }).records;
+    expect(classic({ bags: 'carry' }).records).toEqual(a);
+    expect(classic({ bags: 'reset' }).records[0].wordIds).toEqual(a[0].wordIds);
+  });
+
+  it('leaves the records of Easy, Medium and Hard without a schedule unchanged in shape', () => {
+    const { records } = simulateBatch(options({ runs: 3, cap: 5 }));
+    for (const r of records) expect(r.tiers.every((t) => t === 'easy')).toBe(true);
   });
 });
