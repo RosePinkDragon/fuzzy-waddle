@@ -10,11 +10,6 @@ import { THEMES } from '@/themes/themes';
 
 let mockParams: { theme: string; difficulty: string } = { theme: 'safar', difficulty: 'easy' };
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-// Stamp animates with Reanimated, which needs native worklets that Jest doesn't have.
-jest.mock('react-native-reanimated', () => {
-  const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: { View }, ZoomIn: { duration: () => undefined } };
-});
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => mockParams,
