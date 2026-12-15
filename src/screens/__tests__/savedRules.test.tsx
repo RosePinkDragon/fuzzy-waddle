@@ -39,6 +39,7 @@ const SAVED: SavedRules = {
   }),
   clues: { showChips: false, shownClues: [], hiddenClues: ['clue', 'extraClue'] },
   pool: ['easy'],
+  draw: { kind: 'bag' },
 };
 
 /** The clubs of the saved ladder (25 Cr at 3 hits, 75 Cr at 6) and of the live one. */

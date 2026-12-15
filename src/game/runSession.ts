@@ -104,6 +104,7 @@ export function startDoc(
     schema: SCHEMA_VERSION,
     rulesVersion: RULES_VERSION,
     theme,
+    mode: difficulty,
     difficulty,
     runId: env.newRunId(),
     revision: seed.revision ?? 0,

@@ -29,7 +29,7 @@ export interface MarkStyle {
 export type LivesStyle =
   | {
       kind: 'letters';
-      /** Words whose letters are the nine marks, e.g. ['BOLLYWOOD'] or ['DESI', 'MASTI']. */
+      /** Words whose letters are the nine marks, e.g. ['BOLLYWOOD']. */
       groups: string[];
       fontSize: number;
       live: string;
@@ -94,6 +94,6 @@ export interface Theme {
   lives: LivesStyle;
   powerUpIcons: [IconName, IconName, IconName, IconName];
   scenes: ThemeScenes;
-  /** The category chip: how a category is shown inside another theme (challenge landing). */
+  /** The category chip: how a category is shown on a challenge landing. */
   categoryChip: { bg: string; text: string; border: string };
 }

@@ -4,6 +4,7 @@ import { parseDoc, serializeDoc, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type SessionAction } from '@/game/runSession';
 import type { Difficulty, ThemeId, Word } from '@/game/types';
 import { bankContent, BANK_WORDS } from '@/game/__tests__/helpers';
+import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
 import { createRunStore, type ActResult, type RawStorage } from '../runStore';
 import { keys, type RawRead } from '../storage';
@@ -168,11 +169,15 @@ describe('saving and resuming', () => {
     const storage = new FakeStorage();
     const old = '{"theme":"masala","difficulty":"easy","note":"from before the theme was removed"}';
     storage.data.set('run:masala:easy', old);
+    storage.data.set('best:masala:easy', '{"hits":9}');
+    storage.data.set('bag:masala:easy', '{"used":[]}');
+    // Reading any retired key would fail, so opening a live slot must never try.
+    for (const k of ['run:masala:easy', 'best:masala:easy', 'bag:masala:easy']) storage.unreadable.add(k);
     const store = makeStore(storage);
     await solve(store, docOf(await store.open('filmy', 'easy')));
     expect(storage.data.get('run:masala:easy')).toBe(old);
     expect(storage.writes).not.toContain('run:masala:easy');
-    expect([...storage.data.keys()].sort()).toEqual(['run:filmy:easy', 'run:masala:easy']);
+    expect([...storage.data.keys()].sort()).toEqual(['bag:masala:easy', 'best:masala:easy', 'run:filmy:easy', 'run:masala:easy']);
   });
 });
 
@@ -196,6 +201,118 @@ describe('legacy data', () => {
     const doc = docOf(await makeStore(storage).open('filmy', 'easy'));
     storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 30, club: 100 }));
     expect(docOf(await makeStore(storage, BANK_WORDS, 5).open('filmy', 'easy'))).toEqual(doc);
+  });
+});
+
+describe('runs saved by the previous build (schema 1)', () => {
+  // Written by main's startDoc/reduce before schema 2 existed. Three slots of one category, three stages.
+  const slots = [
+    ['easy', 'easy.playing-powerups'],
+    ['medium', 'medium.solved'],
+    ['hard', 'hard.over'],
+  ] as const;
+  const seed = (storage: FakeStorage) => slots.forEach(([d, name]) => storage.data.set(keys.run('filmy', d), V1_DOCS[name]));
+  const v1 = (name: string) => JSON.parse(V1_DOCS[name]);
+
+  it('inspects every old slot as a run to resume or a finished one, never as unreadable', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    const store = makeStore(storage);
+    const views = await Promise.all(slots.map(([d]) => store.inspect('filmy', d)));
+    expect(views.map((v) => v.kind)).toEqual(['resumable', 'resumable', 'terminal']);
+    expect(views.map((v) => (v as { doc: SlotDoc }).doc.run.status)).toEqual(['playing', 'solved', 'over']);
+    expect(storage.writes).toHaveLength(0);
+  });
+
+  it('opens each one as the same run, with no recovery, and writes nothing', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    const before = new Map(storage.data);
+    for (const [d, name] of slots) {
+      const out = await makeStore(storage, BANK_WORDS, 9).open('filmy', d);
+      expect(out.kind).toBe(d === 'hard' ? 'terminal' : 'saved');
+      if (out.kind === 'saved') expect(out.source).toBe('resumed');
+      const doc = docOf(out);
+      expect(doc).toMatchObject({ schema: 2, mode: d, difficulty: d, runId: v1(name).runId, revision: v1(name).revision });
+      expect(doc.run).toEqual(v1(name).run);
+      expect(doc.bag).toEqual(v1(name).bag);
+      expect(doc.best).toEqual(v1(name).best);
+      expect(doc.bestAtStart).toEqual(v1(name).bestAtStart);
+      expect(doc.run.current).toEqual(v1(name).run.current);
+    }
+    expect(storage.writes).toHaveLength(0);
+    expect(storage.data).toEqual(before); // the stored bytes are the old document, untouched
+  });
+
+  it('saves the next action as version 2 with the same run id and the next revision', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    const store = makeStore(storage);
+    const doc = docOf(await store.open('filmy', 'easy'));
+    const out = await act(store, doc, { type: 'guess', letter: [...lettersOf(answerOf(doc))].find((l) => !doc.run.current!.correct.includes(l))! });
+    expect(out.kind).toBe('saved');
+    const saved = JSON.parse(storage.data.get(keys.run('filmy', 'easy'))!);
+    expect(saved).toMatchObject({ schema: 2, rulesVersion: 2, mode: 'easy', runId: v1('easy.playing-powerups').runId, revision: v1('easy.playing-powerups').revision + 1 });
+    expect(saved.rules.draw).toEqual({ kind: 'bag' });
+    expect(storage.writes).toEqual([keys.run('filmy', 'easy')]); // the other two slots were not touched
+    expect(storage.data.get(keys.run('filmy', 'medium'))).toBe(V1_DOCS['medium.solved']);
+    // ...and a restart now reads the v2 document.
+    expect(docOf(await makeStore(storage, BANK_WORDS, 4).open('filmy', 'easy'))).toEqual(docOf(out));
+  });
+
+  it('continues a solved v1 run: the next word, one write, version 2', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    const store = makeStore(storage);
+    const doc = docOf(await store.open('filmy', 'medium'));
+    const next = docOf(await store.act('filmy', 'medium', doc, { type: 'continue' }));
+    expect(next).toMatchObject({ schema: 2, mode: 'medium', runId: doc.runId, revision: doc.revision + 1 });
+    expect(next.run.hits).toBe(doc.run.hits);
+    expect(next.run.current!.word.id).not.toBe(doc.run.current!.word.id);
+    expect(storage.writes).toHaveLength(1);
+  });
+
+  it('ignores the legacy bag and best keys, as it does for any saved run', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 30, club: 100 }));
+    storage.data.set(keys.bag('filmy', 'easy'), JSON.stringify({ remaining: ['don'], last: 'raaz' }));
+    const doc = docOf(await makeStore(storage).open('filmy', 'easy'));
+    expect(doc.best).toEqual(v1('easy.playing-powerups').best);
+    expect(doc.bag).toEqual(v1('easy.playing-powerups').bag);
+  });
+
+  it('shares the stale check: a second store holding the migrated run gets stale once the first writes', async () => {
+    const storage = new FakeStorage();
+    seed(storage);
+    const x = makeStore(storage, BANK_WORDS, 1);
+    const y = makeStore(storage, BANK_WORDS, 2);
+    const seenByX = docOf(await x.open('filmy', 'easy'));
+    const seenByY = docOf(await y.open('filmy', 'easy'));
+    expect(seenByY).toEqual(seenByX);
+    const wrote = docOf(await x.act('filmy', 'easy', seenByX, { type: 'abandon' }));
+    const late = await y.act('filmy', 'easy', seenByY, { type: 'abandon' });
+    expect(late).toEqual({ kind: 'stale', doc: wrote });
+    expect(stored(storage)).toEqual(wrote);
+  });
+
+  it('a New run on a finished v1 run keeps the bag and the settled best, and starts a version 2 run', async () => {
+    const storage = new FakeStorage();
+    storage.data.set(keys.run('filmy', 'easy'), V1_DOCS['easy.over']);
+    const old = v1('easy.over');
+    expect(old.terminal.reason).toBe('lost');
+    expect(old.bag.remaining.length).toBeGreaterThan(0);
+    const store = makeStore(storage);
+    const end = docOf(await store.open('filmy', 'easy'));
+    const out = await act(store, end, { type: 'newRun' });
+    expect(out.kind).toBe('saved');
+    const next = docOf(out);
+    expect(next).toMatchObject({ schema: 2, mode: 'easy', revision: old.revision + 1, terminal: null, best: old.best });
+    expect(next.runId).not.toBe(old.runId);
+    expect(next.run.hits).toBe(0);
+    // The bag carried over: the word drawn left the old bag, and nothing else changed.
+    expect(next.bag.remaining).toEqual(old.bag.remaining.filter((id: string) => id !== next.run.current!.word.id));
+    expect(stored(storage)).toEqual(next);
   });
 });
 

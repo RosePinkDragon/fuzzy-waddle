@@ -32,7 +32,7 @@ First read `.claude/reference/design-system.md` (and BRIEF sections 4 and 5), th
 2. **Hierarchy:** the main thing gets the most attention: tiles and keyboard in a game, the result on win or flop.
 3. **Feedback:** every tap gets a visible response, win, flop and milestone each feel different, and progress is plain.
 4. **Fit:** everything fits at 390×700 and 390×844 without scrolling, and main buttons are within thumb reach.
-5. **Consistency:** the layout is the same in all six themes, and new screens look like the existing ones.
+5. **Consistency:** the layout is the same in every theme, and new screens look like the existing ones.
 6. **Accessibility:**
    - contrast worked out from the hex values with a `node -e` script, never guessed
    - touch targets of at least 44px

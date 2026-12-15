@@ -59,7 +59,7 @@ describe('Masala Mix is gone', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/');
   });
 
-  it('sends a run for /play/masala/easy home without touching storage', async () => {
+  it('sends a run for /play/masala/easy home', async () => {
     mockParams = { theme: 'masala', difficulty: 'easy' };
     await render(<RunRoute />);
     expect(mockRedirect).toHaveBeenCalledWith('/');
