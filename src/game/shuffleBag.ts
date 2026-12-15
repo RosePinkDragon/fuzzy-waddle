@@ -72,7 +72,7 @@ export function drawScheduled(
  * The bag a scheduled run starts from. When the carried bag has fewer unused words of the first step's
  * tier than that step covers (its levels, at most the tier's size), the run would open on a harder tier,
  * so a fresh cycle starts and levels 1-5 are always easy. `startDoc` and the simulator's `simulateRun` both call it. This is the one place a word can come back
- * before its whole category has been used (invariant 2, relaxed for Classic); inside a run nothing repeats.
+ * before its whole category has been used (invariant 2, relaxed for Classic); inside a run nothing repeats until the bag empties.
  */
 export function startingBag(bag: BagState, pool: readonly Word[], steps: readonly TierStep[]): BagState {
   const first = steps[0];

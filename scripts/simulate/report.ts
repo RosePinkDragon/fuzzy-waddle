@@ -8,7 +8,7 @@ import { DIFFICULTY_ORDER, DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, P
 import { tierForLevel } from '@/game/difficulty';
 import { defaultGameConfig, type GameConfig } from '@/game/gameConfig';
 import { UNDO } from '@/game/powerUps';
-import type { Difficulty } from '@/game/types';
+import type { Difficulty, TierStep } from '@/game/types';
 
 import { configIdentity } from './rules';
 import type { BatchResult, RunRecord } from './simulate';
@@ -38,6 +38,8 @@ export interface Header {
   policy: { name: string; triggers: readonly string[] };
   theme: string;
   difficulty: string;
+  /** Classic only: the rules tier it plays and the level schedule it ran, so a saved report says what produced it. */
+  classic?: { rules: Difficulty; schedule: readonly TierStep[] };
   bags: string;
   cap: number;
   capSource: string;
@@ -188,6 +190,7 @@ function buildHeader(result: BatchResult, ctx: ReportContext): Header {
     policy: { name: o.policy.name, triggers: o.policy.triggers },
     theme: o.theme,
     difficulty: o.schedule ? 'classic' : o.difficulty,
+    ...(o.schedule ? { classic: { rules: o.difficulty, schedule: o.schedule } } : {}),
     bags: o.bags,
     cap: o.cap,
     capSource: ctx.capSource,
@@ -397,6 +400,7 @@ function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
     `Power-up policy: ${h.policy.name}`,
     ...h.policy.triggers.map((l) => `  ${l}`),
     `Theme: ${h.theme}   Difficulty: ${h.difficulty}`,
+    ...(h.classic ? [`Classic: plays ${h.classic.rules} rules; schedule ${h.classic.schedule.map((s) => `${s.tier} from level ${s.from}`).join(', ')}`] : []),
     `Pool: ${h.pool.size} words (${h.pool.drafts} draft; drafts ${h.pool.includeDrafts ? 'included' : 'excluded'})`,
     `Bags: ${h.bags}   Word cap: ${h.cap} (${h.capSource})   Runs: ${h.runs}   Seed: ${h.seed}`,
     `Git: ${h.gitSha}`,
