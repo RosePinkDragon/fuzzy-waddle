@@ -6,8 +6,8 @@
  *   node scripts/port-scenes.js
  *
  * The output is generated: edit the mockup (or this script), not the output.
- * Parts of a scene that react to game state (Tyohar's diyas, Masala Mix's
- * slot reel) are stripped here and drawn by hand-written components instead.
+ * Parts of a scene that react to game state (Tyohar's diyas) are stripped
+ * here and drawn by hand-written components instead.
  */
 const fs = require('fs');
 const path = require('path');
@@ -31,8 +31,6 @@ const TAGS = {
 const STRIP = {
   // The nine diyas follow the lives count, so DiyaRow draws them.
   Tyohar: [/<g transform="translate\(\d+ \d+\)">[\s\S]*?<\/g>\s*(?=<g transform="translate|$)/g],
-  // The slot reel (machine body and window) is animated by SlotReel.
-  MasalaMix: [/<rect x="196" y="54"[\s\S]*?(?=<\/g>\s*$)/],
 };
 
 const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());

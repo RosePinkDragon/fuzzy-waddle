@@ -6,7 +6,7 @@
  *
  *   npm run screenshots                                   # every screen in every theme
  *   npm run screenshots -- --screens game,win             # only these screens
- *   npm run screenshots -- --themes filmy,masala          # only these themes
+ *   npm run screenshots -- --themes filmy,khana            # only these themes
  *   npm run screenshots -- --skip-build                   # reuse the last build in dist-test/
  *   npm run screenshots -- --out /tmp/shots               # save somewhere else
  *
@@ -208,8 +208,8 @@ class Shooter {
   }
 
   /**
-   * Waits for a word to be in play with the keyboard taking guesses (Masala Mix
-   * spins its reel first), then returns its answer from the test hook.
+   * Waits for a word to be in play with the keyboard taking guesses, then
+   * returns its answer from the test hook.
    */
   async currentAnswer(previous) {
     for (let tries = 0; tries < 60; tries++) {

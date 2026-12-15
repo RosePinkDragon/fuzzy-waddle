@@ -1,14 +1,13 @@
 /**
  * Glue between a saved run (`lib/runController`) and the run route. Everything about the run
  * (words, bags, bests, the solved pause, saving, recovery) lives in the controller; this hook
- * wraps it with `useSyncExternalStore`, wires the app lifecycle, plays the wrong-guess haptic
- * and decides when the Masala Mix reel has landed.
+ * wraps it with `useSyncExternalStore`, wires the app lifecycle and plays the wrong-guess haptic.
  *
  * The controller lives for the route's lifetime, so a StrictMode remount can't open (draw or
  * migrate) twice. A new one is made once a recovery notice has been shown, because a controller
  * that found bad data stays in `recoveryPending` for good.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { PowerUpSlot } from '@/game/powerUps';
 import { canUse } from '@/game/powerUps';
@@ -48,40 +47,26 @@ export function useRun(theme: ThemeId, difficulty: Difficulty, options: RunContr
     if (run) exposeRunForTests(run);
   }, [run]);
 
-  // Masala Mix spins a reel for each word and takes no input until it lands. A reel is identified by the
-  // key the scene spins on (the word and the hits when it was drawn); a run that is not being played
-  // (solved, milestone, over) has nothing to wait for.
-  const spinKey = run?.current ? `${run.current.word.id}:${run.hits}` : null;
-  const spinKeyRef = useRef(spinKey);
-  useEffect(() => {
-    spinKeyRef.current = spinKey;
-  }, [spinKey]);
-  const [landedKey, setLandedKey] = useState<string | null>(null);
-  const onReelLanded = useCallback(() => setLandedKey(spinKeyRef.current), []);
-  const reelLanded = theme !== 'masala' || !run || run.status !== 'playing' || landedKey === spinKey;
-
   const press = useCallback(
     async (letter: string) => {
-      if (!reelLanded) return;
       const result = await controller.press(letter);
       if (result === 'wrong') wrongHaptic();
     },
-    [controller, reelLanded],
+    [controller],
   );
 
   const usePower = useCallback(
     async (slot: PowerUpSlot) => {
-      if (!reelLanded) return;
       await controller.usePower(slot);
     },
-    [controller, reelLanded],
+    [controller],
   );
 
   const keepPlaying = useCallback(() => controller.keepPlaying(), [controller]);
   const restart = useCallback(() => controller.restart(), [controller]);
   const dismissNotice = useCallback(() => controller.dismissNotice(), [controller]);
 
-  const powerEnabled = SLOTS.map((s) => reelLanded && !!run && canUse(run, s, doc?.rules.clues));
+  const powerEnabled = SLOTS.map((s) => !!run && canUse(run, s, doc?.rules.clues));
 
   return {
     phase: snapshot.phase,
@@ -95,8 +80,6 @@ export function useRun(theme: ThemeId, difficulty: Difficulty, options: RunContr
     notice: snapshot.notice,
     /** True when this run beat the best it started with. */
     isNewBest: snapshot.isNewBest,
-    reelLanded,
-    onReelLanded,
     press,
     usePower,
     powerEnabled,

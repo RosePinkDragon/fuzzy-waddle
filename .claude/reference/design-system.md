@@ -14,8 +14,8 @@ This sheet points at values rather than copying them. List conflicts under Disag
 
 ## Themes are config
 
-- **Six themes:** `filmy`, `khana`, `safar`, `cricket`, `tyohar` and `masala` (`THEME_ORDER` in `themes.ts`).
-- **Same layout everywhere:** every screen has one layout for all six. Themes differ only in colours, scene art, the lives-sign style, icons and copy. A theme never gets its own screen.
+- **Five themes:** `filmy`, `khana`, `safar`, `cricket` and `tyohar` (`THEME_ORDER` in `themes.ts`).
+- **Same layout everywhere:** every screen has one layout for all five. Themes differ only in colours, scene art, the lives-sign style, icons and copy. A theme never gets its own screen.
 - **Tokens:** each theme's `colors` block names the tokens screens use: `bg`, `panel`, `border`, `accent`, `text`, `muted`, `onAccent`, `chip`, `badge`, `primary`, `keyRight`, `keyWrong`, `winStamp` and `card`. Use a token. Never write a hex value in a component.
 - **Flop stamp:** it's the same colour in every theme (BRIEF section 4), so it's one constant, `FLOP_STAMP` in `src/screens/FlopView.tsx`.
 - **Fonts:** **Mukta** (400, 600, 700, 800) for text, and **Yatra One** for display titles and stamps (`Txt display`). Both come from `@expo-google-fonts`.
@@ -24,10 +24,10 @@ This sheet points at values rather than copying them. List conflicts under Disag
 
 | Screen | Mockup | Built in |
 |---|---|---|
-| Game (×6) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar`, `MasalaMix` | `src/screens/GameView.tsx` |
-| Win, the milestone screen (×6) | `Win`, `KhanaWin`, … | `src/screens/MilestoneView.tsx` |
-| Flop (×6) | `Lose`, `KhanaLose`, … | `src/screens/FlopView.tsx` |
-| Difficulty picker, saved-run states (×6 themes) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Masala`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/app/play/[theme]/index.tsx`, `src/components/Notice.tsx`, `GameView` (the unsaved strip) |
+| Game (×5) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` | `src/screens/GameView.tsx` |
+| Win, the milestone screen (×5) | `Win`, `KhanaWin`, … | `src/screens/MilestoneView.tsx` |
+| Flop (×5) | `Lose`, `KhanaLose`, … | `src/screens/FlopView.tsx` |
+| Difficulty picker, saved-run states (×5 themes) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/app/play/[theme]/index.tsx`, `src/components/Notice.tsx`, `GameView` (the unsaved strip) |
 | Home, challenge | **None.** Built in the same style and flagged for review ([README](../../README.md#flagged-for-design-review)). | `src/app/` |
 
 ## Layout and fit

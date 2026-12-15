@@ -14,8 +14,6 @@ import { beginWord, guess, startRun, type RunState } from '@/game/run';
 import type { Word } from '@/game/types';
 import { exposeRunForTests, wrongHaptic } from '@/lib/device';
 
-const noop = () => undefined;
-
 export function useChallenge(word: Word) {
   const [run, setRun] = useState<RunState>(() => beginWord(startRun(word.category, word.difficulty), word, false));
 
@@ -42,6 +40,5 @@ export function useChallenge(word: Word) {
 
   const powerEnabled = ([0, 1, 2, 3] as PowerUpSlot[]).map((s) => canUse(run, s));
 
-  // A challenge word has no reel to wait for, so there is nothing to do when it lands.
-  return { run, press, usePower, powerEnabled, onReelLanded: noop };
+  return { run, press, usePower, powerEnabled };
 }

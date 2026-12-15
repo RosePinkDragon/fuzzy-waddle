@@ -619,16 +619,6 @@ describe('Classic', () => {
     expect(parseDoc(JSON.stringify(tweaked), 'filmy', 'classic').ok).toBe(false);
   });
 
-  it('is not played in Masala, and a stored Masala Classic run is corrupt', () => {
-    expect(startDoc('masala', 'classic', { bag: emptyBag(), best: null }, testEnv(1))).toBeNull();
-    const copy = JSON.parse(serializeDoc(fresh(testEnv(1), 'classic')));
-    copy.theme = 'masala';
-    copy.run.theme = 'masala';
-    const r = parseDoc(JSON.stringify(copy), 'masala', 'classic');
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.reason).toBe('corrupt');
-  });
-
   describe('validation of a saved schedule', () => {
     const base = fresh(testEnv(6), 'classic');
     const parseWith = (fn: (d: any) => void, mode: RunMode = 'classic') => {

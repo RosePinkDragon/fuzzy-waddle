@@ -108,7 +108,7 @@ function startingBag(bag: BagState, pool: readonly Word[], steps: readonly TierS
 
 /**
  * A new document with a freshly drawn first word, under the live rules.
- * `mode` is a difficulty or Classic (Classic is not played in Masala: null). `bag` and `best` are what
+ * `mode` is a difficulty or Classic. `bag` and `best` are what
  * carries between runs. Null when the pool is empty.
  */
 export function startDoc(
@@ -117,7 +117,6 @@ export function startDoc(
   seed: { bag: BagState; best: BestScore | null; revision?: number },
   env: SessionEnv,
 ): SlotDoc | null {
-  if (mode === 'classic' && theme === 'masala') return null;
   const rules = mode === 'classic' ? classicRules() : currentRules(mode);
   const difficulty = mode === 'classic' ? CLASSIC_RULES.rules : mode;
   const run = startRun(theme, difficulty, rules.config.startPowerUps);

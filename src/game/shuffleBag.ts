@@ -5,7 +5,7 @@ import { shuffle, pick } from './rng';
 import type { Difficulty, Rng, Word } from './types';
 
 /**
- * One bag per theme + difficulty. The bag holds the word IDs not yet played in
+ * One bag per theme + mode. The bag holds the word IDs not yet played in
  * the current cycle, so nothing repeats until the whole pool has been used.
  * It is plain data so it can be saved between runs.
  */

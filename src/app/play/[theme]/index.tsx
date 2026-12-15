@@ -206,7 +206,7 @@ function Picker({ themeId }: { themeId: ThemeId }) {
     <Screen theme={theme} gap={compact ? 8 : 12} testID="difficulty-screen">
       <Header label={theme.copy.label} title={difficultyPicker.title} onBack={() => router.replace('/')} />
       <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} style={styles.scene}>
-        <Scene marks={lifeMarks('easy', 0)} category={theme.mixed ? 'safar' : null} spinKey={null} instantReel />
+        <Scene marks={lifeMarks('easy', 0)} />
       </SceneBox>
       <Txt size={11} weight={800} em={0.14} lh={1.3} color={colors.accent}>
         {difficultyPicker.subtitle.toUpperCase()}

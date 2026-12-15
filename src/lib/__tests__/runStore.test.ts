@@ -152,17 +152,32 @@ describe('saving and resuming', () => {
     const store = makeStore(storage);
     const a = docOf(await store.open('filmy', 'easy'));
     const b = docOf(await store.open('filmy', 'medium'));
-    const c = docOf(await store.open('masala', 'easy'));
+    const c = docOf(await store.open('khana', 'easy'));
     await solve(store, a);
     expect(stored(storage, 'filmy', 'medium')).toEqual(b);
-    expect(stored(storage, 'masala', 'easy')).toEqual(c);
+    expect(stored(storage, 'khana', 'easy')).toEqual(c);
     expect(stored(storage).run.hits).toBe(1);
     expect([...storage.data.keys()].sort()).toEqual(
-      [keys.run('filmy', 'easy'), keys.run('filmy', 'medium'), keys.run('masala', 'easy')].sort(),
+      [keys.run('filmy', 'easy'), keys.run('filmy', 'medium'), keys.run('khana', 'easy')].sort(),
     );
     // Opening one slot never reads or rewrites another slot's document.
     const other = makeStore(storage);
     expect(docOf(await other.open('filmy', 'medium'))).toEqual(b);
+  });
+
+  it('leaves a retired theme\'s saved run (#124) alone: never read, rewritten or deleted', async () => {
+    const storage = new FakeStorage();
+    const old = '{"theme":"masala","difficulty":"easy","note":"from before the theme was removed"}';
+    storage.data.set('run:masala:easy', old);
+    storage.data.set('best:masala:easy', '{"hits":9}');
+    storage.data.set('bag:masala:easy', '{"used":[]}');
+    // Reading any retired key would fail, so opening a live slot must never try.
+    for (const k of ['run:masala:easy', 'best:masala:easy', 'bag:masala:easy']) storage.unreadable.add(k);
+    const store = makeStore(storage);
+    await solve(store, docOf(await store.open('filmy', 'easy')));
+    expect(storage.data.get('run:masala:easy')).toBe(old);
+    expect(storage.writes).not.toContain('run:masala:easy');
+    expect([...storage.data.keys()].sort()).toEqual(['bag:masala:easy', 'best:masala:easy', 'run:filmy:easy', 'run:masala:easy']);
   });
 });
 
@@ -281,12 +296,6 @@ describe('Classic', () => {
     expect(lost.bag.remaining).toContain(fresh.run.current!.word.id);
     expect(fresh.bag.remaining).toEqual(lost.bag.remaining.filter((id) => id !== fresh.run.current!.word.id));
     expect(fresh.run.current!.word.difficulty).toBe('easy');
-  });
-
-  it('is not played in Masala: nothing is written', async () => {
-    const storage = new FakeStorage();
-    expect(await makeStore(storage).open('masala', 'classic')).toEqual({ kind: 'empty', best: null });
-    expect(storage.writes).toEqual([]);
   });
 
   it('recovers a corrupt Classic document with its own best and bag, never a legacy one', async () => {

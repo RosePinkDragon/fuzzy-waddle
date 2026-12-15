@@ -27,7 +27,7 @@ export const RULES_VERSION = 2;
 
 const MAX_COUNT = 1_000_000;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
-const THEMES: readonly ThemeId[] = [...CATEGORIES, 'masala'];
+const THEMES: readonly ThemeId[] = CATEGORIES;
 
 /**
  * How a run picks its next word. `bag`: the next word of the shuffle bag (the old difficulties).
@@ -344,7 +344,6 @@ function validate(o: Record<string, unknown>, theme: ThemeId, mode: RunMode): Sl
   // A difficulty slot plays its own rules; Classic plays the rules tier it was started with (frozen in the document).
   const classic = mode === 'classic';
   need(classic ? DIFFICULTY_ORDER.includes(o.difficulty as Difficulty) : o.difficulty === mode, 'document is for another slot');
-  need(!classic || theme !== 'masala', 'mode: Classic is not played in Masala');
   const difficulty = o.difficulty as Difficulty;
   need(typeof o.runId === 'string' && o.runId.length > 0 && o.runId.length <= 80, 'runId');
   need(isCount(o.revision), 'revision');
