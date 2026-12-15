@@ -21,10 +21,6 @@ import { THEMES } from '@/themes/themes';
 import { FlopView } from '../FlopView';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('react-native-reanimated', () => {
-  const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: { View }, ZoomIn: { duration: () => undefined } };
-});
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
