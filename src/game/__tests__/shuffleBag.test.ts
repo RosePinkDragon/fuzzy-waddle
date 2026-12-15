@@ -1,6 +1,6 @@
 import { seededRng } from '../rng';
-import { bossScore, drawBoss, drawNext, drawScheduled, emptyBag, refill, type BagState } from '../shuffleBag';
-import type { Difficulty, Word } from '../types';
+import { bossScore, drawBoss, drawNext, drawScheduled, emptyBag, refill, startingBag, type BagState } from '../shuffleBag';
+import type { Difficulty, TierStep, Word } from '../types';
 import { word } from './helpers';
 
 const ids = Array.from({ length: 12 }, (_, i) => `w-${i}`);
@@ -185,5 +185,51 @@ describe('scheduled draw', () => {
 
   it('throws on an empty pool', () => {
     expect(() => drawScheduled(emptyBag(), [], seededRng(1), 'easy')).toThrow();
+  });
+});
+
+describe('start of a scheduled run', () => {
+  // e0-e5 easy, m0-m3 medium.
+  const pool: Word[] = [
+    ...Array.from({ length: 6 }, (_, i) => word(`EASY ${i}`, 'easy', `e${i}`)),
+    ...Array.from({ length: 4 }, (_, i) => word(`MEDIUM ${i}`, 'medium', `m${i}`)),
+  ];
+  const steps: TierStep[] = [
+    { from: 1, tier: 'easy' },
+    { from: 4, tier: 'medium' },
+  ];
+  const bag = (...remaining: string[]): BagState => ({ remaining, last: 'e0' });
+
+  it('keeps a bag that still holds as many unused easy words as the first step covers', () => {
+    const carried = bag('e1', 'e2', 'e3', 'm0');
+    expect(startingBag(carried, pool, steps)).toBe(carried);
+  });
+
+  it('starts a fresh cycle, keeping the last word, when the first tier has too few unused words', () => {
+    expect(startingBag(bag('e1', 'e2', 'm0', 'm1', 'm2'), pool, steps)).toEqual({ remaining: [], last: 'e0' });
+    expect(startingBag({ remaining: ['m0'] }, pool, steps)).toEqual({ remaining: [] });
+  });
+
+  it('counts only the first tier, and only words that are still in the pool', () => {
+    expect(startingBag(bag('e1', 'e2', 'gone-1', 'gone-2'), pool, steps).remaining).toEqual([]);
+  });
+
+  it('never resets on a one-step schedule while the bag holds the whole first tier, and caps the need at the tier size', () => {
+    const one: TierStep[] = [{ from: 1, tier: 'medium' }];
+    expect(startingBag(bag('m0', 'm1', 'm2', 'm3'), pool, one).remaining).toHaveLength(4);
+    expect(startingBag(bag('m0', 'm1', 'm2'), pool, one).remaining).toEqual([]);
+  });
+
+  it('never resets when the pool has no word of the first tier', () => {
+    const noEasy = pool.filter((w) => w.difficulty !== 'easy');
+    const carried = bag('m0');
+    expect(startingBag(carried, noEasy, steps)).toBe(carried);
+  });
+
+  it('does not change the bag it is given', () => {
+    const carried = bag('e1', 'm0');
+    const copy = JSON.parse(JSON.stringify(carried));
+    startingBag(carried, pool, steps);
+    expect(carried).toEqual(copy);
   });
 });

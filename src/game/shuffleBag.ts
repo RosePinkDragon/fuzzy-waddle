@@ -2,7 +2,7 @@ import { BOSS_CANDIDATES } from './config';
 import { lettersOf } from './answer';
 import { nearestTiers } from './difficulty';
 import { shuffle, pick } from './rng';
-import type { Difficulty, Rng, Word } from './types';
+import type { Difficulty, Rng, TierStep, Word } from './types';
 
 /**
  * One bag per theme + mode. The bag holds the word IDs not yet played in
@@ -66,6 +66,20 @@ export function drawScheduled(
     if (id !== undefined) return { id, bag: { remaining: remaining.filter((r) => r !== id), last: id } };
   }
   throw new Error('No word of any tier is left to draw');
+}
+
+/**
+ * The bag a scheduled run starts from. When the carried bag has fewer unused words of the first step's
+ * tier than that step covers (its levels, at most the tier's size), the run would open on a harder tier,
+ * so a fresh cycle starts and levels 1-5 are always easy. `startDoc` and the simulator's `simulateRun` both call it. This is the one place a word can come back
+ * before its whole category has been used (invariant 2, relaxed for Classic); inside a run nothing repeats.
+ */
+export function startingBag(bag: BagState, pool: readonly Word[], steps: readonly TierStep[]): BagState {
+  const first = steps[0];
+  const inTier = new Set(pool.filter((w) => w.difficulty === first.tier).map((w) => w.id));
+  const covers = steps.length > 1 ? steps[1].from - first.from : inTier.size;
+  const unused = bag.remaining.filter((id) => inTier.has(id)).length;
+  return unused >= Math.min(covers, inTier.size) ? bag : { remaining: [], ...(bag.last ? { last: bag.last } : {}) };
 }
 
 const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2 } as const;
