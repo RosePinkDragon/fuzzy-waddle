@@ -1,6 +1,8 @@
 import { poolFor } from '@/data/words';
 import { defaultGameConfig, type GameConfigOverride } from '@/game/gameConfig';
+import { CLASSIC_RULES } from '@/game/config';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO } from '@/game/powerUps';
+import type { Difficulty } from '@/game/types';
 
 import { runCli, USAGE, type Io } from '../cli';
 import { letterOrder, POLICIES, presetPlayer, scriptedPlayer, type Player, type Policy } from '../players';
@@ -53,6 +55,8 @@ describe('summarize, checked against hand-computed values', () => {
     hits: 0,
     words: 0,
     wordIds: [],
+    tiers: [],
+    levels: [],
     clubs: 0,
     misses: [],
     bosses: [],
@@ -429,6 +433,85 @@ describe('presets', () => {
   });
 });
 
+describe('Classic summary, checked against hand-computed values', () => {
+  const E: Difficulty = 'easy';
+  const M: Difficulty = 'medium';
+  const H: Difficulty = 'hard';
+  const levelsTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+  const rec = (tiers: Difficulty[], bossAt: number[] = []): RunRecord => ({
+    runIndex: 0,
+    outcome: 'lost',
+    hits: tiers.length - 1,
+    words: tiers.length,
+    wordIds: [],
+    tiers,
+    levels: levelsTo(tiers.length),
+    clubs: 0,
+    misses: [],
+    bosses: bossAt.map((wordIndex) => ({ club: 0, wordIndex, livesLeft: 5, stock: [], won: true, bagSize: 9 })),
+    uses: [],
+    earned: [0, 0, 0, 0],
+    repeats: 0,
+  });
+  const records: RunRecord[] = [
+    // Run A: levels 1-5 easy, 6-8 medium, then a hard word at level 9.
+    rec([E, E, E, E, E, M, M, M, H]),
+    // Run B: a medium word at level 2 and a hard word at level 5 are off the schedule (the easy words at levels 6-7 are too, but past level 5).
+    rec([E, M, E, E, H, E, E]),
+    // Run C reaches level 17: the hard word at level 4 is a boss (index 3), so it is not off the schedule.
+    rec([E, E, E, H, E, ...Array(10).fill(M), H, E], [3]),
+  ];
+  const result: BatchResult = {
+    options: { ...batch().options, runs: 3, difficulty: 'medium', schedule: CLASSIC_RULES.schedule },
+    records,
+  };
+  const s = summarize(result, CTX);
+
+  it('counts the words drawn from each tier by level band', () => {
+    expect(s.classic!.bands.map((b) => [b.band, b.draws, b.counts])).toEqual([
+      ['1-5', 15, { easy: 12, medium: 1, hard: 2 }],
+      ['6-15', 16, { easy: 2, medium: 13, hard: 1 }],
+      ['16+', 2, { easy: 1, medium: 0, hard: 1 }],
+    ]);
+  });
+
+  it('gives each band its shares of the draws, and null for a band nobody reached', () => {
+    expect(s.classic!.bands[0].shares).toEqual({ easy: 0.8, medium: 0.066667, hard: 0.133333 });
+    const none = summarize({ ...result, records: [rec([E, E])] }, CTX).classic!.bands[2];
+    expect(none).toEqual({ band: '16+', draws: 0, counts: { easy: 0, medium: 0, hard: 0 }, shares: { easy: null, medium: null, hard: null } });
+  });
+
+  it('counts off-schedule draws in levels 1-5 only, leaving boss words out', () => {
+    // Run B: level 2 medium and level 5 hard. Run C: level 5 is easy; the hard word at level 4 is a boss. Run A: none.
+    expect(s.classic!.offSchedule).toEqual({ draws: 2, of: 14, share: 0.142857, runs: 1 });
+  });
+
+  it('shows the header as classic and adds the band metrics', () => {
+    expect(s.header.difficulty).toBe('classic');
+    const keys = metrics(s).map((m) => m.key);
+    expect(keys).toContain('classic.1-5.easy');
+    expect(keys).toContain('classic.offSchedule');
+    expect(metrics(s).find((m) => m.key === 'classic.offSchedule')!.value).toBe(0.142857);
+  });
+
+  it('prints the band table and off-schedule line in text and the same numbers in JSON', () => {
+    const text = renderText(s);
+    expect(text).toContain('Classic tier mix by level band');
+    expect(text).toMatch(/1-5\s+15\s+80\.0%\s+6\.7%\s+13\.3%/);
+    expect(text).toContain('Levels 1-5 off the schedule: 2 of 14 draws (14.3%), in 1 runs');
+    expect(text).toContain('Difficulty: classic');
+    expect(JSON.parse(renderJson(s)).classic.offSchedule).toEqual({ draws: 2, of: 14, share: 0.142857, runs: 1 });
+  });
+
+  it('adds nothing for Easy, Medium and Hard', () => {
+    const plain = sum({ difficulty: 'medium', runs: 3, cap: 10 });
+    expect('classic' in plain).toBe(false);
+    expect(renderText(plain)).not.toContain('Classic');
+    expect(renderJson(plain)).not.toContain('"classic"');
+    expect(metrics(plain).some((m) => m.key.startsWith('classic'))).toBe(false);
+  });
+});
+
 describe('runCli', () => {
   const files: Record<string, string> = {};
   const io = (): Io & { stdout: string; stderr: string } => {
@@ -482,6 +565,27 @@ describe('runCli', () => {
     expect(JSON.parse(r.out).header.runs).toBe(20);
   });
 
+  it('simulates Classic with --difficulty classic, in text and JSON, for every category', () => {
+    for (const theme of ['filmy', 'khana', 'safar', 'cricket', 'tyohar']) {
+      const r = run([...small, '--theme', theme, '--difficulty', 'classic', '--json']);
+      expect(r.code).toBe(0);
+      const json = JSON.parse(r.out);
+      expect(json.header).toMatchObject({ theme, difficulty: 'classic' });
+      expect(json.classic.bands.map((b: { band: string }) => b.band)).toEqual(['1-5', '6-15', '16+']);
+      expect(json.header.pool.size).toBe(poolFor(theme as 'filmy', 'easy', ['easy', 'medium', 'hard']).length);
+    }
+    const text = run([...small, '--difficulty', 'classic']);
+    expect(text.out).toContain('Theme: filmy   Difficulty: classic');
+    expect(text.out).toContain('Classic tier mix by level band');
+    expect(run([...small, '--difficulty', 'medium']).out).not.toContain('Classic');
+  });
+
+  it('uses Medium\'s lives for Classic', () => {
+    const json = JSON.parse(run([...small, '--difficulty', 'classic', '--json']).out);
+    expect(json.header.flags).toEqual([]);
+    expect(json.header.configValues.lives.medium).toBe(defaultGameConfig.lives.medium);
+  });
+
   it('prints the default cap, 120 today, and the larger default in a comparison', () => {
     expect(run(['--runs', '2']).out).toContain('Word cap: 120 (default)');
     expect(run(['--runs', '2', '--cap', '9']).out).toContain('Word cap: 9 (--cap)');
@@ -526,6 +630,7 @@ describe('runCli', () => {
       [['extra'], 'unexpected argument'],
       [['--theme', 'sports'], '--theme'],
       [['--difficulty', 'brutal'], '--difficulty'],
+      [['--difficulty', 'classic', '--theme', 'masala'], '--theme'],
       [['--preset', 'expert'], '--preset'],
       [['--power-ups', 'always'], '--power-ups'],
       [['--bags', 'sometimes'], '--bags'],

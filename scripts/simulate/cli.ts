@@ -3,9 +3,9 @@
  * This module does no Node I/O of its own: the entry point passes it an `Io`.
  */
 import { CATEGORY_IDS, poolFor } from '@/data/words';
-import { DIFFICULTY_ORDER } from '@/game/config';
+import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { defaultGameConfig } from '@/game/gameConfig';
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { Difficulty, RunMode, ThemeId } from '@/game/types';
 
 import { letterOrder, POLICIES, POLICY_NAMES, PRESET_NAMES, presetPlayer, type Policy, type PresetName } from './players';
 import { compare, deepestClub, renderCompare, renderJson, renderText, summarize, type ReportContext } from './report';
@@ -23,12 +23,13 @@ export interface Io {
 
 const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
+const MODES: readonly RunMode[] = [...DIFFICULTY_ORDER, 'classic'];
 
 export interface CliOptions {
   runs: number;
   seed: number;
   theme: ThemeId;
-  difficulty: Difficulty;
+  difficulty: RunMode;
   preset: PresetName;
   powerUps: Policy['name'];
   bags: BagMode;
@@ -50,7 +51,7 @@ Options:
   --runs <n>          runs to simulate, ${LIMITS.runs[0]} to ${LIMITS.runs[1]} (default 1000)
   --seed <n>          seed, ${LIMITS.seed[0]} to ${LIMITS.seed[1]} (default 1)
   --theme <id>        ${THEMES.join(' | ')} (default filmy)
-  --difficulty <d>    ${DIFFICULTY_ORDER.join(' | ')} (default easy)
+  --difficulty <d>    ${MODES.join(' | ')} (default easy; classic plays the level schedule with ${CLASSIC_RULES.rules}'s lives and clues)
   --preset <name>     ${PRESET_NAMES.join(' | ')} (default casual)
   --power-ups <name>  ${POLICY_NAMES.join(' | ')} (default greedy)
   --bags <mode>       ${BAG_MODES.join(' | ')} (default carry)
@@ -134,7 +135,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         i += 1;
         break;
       case '--difficulty':
-        o.difficulty = oneOf(flag, take(flag, i), DIFFICULTY_ORDER);
+        o.difficulty = oneOf(flag, take(flag, i), MODES);
         i += 1;
         break;
       case '--preset':
@@ -196,7 +197,10 @@ export function runCli(argv: readonly string[], io: Io): number {
     }
     const sources = o.compare ?? [o.config ?? 'current'];
     const sides = sources.map((s) => loadSide(s, io));
-    const words = poolFor(o.theme, o.difficulty);
+    // Classic plays Medium's lives and clues over every word tier, on the schedule. `--theme` already accepts categories only.
+    const difficulty: Difficulty = o.difficulty === 'classic' ? CLASSIC_RULES.rules : o.difficulty;
+    const schedule = o.difficulty === 'classic' ? CLASSIC_RULES.schedule : null;
+    const words = schedule ? poolFor(o.theme, difficulty, DIFFICULTY_ORDER) : poolFor(o.theme, difficulty);
     if (!words.length) throw new UsageError(`no words to draw for ${o.theme} ${o.difficulty}`);
     const pool = makePool(words);
     const player = presetPlayer(o.preset, letterOrder(words));
@@ -208,7 +212,8 @@ export function runCli(argv: readonly string[], io: Io): number {
       simulateBatch({
         rules: side.rules,
         theme: o.theme,
-        difficulty: o.difficulty,
+        difficulty,
+        schedule,
         runs: o.runs,
         seed: o.seed,
         cap,
