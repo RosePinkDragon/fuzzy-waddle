@@ -1,5 +1,5 @@
 /**
- * The saved form of one run: the document kept for each theme + mode (a mode is a difficulty so far).
+ * The saved form of one run: the document kept for each theme + mode (a difficulty, or Classic).
  * One JSON document holds everything that has to agree (the rules the run
  * started under, the complete run, the matching shuffle bag, the best score
  * and the terminal outcome), so a single completed write is a transition.
@@ -7,7 +7,7 @@
  * Pure TypeScript: it validates untrusted JSON and never touches storage.
  * `runSession.ts` changes documents; `lib/runStore.ts` reads and writes them.
  */
-import { DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
+import { CLASSIC_RULES, DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
 import { ALPHABET, answerProblem, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, mergeGameConfig, validateGameConfig, type GameConfig } from './gameConfig';
 import type { ClueSettings } from './difficulty';
@@ -15,7 +15,7 @@ import { Ladder, activeLadder, type Rung } from './milestones';
 import { livesLeft, type RunState, type WordPlay } from './run';
 import { upgradeDoc } from './runMigration';
 import type { BagState } from './shuffleBag';
-import type { CategoryId, ClueLevel, Difficulty, RunMode, ThemeId, Word } from './types';
+import type { CategoryId, ClueLevel, Difficulty, RunMode, ThemeId, TierStep, Word } from './types';
 
 /**
  * Bump when the document layout changes, and add a step to `runMigration.ts`. A version with no step
@@ -29,10 +29,11 @@ const MAX_COUNT = 1_000_000;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 const THEMES: readonly ThemeId[] = [...CATEGORIES, 'masala'];
 
-/** How a run picks its next word. Only the shuffle bag exists so far. */
-export interface DrawRule {
-  kind: 'bag';
-}
+/**
+ * How a run picks its next word. `bag`: the next word of the shuffle bag (the old difficulties).
+ * `schedule`: each level draws from the tier its step names (Classic); see `tierForLevel`.
+ */
+export type DrawRule = { kind: 'bag' } | { kind: 'schedule'; steps: TierStep[] };
 
 /** The rules a run was started under. Actions on a saved run read these, never the live config. */
 export interface SavedRules {
@@ -65,7 +66,7 @@ export interface SlotDoc {
   schema: typeof SCHEMA_VERSION;
   rulesVersion: typeof RULES_VERSION;
   theme: ThemeId;
-  /** The slot this run is saved in. For every run so far it equals `difficulty`. */
+  /** The slot this run is saved in. For the difficulties it equals `difficulty`; Classic plays another tier's rules. */
   mode: RunMode;
   /** The rules tier the engine reads lives and clues from. */
   difficulty: Difficulty;
@@ -92,6 +93,18 @@ export function currentRules(difficulty: Difficulty, rungs: readonly Rung[] = ac
     clues: { showChips: d.showChips, shownClues: [...d.shownClues], hiddenClues: [...d.hiddenClues] },
     pool: [...d.pool],
     draw: { kind: 'bag' },
+  };
+}
+
+/**
+ * The live rules for a Classic run: `CLASSIC_RULES.rules`' lives and clues, every word tier in the pool
+ * (the schedule picks among them), and a copy of the schedule.
+ */
+export function classicRules(rungs: readonly Rung[] = activeLadder()): SavedRules {
+  return {
+    ...currentRules(CLASSIC_RULES.rules, rungs),
+    pool: [...DIFFICULTY_ORDER],
+    draw: { kind: 'schedule', steps: CLASSIC_RULES.schedule.map((s) => ({ ...s })) },
   };
 }
 
@@ -196,6 +209,19 @@ function readClueLevels(v: unknown, name: string): ClueLevel[] {
   return [...out];
 }
 
+/** Reads a schedule: at least one step, the first at level 1, levels strictly increasing, every tier in the pool. */
+function readSteps(v: unknown, pool: readonly Difficulty[]): TierStep[] {
+  need(Array.isArray(v) && v.length > 0, 'rules.draw.steps: empty');
+  const steps = (v as unknown[]).map((raw): TierStep => {
+    need(isRecord(raw) && Number.isSafeInteger(raw.from) && DIFFICULTY_ORDER.includes(raw.tier as Difficulty), 'rules.draw.steps: bad step');
+    need(pool.includes(raw.tier as Difficulty), 'rules.draw.steps: a tier is not in the pool');
+    return { from: raw.from as number, tier: raw.tier as Difficulty };
+  });
+  need(steps[0].from === 1, 'rules.draw.steps: the first step must start at level 1');
+  need(steps.every((s, i) => i === 0 || s.from > steps[i - 1].from), 'rules.draw.steps: levels must increase');
+  return steps;
+}
+
 function readRules(v: unknown): SavedRules {
   need(isRecord(v) && isRecord(v.config) && isRecord(v.clues), 'rules: missing');
   const config = v.config as Record<string, unknown>;
@@ -209,13 +235,13 @@ function readRules(v: unknown): SavedRules {
   need(new Set(pool as string[]).size === (pool as string[]).length, 'rules.pool: repeated tiers');
   need(isRecord(v.draw), 'rules.draw: missing');
   const draw = v.draw as Record<string, unknown>;
-  need(draw.kind !== 'schedule', 'rules.draw: a schedule is not readable in this build');
-  need(draw.kind === 'bag', 'rules.draw: unknown kind');
+  need(draw.kind === 'bag' || draw.kind === 'schedule', 'rules.draw: unknown kind');
+  const drawRule: DrawRule = draw.kind === 'bag' ? { kind: 'bag' } : { kind: 'schedule', steps: readSteps(draw.steps, pool as Difficulty[]) };
   return {
     config: (checked as { ok: true; config: GameConfig }).config,
     clues: { showChips: clues.showChips as boolean, shownClues: readClueLevels(clues.shownClues, 'rules.clues.shownClues'), hiddenClues: readClueLevels(clues.hiddenClues, 'rules.clues.hiddenClues') },
     pool: [...(pool as Difficulty[])],
-    draw: { kind: 'bag' },
+    draw: drawRule,
   };
 }
 
@@ -312,13 +338,18 @@ function readSlotBest(v: unknown, name: string): BestScore | null {
   return b.ok ? b.best : null;
 }
 
-function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Difficulty): SlotDoc {
-  need(THEMES.includes(o.theme as ThemeId) && o.theme === theme && o.difficulty === difficulty, 'document is for another slot');
-  need(o.mode !== 'classic', 'mode: classic is not readable in this build');
-  need(o.mode === difficulty, 'mode: does not match the slot');
+function validate(o: Record<string, unknown>, theme: ThemeId, mode: RunMode): SlotDoc {
+  need(THEMES.includes(o.theme as ThemeId) && o.theme === theme, 'document is for another slot');
+  need(o.mode === mode, 'mode: does not match the slot');
+  // A difficulty slot plays its own rules; Classic plays the rules tier it was started with (frozen in the document).
+  const classic = mode === 'classic';
+  need(classic ? DIFFICULTY_ORDER.includes(o.difficulty as Difficulty) : o.difficulty === mode, 'document is for another slot');
+  need(!classic || theme !== 'masala', 'mode: Classic is not played in Masala');
+  const difficulty = o.difficulty as Difficulty;
   need(typeof o.runId === 'string' && o.runId.length > 0 && o.runId.length <= 80, 'runId');
   need(isCount(o.revision), 'revision');
   const rules = readRules(o.rules);
+  need((rules.draw.kind === 'schedule') === classic, 'rules.draw: does not match the mode');
   const ladder = ladderOf(rules);
   const run = readRun(o.run, theme, difficulty, rules, ladder);
   const bag = readBag(o.bag);
@@ -346,7 +377,7 @@ function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Diffic
     schema: SCHEMA_VERSION,
     rulesVersion: RULES_VERSION,
     theme,
-    mode: difficulty,
+    mode,
     difficulty,
     runId: o.runId as string,
     revision: o.revision as number,
@@ -360,10 +391,10 @@ function validate(o: Record<string, unknown>, theme: ThemeId, difficulty: Diffic
 }
 
 /**
- * Validates a stored document for one slot. Never throws; a bad document says why and what is still trustworthy.
+ * Validates a stored document for one slot (a theme and a mode). Never throws; a bad document says why and what is still trustworthy.
  * A document from an older build is upgraded in memory first (`runMigration.ts`); nothing is written.
  */
-export function parseDoc(raw: string, theme: ThemeId, difficulty: Difficulty): ParseResult {
+export function parseDoc(raw: string, theme: ThemeId, mode: RunMode): ParseResult {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -382,7 +413,7 @@ export function parseDoc(raw: string, theme: ThemeId, difficulty: Difficulty): P
     return { ok: false, reason: 'unsupported', detail: `schema ${String(data.schema)} / rules ${String(data.rulesVersion)}`, salvage: salvage() };
   }
   try {
-    return { ok: true, doc: validate(upgraded, theme, difficulty) };
+    return { ok: true, doc: validate(upgraded, theme, mode) };
   } catch (e) {
     return { ok: false, reason: 'corrupt', detail: e instanceof Invalid ? e.message : 'unreadable', salvage: salvage() };
   }
