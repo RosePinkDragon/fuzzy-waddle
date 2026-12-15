@@ -45,7 +45,9 @@ Platform versions, the helper commands, testing, building and the usual snags. R
 - The simulator's tests (`scripts/simulate/__tests__/`) run in the same Jest run. They cover the run loop, players, report and CLI through a fake `Io`.
 - `words:sources` keeps its parsing, backoff, batching and cache logic in `scripts/lib/wordSources.js`, tested in `scripts/__tests__/wordSources.test.ts` with a fake `fetch`, `sleep` and clock (no live network, no waiting). `scripts/words-sources.js` is the only file with file and network I/O.
 - Game logic gets unit tests through public functions. Every bug fix adds a regression test.
-- Screens have no snapshot tests. Use `npm run screenshots`. The only component-level test is `useChallengeShare.test.tsx`, which uses `@testing-library/react-native` (dev dependency) and mocks storage and sharing.
+- Screens have no snapshot tests. Use `npm run screenshots`. Component-level tests (for example `useChallengeShare.test.tsx`, `src/screens/__tests__/` and `src/components/__tests__/motion.test.tsx`) use `@testing-library/react-native` (dev dependency) and mock storage, sharing and routing.
+- **Reanimated in Jest:** `__mocks__/react-native-reanimated.ts` replaces it for every test, with no `jest.mock` call needed. `Animated.View` is a plain `View`, so an `entering` prop lands on the rendered element, and `ZoomIn` and `FadeIn` are chainable recorders (`kind`, `ms`, `reduceMotionV`). The official `react-native-reanimated/mock` doesn't load here, even with `react-native-worklets/src/mock`. Don't add an inline Reanimated mock to a test.
+- **Reduce motion in tests:** mock `@/hooks/useReduceMotion` (`useReduceMotion: () => mockReduced`) for components, or build a source with `createReducedMotionSource` over a fake env for the source and hook. The jest preset's `AccessibilityInfo` mock reports "off".
 
 ## Test switches (build time only)
 
