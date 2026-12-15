@@ -1,5 +1,5 @@
 /**
- * The six themes as config. Adding a category means adding an entry here (plus
+ * The five themes as config. Adding a category means adding an entry here (plus
  * copy in src/copy/strings.ts, scenes and a word bank), not new screens.
  * Colours are the exact values from design/source/*.dc.html.
  */
