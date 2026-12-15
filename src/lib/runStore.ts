@@ -1,5 +1,5 @@
 /**
- * Saves and restores runs: one authoritative document per theme + difficulty
+ * Saves and restores runs: one authoritative document per theme + mode (a difficulty, or Classic)
  * (see `game/runSnapshot`), changed only through `game/runSession`.
  *
  * - Every operation on a slot runs one at a time, in the order it was asked.
@@ -12,7 +12,7 @@
  *   from bad data, is unsaved, is a finished run or has no words to play.
  *
  * Challenges never come here: they play one word with no run, bag or best.
- * Legacy bag/best keys are read only to seed a slot that has no document yet.
+ * Legacy bag/best keys are read only to seed a difficulty slot that has no document yet; Classic never reads them.
  */
 import { poolFor, wordById } from '@/data/words';
 import { defaultRng } from '@/game/rng';
@@ -29,7 +29,7 @@ import { reconcileContent, reduce, startDoc, type MigrationInfo, type SessionAct
 import { emptyBag, type BagState } from '@/game/shuffleBag';
 import type { PowerUpEffect } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { RunMode, ThemeId } from '@/game/types';
 
 import { keys, readRaw, writeRaw, type RawRead } from './storage';
 
@@ -83,13 +83,13 @@ export interface RunStoreOptions {
 
 export interface RunStore {
   /** Reads a slot without drawing or writing anything (for the picker). */
-  inspect(theme: ThemeId, difficulty: Difficulty): Promise<SlotView>;
+  inspect(theme: ThemeId, difficulty: RunMode): Promise<SlotView>;
   /** Resumes the saved run, or starts one, migrating or recovering as needed. */
-  open(theme: ThemeId, difficulty: Difficulty): Promise<OpenOutcome>;
+  open(theme: ThemeId, difficulty: RunMode): Promise<OpenOutcome>;
   /** Applies an action to the run the caller last saw. */
   act(
     theme: ThemeId,
-    difficulty: Difficulty,
+    difficulty: RunMode,
     seen: Pick<SlotDoc, 'runId' | 'revision'>,
     action: SessionAction,
   ): Promise<ActResult>;
@@ -135,7 +135,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
   };
   const slots = new Map<string, Slot>();
 
-  function slotFor(theme: ThemeId, difficulty: Difficulty): Slot {
+  function slotFor(theme: ThemeId, difficulty: RunMode): Slot {
     const id = `${theme}:${difficulty}`;
     let slot = slots.get(id);
     if (!slot) {
@@ -152,7 +152,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
     return run;
   }
 
-  async function load(theme: ThemeId, difficulty: Difficulty): Promise<Loaded> {
+  async function load(theme: ThemeId, difficulty: RunMode): Promise<Loaded> {
     const canonical = await storage.read(keys.run(theme, difficulty));
     let recovery: RecoveryReason | null = null;
     let salvage: { best: BestScore | null; bag: BagState | null } = { best: null, bag: null };
@@ -164,6 +164,10 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
     }
     // Nothing usable in the canonical slot: seed from what survives, never from a guess.
     let blocked = !canonical.ok;
+    if (difficulty === 'classic') {
+      // Classic is a clean start: the old per-difficulty bags and bests belong to the old slots.
+      return { kind: 'nothing', best: salvage.best, bag: salvage.bag ?? emptyBag(), blocked, canonicalFailed: !canonical.ok, recovery };
+    }
     const legacyBest = await storage.read(keys.best(theme, difficulty));
     const legacyBag = await storage.read(keys.bag(theme, difficulty));
     blocked = blocked || !legacyBest.ok || !legacyBag.ok;
@@ -182,7 +186,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
   }
 
   /** The stored document, if storage answers and holds a valid one; otherwise null (nothing to compare). */
-  async function readStored(theme: ThemeId, difficulty: Difficulty): Promise<SlotDoc | null> {
+  async function readStored(theme: ThemeId, difficulty: RunMode): Promise<SlotDoc | null> {
     const stored = await storage.read(keys.run(theme, difficulty));
     if (!stored.ok || stored.raw === null) return null;
     const parsed = parseDoc(stored.raw, theme, difficulty);
@@ -195,7 +199,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
   }
 
   /** Writes a whole document. Records whether storage is ahead of or behind the in-memory one. */
-  async function commit(slot: Slot, theme: ThemeId, difficulty: Difficulty, doc: SlotDoc): Promise<UnsavedCause | null> {
+  async function commit(slot: Slot, theme: ThemeId, difficulty: RunMode, doc: SlotDoc): Promise<UnsavedCause | null> {
     let cause: UnsavedCause | null = null;
     if (slot.blocked) cause = 'read-failed';
     else if (!(await storage.write(keys.run(theme, difficulty), serializeDoc(doc)))) cause = 'write-failed';
@@ -206,7 +210,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
   }
 
   /** Settles an opened document: reconciles content and, when asked, flushes it to storage. */
-  async function resume(slot: Slot, theme: ThemeId, difficulty: Difficulty, doc: SlotDoc, flush: boolean): Promise<OpenOutcome> {
+  async function resume(slot: Slot, theme: ThemeId, difficulty: RunMode, doc: SlotDoc, flush: boolean): Promise<OpenOutcome> {
     if (doc.terminal) {
       if (flush) await commit(slot, theme, difficulty, doc);
       else slot.doc = doc;
