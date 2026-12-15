@@ -1,5 +1,6 @@
 import { Mukta_400Regular, Mukta_600SemiBold, Mukta_700Bold, Mukta_800ExtraBold } from '@expo-google-fonts/mukta';
 import { YatraOne_400Regular } from '@expo-google-fonts/yatra-one';
+import { Analytics } from '@vercel/analytics/react';
 import { useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -35,6 +36,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: backdrop } }} />
+      <Analytics />
     </SafeAreaProvider>
   );
 }
