@@ -6,15 +6,15 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { Difficulty, RunMode, ThemeId } from '@/game/types';
 
 const PREFIX = 'hangman:v1:';
 
 export const keys = {
   bag: (theme: ThemeId, d: Difficulty) => `bag:${theme}:${d}`,
   best: (theme: ThemeId, d: Difficulty) => `best:${theme}:${d}`,
-  /** The authoritative saved session for one theme + difficulty (see `runStore`). */
-  run: (theme: ThemeId, d: Difficulty) => `run:${theme}:${d}`,
+  /** The authoritative saved session for one theme + mode (see `runStore`). Only the difficulties have legacy `bag` and `best` keys. */
+  run: (theme: ThemeId, mode: RunMode) => `run:${theme}:${mode}`,
   playerName: 'playerName',
 };
 

@@ -1,4 +1,5 @@
 import { ALPHABET, lettersOf } from '../answer';
+import { CLASSIC_RULES, DIFFICULTY_RULES, LIVES_MARKS } from '../config';
 import { visibleClues } from '../difficulty';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO } from '../powerUps';
 import { livesLeft } from '../run';
@@ -13,7 +14,8 @@ import {
   type SlotDoc,
 } from '../runSnapshot';
 import { emptyBag } from '../shuffleBag';
-import { BANK_WORDS, testEnv, word } from './helpers';
+import type { RunMode, Word } from '../types';
+import { BANK_WORDS, bankContent, testEnv, word } from './helpers';
 
 // A short ladder: the first boss round is the second word (reached at 2 hits).
 beforeAll(() => {
@@ -23,7 +25,7 @@ afterAll(() => {
   delete process.env.EXPO_PUBLIC_TEST_LADDER;
 });
 
-function fresh(env: SessionEnv, difficulty: 'easy' | 'medium' | 'hard' = 'easy', best = null as SlotDoc['best']): SlotDoc {
+function fresh(env: SessionEnv, difficulty: RunMode = 'easy', best = null as SlotDoc['best']): SlotDoc {
   const doc = startDoc('filmy', difficulty, { bag: emptyBag(), best }, env);
   if (!doc) throw new Error('empty pool');
   return doc;
@@ -42,7 +44,7 @@ const solve = (doc: SlotDoc, env: SessionEnv) =>
 const loseLives = (doc: SlotDoc, n: number, env: SessionEnv) =>
   wrongKeys(doc).slice(0, n).reduce((d, l) => act(d, { type: 'guess', letter: l }, env), doc);
 const roundtrip = (doc: SlotDoc) => {
-  const r = parseDoc(serializeDoc(doc), doc.theme, doc.difficulty);
+  const r = parseDoc(serializeDoc(doc), doc.theme, doc.mode);
   if (!r.ok) throw new Error(`parse failed: ${r.detail}`);
   return r.doc;
 };
@@ -157,10 +159,9 @@ describe('snapshot validation', () => {
     ['rules with a bad ladder', () => tweak((d) => (d.rules.config.ladder = [{ crore: 1, hits: 5 }]))],
     ['a mode that does not match the slot', () => tweak((d) => (d.mode = 'hard'))],
     ['a missing mode', () => tweak((d) => delete d.mode)],
-    ['classic mode (not readable until the Classic slot lands)', () => tweak((d) => (d.mode = 'classic'))],
     ['rules without a draw', () => tweak((d) => delete d.rules.draw)],
     ['an unknown draw kind', () => tweak((d) => (d.rules.draw = { kind: 'weighted' }))],
-    ['a schedule draw (not readable until the Classic slot lands)', () => tweak((d) => (d.rules.draw = { kind: 'schedule', steps: [{ from: 1, tier: 'easy' }] }))],
+    ['a schedule draw in a difficulty slot', () => tweak((d) => (d.rules.draw = { kind: 'schedule', steps: [{ from: 1, tier: 'easy' }] }))],
   ])('recovers visibly from %s', (_name, make) => {
     const r = make();
     expect(r.ok).toBe(false);
@@ -508,5 +509,235 @@ describe('content recovery', () => {
     expect(a.doc.bag.remaining).not.toContain(a.doc.run.current!.word.id);
     // Applying the saved result to different RNG does not reroll it.
     expect(reconcileContent(a.doc, testEnv(99, bank)).doc.run.current!.word.id).toBe(a.doc.run.current!.word.id);
+  });
+});
+
+describe('Classic', () => {
+  const FAR = [
+    { crore: 50, hits: 900 },
+    { crore: 100, hits: 901 },
+  ];
+  const tiered = (easy: number, medium: number, hard: number): Word[] => [
+    ...Array.from({ length: easy }, (_, i) => word(`EASY ${i}`, 'easy', `e${i}`)),
+    ...Array.from({ length: medium }, (_, i) => word(`MEDIUM ${i}`, 'medium', `m${i}`)),
+    ...Array.from({ length: hard }, (_, i) => word(`HARD ${i}`, 'hard', `h${i}`)),
+  ];
+  /** The document with a ladder no run reaches, so no boss round is in play and only the schedule decides. */
+  const noBosses = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, config: { ...doc.rules.config, ladder: FAR } } });
+  const classic = (env: SessionEnv, bag = emptyBag()) => noBosses(startDoc('filmy', 'classic', { bag, best: null }, env)!);
+  const next = (doc: SlotDoc, env: SessionEnv) => act(solve(doc, env), { type: 'continue' }, env);
+  /** The words of the first `levels` levels of a run, and the document at the last one. */
+  const play = (start: SlotDoc, levels: number, env: SessionEnv) => {
+    const words: Word[] = [];
+    let doc = start;
+    for (let i = 0; i < levels; i += 1) {
+      words.push(doc.run.current!.word);
+      if (i < levels - 1) doc = next(doc, env);
+    }
+    return { words, doc };
+  };
+  const tiers = (words: Word[]) => words.map((w) => w.difficulty);
+  const ids = (words: Word[]) => words.map((w) => w.id);
+
+  it('starts in its own slot on Medium lives and clues, with every tier in the pool and a copy of the schedule', () => {
+    const doc = fresh(testEnv(2), 'classic');
+    const medium = DIFFICULTY_RULES[CLASSIC_RULES.rules];
+    expect(doc).toMatchObject({ mode: 'classic', difficulty: CLASSIC_RULES.rules, terminal: null });
+    expect(doc.rules.config.lives[doc.difficulty]).toBe(medium.lives);
+    expect(doc.rules.clues).toEqual({ showChips: medium.showChips, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
+    expect(medium.lives + medium.locked).toBe(LIVES_MARKS);
+    expect(doc.rules.pool).toEqual(['easy', 'medium', 'hard']);
+    expect(doc.rules.draw).toEqual({ kind: 'schedule', steps: CLASSIC_RULES.schedule });
+    expect((doc.rules.draw as { steps: unknown }).steps).not.toBe(CLASSIC_RULES.schedule);
+    // Classic plays Medium's rules, so retuning Medium retunes it: this pins the link.
+    expect(CLASSIC_RULES.rules).toBe('medium');
+  });
+
+  it('draws easy words for levels 1-5, medium for 6-15 and hard from 16, with no repeat', () => {
+    const env = testEnv(5, tiered(6, 10, 6));
+    const { words, doc } = play(classic(env), 21, env);
+    expect(tiers(words)).toEqual([...Array(5).fill('easy'), ...Array(10).fill('medium'), ...Array(6).fill('hard')]);
+    expect(new Set(ids(words)).size).toBe(21);
+    expect(doc.run.hits).toBe(20);
+  });
+
+  it('falls back to the nearest tier once a tier is used up, and repeats nothing until the pool is used', () => {
+    const env = testEnv(3);
+    const { words } = play(classic(env), BANK_WORDS.length, env);
+    expect(new Set(ids(words)).size).toBe(BANK_WORDS.length);
+    const t = tiers(words);
+    expect(t.slice(0, 5)).toEqual(Array(5).fill('easy'));
+    // Levels 6-7 take the two medium words; the rest of 6-15 falls back to easy, then to hard.
+    expect(t.slice(5, 7)).toEqual(['medium', 'medium']);
+    expect(t.slice(7, 12)).toEqual(Array(5).fill('easy'));
+    expect(t.slice(12)).toEqual(['hard', 'hard']);
+  });
+
+  it('draws a boss round through drawBoss, over the whole category, and goes back to the schedule after it', () => {
+    const env = testEnv(8);
+    // The short test ladder puts the first boss round on the second word.
+    const boss = next(startDoc('filmy', 'classic', { bag: emptyBag(), best: null }, env)!, env);
+    expect(boss.run.current!.isBoss).toBe(true);
+    expect(boss.run.current!.word.difficulty).not.toBe('easy');
+    const after = next(boss, env);
+    expect(after.run.current!.isBoss).toBe(false);
+    expect(after.run.current!.word.difficulty).toBe('easy');
+  });
+
+  it('reads the schedule saved with the run, not the live config', () => {
+    const env = testEnv(6);
+    const doc = classic(env);
+    const edited: SlotDoc = { ...doc, rules: { ...doc.rules, draw: { kind: 'schedule', steps: [{ from: 1, tier: 'hard' }] } } };
+    expect(roundtrip(edited).rules.draw).toEqual({ kind: 'schedule', steps: [{ from: 1, tier: 'hard' }] });
+    expect(next(edited, env).run.current!.word.difficulty).toBe('hard');
+  });
+
+  it('replaces a removed word at the tier of its level', () => {
+    const words = tiered(6, 10, 6);
+    const env = testEnv(4, words);
+    const { doc } = play(classic(env), 6, env);
+    const gone = doc.run.current!.word;
+    expect(gone.difficulty).toBe('medium');
+    const out = reconcileContent(doc, { ...env, content: bankContent(words.filter((w) => w.id !== gone.id)) });
+    expect(out.kind).toBe('migrated');
+    if (out.kind === 'migrated') {
+      expect(out.doc.run.current!.word.id).not.toBe(gone.id);
+      expect(out.doc.run.current!.word.difficulty).toBe('medium');
+    }
+  });
+
+  it('survives a save and load, a lost run included, and keeps to Medium lives', () => {
+    const env = testEnv(9);
+    const doc = classic(env);
+    expect(roundtrip(doc)).toEqual(doc);
+    const lives = doc.rules.config.lives[doc.difficulty];
+    const lost = loseLives(doc, lives, env);
+    expect(lost.terminal?.reason).toBe('lost');
+    expect(roundtrip(lost)).toEqual(lost);
+    const tweaked = JSON.parse(serializeDoc(doc));
+    tweaked.run.livesLost = lives + 1;
+    expect(parseDoc(JSON.stringify(tweaked), 'filmy', 'classic').ok).toBe(false);
+  });
+
+  describe('validation of a saved schedule', () => {
+    const base = fresh(testEnv(6), 'classic');
+    const parseWith = (fn: (d: any) => void, mode: RunMode = 'classic') => {
+      const copy = JSON.parse(serializeDoc(base));
+      fn(copy);
+      return parseDoc(JSON.stringify(copy), 'filmy', mode);
+    };
+
+    it('accepts a custom schedule that is well formed', () => {
+      expect(parseWith((d) => (d.rules.draw.steps = [{ from: 1, tier: 'medium' }, { from: 4, tier: 'hard' }])).ok).toBe(true);
+    });
+
+    it.each([
+      ['no steps', (d: any) => (d.rules.draw.steps = [])],
+      ['steps that are not a list', (d: any) => (d.rules.draw.steps = { from: 1, tier: 'easy' })],
+      ['a first step after level 1', (d: any) => (d.rules.draw.steps = [{ from: 2, tier: 'easy' }])],
+      ['levels that repeat', (d: any) => (d.rules.draw.steps = [{ from: 1, tier: 'easy' }, { from: 5, tier: 'medium' }, { from: 5, tier: 'hard' }])],
+      ['levels that go down', (d: any) => (d.rules.draw.steps = [{ from: 1, tier: 'easy' }, { from: 9, tier: 'medium' }, { from: 4, tier: 'hard' }])],
+      ['a fractional level', (d: any) => (d.rules.draw.steps = [{ from: 1, tier: 'easy' }, { from: 2.5, tier: 'hard' }])],
+      ['an unknown tier', (d: any) => (d.rules.draw.steps = [{ from: 1, tier: 'legendary' }])],
+      [
+        'a tier outside the pool',
+        (d: any) => {
+          d.rules.pool = ['easy', 'medium'];
+          d.rules.draw.steps = [{ from: 1, tier: 'easy' }, { from: 6, tier: 'hard' }];
+        },
+      ],
+      ['a bag draw in the Classic slot', (d: any) => (d.rules.draw = { kind: 'bag' })],
+      ['a mode that is not Classic', (d: any) => (d.mode = 'medium')],
+    ])('recovers visibly from %s', (_name, fn) => {
+      const r = parseWith(fn);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toBe('corrupt');
+    });
+
+    it('reads the difficulty a Classic run was started on from the document: hard is valid, classic is not a difficulty', () => {
+      expect(
+        parseWith((d) => {
+          d.difficulty = 'hard';
+          d.run.difficulty = 'hard';
+        }).ok,
+      ).toBe(true);
+      const r = parseWith((d) => {
+        d.difficulty = 'classic';
+        d.run.difficulty = 'classic';
+      });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toBe('corrupt');
+    });
+
+    it('does not read a Classic document as a Medium one, or the other way round', () => {
+      expect(parseWith(() => undefined, 'medium').ok).toBe(false);
+      expect(parseDoc(serializeDoc(fresh(testEnv(6), 'medium')), 'filmy', 'classic').ok).toBe(false);
+    });
+  });
+
+  describe('the start of a run', () => {
+    const newRunFrom = (bag: SlotDoc['bag'], env: SessionEnv) => startDoc('filmy', 'classic', { bag, best: null }, env)!;
+
+    it('keeps levels 1-5 easy in every run, however many runs came before it (the 4th run no longer starts harder)', () => {
+      const env = testEnv(11);
+      let bag = emptyBag();
+      for (let run = 1; run <= 8; run += 1) {
+        const played = play(noBosses(newRunFrom(bag, env)), 5, env);
+        expect(`run ${run}: ${tiers(played.words)}`).toBe(`run ${run}: ${Array(5).fill('easy')}`);
+        expect(new Set(ids(played.words)).size).toBe(5);
+        bag = played.doc.bag;
+      }
+    });
+
+    it('carries the bag while it still holds enough easy words, so a cycle finishes before it restarts', () => {
+      const env = testEnv(12);
+      const first = play(noBosses(newRunFrom(emptyBag(), env)), 5, env);
+      const second = play(noBosses(newRunFrom(first.doc.bag, env)), 5, env);
+      // Ten easy words, five used by the first run: the second run takes the other five.
+      expect(new Set([...ids(first.words), ...ids(second.words)]).size).toBe(10);
+    });
+
+    it('starts a fresh cycle without handing back the word just played', () => {
+      const spent = { remaining: BANK_WORDS.filter((w) => w.difficulty !== 'easy').map((w) => w.id), last: 'don' };
+      for (let seed = 0; seed < 20; seed += 1) {
+        const doc = newRunFrom(spent, testEnv(seed));
+        expect(doc.run.current!.word.difficulty).toBe('easy');
+        expect(doc.run.current!.word.id).not.toBe('don');
+      }
+    });
+
+    it('starts a fresh cycle when the carried bag holds only 4 unused easy words (levels 1-5 need 5)', () => {
+      const easy = BANK_WORDS.filter((w) => w.difficulty === 'easy').map((w) => w.id);
+      const doc = newRunFrom({ remaining: easy.slice(0, 4) }, testEnv(15));
+      expect(doc.run.current!.word.difficulty).toBe('easy');
+      // The first word came from a full bag, so the rest of the bank is left in it.
+      expect(doc.bag.remaining).toHaveLength(BANK_WORDS.length - 1);
+    });
+
+    it('keeps a carried bag that holds 5 unused easy words, and draws the first word from them', () => {
+      const five = BANK_WORDS.filter((w) => w.difficulty === 'easy').slice(0, 5).map((w) => w.id);
+      const doc = newRunFrom({ remaining: five }, testEnv(15));
+      expect(five).toContain(doc.run.current!.word.id);
+      expect(doc.bag.remaining).toHaveLength(4);
+    });
+
+    it('keeps the last word out of a fresh cycle, for every seed, when the pool has only 2 easy words', () => {
+      const words = tiered(2, 2, 2);
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const doc = newRunFrom({ remaining: [], last: 'e0' }, testEnv(seed, words));
+        expect(doc.run.current!.word.id).toBe('e1');
+      }
+    });
+
+    it('judges a tier smaller than the step by its own size', () => {
+      // Three easy words, fewer than the 5 levels of the first step: a bag holding all three is kept.
+      const env = testEnv(14, tiered(3, 5, 5));
+      const first = newRunFrom(emptyBag(), env);
+      expect(first.bag.remaining).toHaveLength(12);
+      const kept = newRunFrom({ remaining: ['e0', 'e1', 'e2', 'm0'] }, env);
+      expect(kept.bag.remaining).toHaveLength(3);
+      // Two unused easy words are fewer than the three there are: a fresh cycle.
+      expect(newRunFrom({ remaining: ['e0', 'e1', 'm0'] }, env).bag.remaining).toHaveLength(12);
+    });
   });
 });

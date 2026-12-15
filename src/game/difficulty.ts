@@ -1,5 +1,5 @@
 import { DIFFICULTY_RULES, LIVES_MARKS } from './config';
-import type { ClueLevel, Difficulty, DifficultyRules } from './types';
+import type { ClueLevel, Difficulty, DifficultyRules, TierStep } from './types';
 
 export function rulesFor(difficulty: Difficulty): DifficultyRules {
   return DIFFICULTY_RULES[difficulty];
@@ -54,4 +54,27 @@ export function visibleClues(difficulty: Difficulty, revealed: number, clues: Cl
 /** Word difficulties a run of this difficulty draws from. */
 export function poolDifficulties(difficulty: Difficulty): Difficulty[] {
   return rulesFor(difficulty).pool;
+}
+
+/**
+ * The word tier a schedule draws for a level: the tier of the last step that starts at or before it.
+ * The level is `hits + 1` at draw time, so the first word is level 1. Pure; throws on a level below 1,
+ * a fractional level, or a schedule with no step that starts at or before the level.
+ */
+export function tierForLevel(steps: readonly TierStep[], level: number): Difficulty {
+  if (!Number.isSafeInteger(level) || level < 1) throw new Error(`Not a level: ${level}`);
+  let tier: Difficulty | null = null;
+  for (const step of steps) if (step.from <= level) tier = step.tier;
+  if (!tier) throw new Error(`No schedule step covers level ${level}`);
+  return tier;
+}
+
+/** The tiers nearest to `tier` first. A tie goes to the easier tier, which keeps hard words for hard levels. */
+export function nearestTiers(tier: Difficulty): Difficulty[] {
+  const order: Record<Difficulty, Difficulty[]> = {
+    easy: ['easy', 'medium', 'hard'],
+    medium: ['medium', 'easy', 'hard'],
+    hard: ['hard', 'medium', 'easy'],
+  };
+  return [...order[tier]];
 }

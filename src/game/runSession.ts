@@ -9,10 +9,13 @@
  *
  * Pure TypeScript: randomness, ids and the word bank are injected.
  */
+import { CLASSIC_RULES } from './config';
+import { tierForLevel } from './difficulty';
 import { applyPowerUp, EXTRA_CLUE, REMOVE, REVEAL, type PowerUpEffect, type PowerUpSlot } from './powerUps';
 import {
   RULES_VERSION,
   SCHEMA_VERSION,
+  classicRules,
   currentRules,
   ladderOf,
   settleBest,
@@ -21,8 +24,8 @@ import {
   type TerminalInfo,
 } from './runSnapshot';
 import { beginWord, continueRun, guess, startRun, type GuessResult, type RunState } from './run';
-import { drawBoss, drawNext, type BagState } from './shuffleBag';
-import type { Difficulty, Rng, ThemeId, Word } from './types';
+import { drawBoss, drawNext, drawScheduled, type BagState } from './shuffleBag';
+import type { Difficulty, Rng, RunMode, ThemeId, TierStep, Word } from './types';
 
 /** The word bank, as the session needs it. `data/words` provides the real one. */
 export interface Content {
@@ -79,32 +82,53 @@ function drawInto(
 ): { run: RunState; bag: BagState } | null {
   const pool = env.content.pool(run.theme, run.difficulty, rules.pool);
   if (!pool.length) return null;
+  // The level is the hits so far plus one. Keep `drawWord` in scripts/simulate/rules.ts in step with this.
   const drawn = boss
     ? drawBoss(bag, pool, env.rng, rules.config.bossCandidates)
-    : drawNext(bag, pool.map((w) => w.id), env.rng);
+    : rules.draw.kind === 'schedule'
+      ? drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1))
+      : drawNext(bag, pool.map((w) => w.id), env.rng);
   const word = pool.find((w) => w.id === drawn.id)!;
   return { run: beginWord(run, word, boss), bag: drawn.bag };
 }
 
 /**
+ * The bag a scheduled run starts from. When the carried bag has fewer unused words of the first step's
+ * tier than that step covers (its levels, at most the tier's size), the run would open on a harder tier,
+ * so a fresh cycle starts and levels 1-5 are always easy. This is the one place a word can come back
+ * before its whole category has been used (invariant 2, relaxed for Classic); inside a run nothing repeats.
+ */
+function startingBag(bag: BagState, pool: readonly Word[], steps: readonly TierStep[]): BagState {
+  const first = steps[0];
+  const inTier = new Set(pool.filter((w) => w.difficulty === first.tier).map((w) => w.id));
+  const covers = steps.length > 1 ? steps[1].from - first.from : inTier.size;
+  const unused = bag.remaining.filter((id) => inTier.has(id)).length;
+  return unused >= Math.min(covers, inTier.size) ? bag : { remaining: [], ...(bag.last ? { last: bag.last } : {}) };
+}
+
+/**
  * A new document with a freshly drawn first word, under the live rules.
- * `bag` and `best` are what carries between runs. Null when the pool is empty.
+ * `mode` is a difficulty or Classic. `bag` and `best` are what
+ * carries between runs. Null when the pool is empty.
  */
 export function startDoc(
   theme: ThemeId,
-  difficulty: Difficulty,
+  mode: RunMode,
   seed: { bag: BagState; best: BestScore | null; revision?: number },
   env: SessionEnv,
 ): SlotDoc | null {
-  const rules = currentRules(difficulty);
+  const rules = mode === 'classic' ? classicRules() : currentRules(mode);
+  const difficulty = mode === 'classic' ? CLASSIC_RULES.rules : mode;
   const run = startRun(theme, difficulty, rules.config.startPowerUps);
-  const drawn = drawInto(run, seed.bag, rules, env, ladderOf(rules).isBossWord(0));
+  let bag = seed.bag;
+  if (rules.draw.kind === 'schedule') bag = startingBag(bag, env.content.pool(theme, difficulty, rules.pool), rules.draw.steps);
+  const drawn = drawInto(run, bag, rules, env, ladderOf(rules).isBossWord(0));
   if (!drawn) return null;
   return {
     schema: SCHEMA_VERSION,
     rulesVersion: RULES_VERSION,
     theme,
-    mode: difficulty,
+    mode,
     difficulty,
     runId: env.newRunId(),
     revision: seed.revision ?? 0,
@@ -136,7 +160,7 @@ export function reduce(doc: SlotDoc, action: SessionAction, env: SessionEnv): Re
 
   if (action.type === 'newRun') {
     const settled = doc.terminal ? doc.best : settleBest(doc.best, run.hits, clubOf(doc, run.hits));
-    const next = startDoc(doc.theme, doc.difficulty, { bag: doc.bag, best: settled, revision: doc.revision + 1 }, env);
+    const next = startDoc(doc.theme, doc.mode, { bag: doc.bag, best: settled, revision: doc.revision + 1 }, env);
     return next ? { kind: 'changed', doc: next } : { kind: 'empty', doc };
   }
   if (doc.terminal) return ignored;

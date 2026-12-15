@@ -2,7 +2,7 @@
  * Game tuning lives here so it can change without touching logic or screens.
  * Values come from BRIEF.md section 3.
  */
-import type { Difficulty, DifficultyRules } from './types';
+import type { Difficulty, DifficultyRules, TierStep } from './types';
 
 /** The lives sign always shows this many marks; pre-locked ones are drawn faint. */
 export const LIVES_MARKS = 9;
@@ -34,6 +34,20 @@ export const DIFFICULTY_RULES: Record<Difficulty, DifficultyRules> = {
     hiddenClues: ['clue', 'extraClue'],
     pool: ['medium', 'hard'],
   },
+};
+
+/**
+ * Classic: one run mode that plays `rules`' lives and clues (today Medium's), and draws each level's word
+ * from the tier its level falls in. From level `from` a step's tier applies until the next step; the level
+ * is `hits + 1`. A run freezes both in its saved rules, so editing this reaches new Classic runs only.
+ */
+export const CLASSIC_RULES: { rules: Difficulty; schedule: readonly TierStep[] } = {
+  rules: 'medium',
+  schedule: [
+    { from: 1, tier: 'easy' },
+    { from: 6, tier: 'medium' },
+    { from: 16, tier: 'hard' },
+  ],
 };
 
 /** Power-up slots: 0 reveal a letter, 1 extra clue, 2 undo a wrong guess, 3 remove wrong letters. */

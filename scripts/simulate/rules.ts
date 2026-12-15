@@ -8,8 +8,9 @@ import { applyPowerUp, type PowerUpEffect, type PowerUpSlot } from '@/game/power
 import { beginWord, guess, livesLeft, maxLives, nextIsBoss, startRun, type GuessResult, type RunState } from '@/game/run';
 import { validateGameConfig, ladderFor, type GameConfig } from '@/game/gameConfig';
 import type { Ladder } from '@/game/milestones';
-import { drawBoss, drawNext, type BagState } from '@/game/shuffleBag';
-import type { Difficulty, Rng, ThemeId, Word } from '@/game/types';
+import { tierForLevel } from '@/game/difficulty';
+import { drawBoss, drawNext, drawScheduled, type BagState } from '@/game/shuffleBag';
+import type { Difficulty, Rng, ThemeId, TierStep, Word } from '@/game/types';
 
 export type LoadedConfig = { ok: true; config: GameConfig } | { ok: false; errors: string[] };
 
@@ -44,6 +45,7 @@ export interface BoundRules {
   nextIsBoss(run: RunState): boolean;
   drawBoss(bag: BagState, pool: readonly Word[], rng: Rng): { id: string; bag: BagState };
   drawNext(bag: BagState, poolIds: readonly string[], rng: Rng): { id: string; bag: BagState };
+  drawScheduled(bag: BagState, pool: readonly Word[], rng: Rng, tier: Difficulty): { id: string; bag: BagState };
   guess(run: RunState, letter: string): { run: RunState; result: GuessResult };
   applyPowerUp(run: RunState, slot: PowerUpSlot, rng: Rng): { run: RunState; effect: PowerUpEffect | null };
   maxLives(run: RunState): number;
@@ -59,6 +61,7 @@ export function bindRules(config: GameConfig): BoundRules {
     nextIsBoss: (run) => nextIsBoss(run, ladder),
     drawBoss: (bag, pool, rng) => drawBoss(bag, pool, rng, config.bossCandidates),
     drawNext: (bag, poolIds, rng) => drawNext(bag, poolIds, rng),
+    drawScheduled: (bag, pool, rng, tier) => drawScheduled(bag, pool, rng, tier),
     guess: (run, letter) => guess(run, letter, ladder, config),
     applyPowerUp: (run, slot, rng) => applyPowerUp(run, slot, rng, ladder, config),
     maxLives: (run) => maxLives(run, config),
@@ -88,11 +91,23 @@ export interface DrawnWord {
 /**
  * Draws the next word the way `drawInto` in `src/game/runSession.ts` does (the one draw the
  * saved-run core uses): a boss word when the next hit would enter a club, otherwise the next
- * word in the bag, then `beginWord`. Keep this in step with it; a test fails when it drifts.
+ * word in the bag (or, with a `schedule`, the next unused word of the tier the level `hits + 1` falls
+ * in), then `beginWord`. Keep this in step with it; a test fails when it drifts.
  */
-export function drawWord(rules: BoundRules, run: RunState, bag: BagState, pool: PoolInfo, rng: Rng): DrawnWord {
+export function drawWord(
+  rules: BoundRules,
+  run: RunState,
+  bag: BagState,
+  pool: PoolInfo,
+  rng: Rng,
+  schedule: readonly TierStep[] | null = null,
+): DrawnWord {
   const boss = rules.nextIsBoss(run);
-  const drawn = boss ? rules.drawBoss(bag, pool.words, rng) : rules.drawNext(bag, pool.ids, rng);
+  const drawn = boss
+    ? rules.drawBoss(bag, pool.words, rng)
+    : schedule
+      ? rules.drawScheduled(bag, pool.words, rng, tierForLevel(schedule, run.hits + 1))
+      : rules.drawNext(bag, pool.ids, rng);
   const word = pool.byId.get(drawn.id);
   if (!word) throw new Error(`Drew unknown word ${drawn.id}`);
   return {

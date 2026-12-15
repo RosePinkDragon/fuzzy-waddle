@@ -2,7 +2,7 @@ import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
 import { parseDoc, serializeDoc, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type SessionAction } from '@/game/runSession';
-import type { Difficulty, ThemeId, Word } from '@/game/types';
+import type { RunMode, ThemeId, Word } from '@/game/types';
 import { bankContent, BANK_WORDS } from '@/game/__tests__/helpers';
 import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
@@ -87,7 +87,7 @@ const docOf = (out: object): SlotDoc => {
   if (!doc) throw new Error('no doc in the result');
   return doc;
 };
-const stored = (storage: FakeStorage, theme: ThemeId = 'filmy', difficulty: Difficulty = 'easy'): SlotDoc => {
+const stored = (storage: FakeStorage, theme: ThemeId = 'filmy', difficulty: RunMode = 'easy'): SlotDoc => {
   const r = parseDoc(storage.data.get(keys.run(theme, difficulty))!, theme, difficulty);
   if (!r.ok) throw new Error(`stored doc invalid: ${r.detail}`);
   return r.doc;
@@ -201,6 +201,121 @@ describe('legacy data', () => {
     const doc = docOf(await makeStore(storage).open('filmy', 'easy'));
     storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 30, club: 100 }));
     expect(docOf(await makeStore(storage, BANK_WORDS, 5).open('filmy', 'easy'))).toEqual(doc);
+  });
+});
+
+describe('Classic', () => {
+  /** Storage that remembers every key it was asked to read. */
+  class SpyStorage extends FakeStorage {
+    reads: string[] = [];
+    async read(key: string): Promise<RawRead> {
+      this.reads.push(key);
+      return super.read(key);
+    }
+  }
+  const classicKey = keys.run('filmy', 'classic');
+  const actC = (store: Store, doc: SlotDoc, action: SessionAction) => store.act('filmy', 'classic', doc, action);
+  const solveC = async (store: Store, doc: SlotDoc) => {
+    let cur = doc;
+    for (const letter of lettersOf(answerOf(doc))) cur = docOf(await actC(store, cur, { type: 'guess', letter }));
+    return cur;
+  };
+
+  it('keys its slot by mode', () => {
+    expect(classicKey).toBe('run:filmy:classic');
+    expect(keys.run('khana', 'medium')).toBe('run:khana:medium');
+  });
+
+  it('starts a run in its own slot, saves it, and reads no legacy bag or best key even when they exist', async () => {
+    const storage = new SpyStorage();
+    for (const d of ['easy', 'medium', 'hard'] as const) {
+      storage.data.set(keys.best('filmy', d), JSON.stringify({ hits: 30, club: 100 }));
+      storage.data.set(keys.bag('filmy', d), JSON.stringify({ remaining: ['lagaan', 'devdas'], last: 'pk' }));
+    }
+    const out = await makeStore(storage).open('filmy', 'classic');
+    expect(out).toMatchObject({ kind: 'saved', source: 'started' });
+    const doc = docOf(out);
+    expect(doc).toMatchObject({ mode: 'classic', best: null, bestAtStart: null });
+    expect(doc.run.current!.word.difficulty).toBe('easy');
+    expect(stored(storage, 'filmy', 'classic')).toEqual(doc);
+    expect(storage.writes).toEqual([classicKey]);
+    expect(storage.reads.filter((k) => !k.startsWith('run:'))).toEqual([]);
+    // Resuming, acting and inspecting stay off the legacy keys too.
+    const store = makeStore(storage, BANK_WORDS, 3);
+    await store.inspect('filmy', 'classic');
+    const resumed = docOf(await store.open('filmy', 'classic'));
+    await actC(store, resumed, { type: 'abandon' });
+    expect(storage.reads.filter((k) => !k.startsWith('run:'))).toEqual([]);
+  });
+
+  it('resumes the same word, level and lives after a restart', async () => {
+    const storage = new FakeStorage();
+    const store = makeStore(storage);
+    let doc = docOf(await store.open('filmy', 'classic'));
+    doc = await solveC(store, doc);
+    doc = docOf(await actC(store, doc, { type: 'continue' }));
+    const wrong = ALPHABET.find((l) => !lettersOf(answerOf(doc)).has(l))!;
+    doc = docOf(await actC(store, doc, { type: 'guess', letter: wrong }));
+    const resumed = await makeStore(storage, BANK_WORDS, 9).open('filmy', 'classic');
+    expect(resumed).toMatchObject({ kind: 'saved', source: 'resumed' });
+    const back = docOf(resumed);
+    expect(back).toEqual(doc);
+    expect(back.run).toMatchObject({ hits: 1, livesLost: 1 });
+    expect(back.run.current!.word.id).toBe(doc.run.current!.word.id);
+  });
+
+  it('stays apart from the old slots of the same category: runs, bags and bests do not touch', async () => {
+    const storage = new FakeStorage();
+    const store = makeStore(storage);
+    const medium = docOf(await store.open('filmy', 'medium'));
+    const mediumBest = { ...medium, best: { hits: 6, club: null }, bestAtStart: { hits: 6, club: null } };
+    storage.data.set(keys.run('filmy', 'medium'), serializeDoc(mediumBest));
+    const reopened = makeStore(storage, BANK_WORDS, 4);
+    const m = docOf(await reopened.open('filmy', 'medium'));
+    const c = docOf(await reopened.open('filmy', 'classic'));
+    expect(c.best).toBeNull();
+    await actC(reopened, await solveC(reopened, c), { type: 'abandon' });
+    expect(stored(storage, 'filmy', 'medium')).toEqual(m);
+    expect(stored(storage, 'filmy', 'classic').best).toEqual({ hits: 1, club: null });
+    // Abandoning Medium settles Medium's own best, and leaves Classic's alone.
+    await reopened.act('filmy', 'medium', m, { type: 'abandon' });
+    expect(stored(storage, 'filmy', 'medium').best).toEqual({ hits: 6, club: null });
+    expect(stored(storage, 'filmy', 'classic').best).toEqual({ hits: 1, club: null });
+  });
+
+  it('keeps the bag and settles the best on a New run', async () => {
+    const storage = new FakeStorage();
+    const store = makeStore(storage);
+    let doc = docOf(await store.open('filmy', 'classic'));
+    doc = docOf(await actC(store, await solveC(store, doc), { type: 'continue' }));
+    const lost = docOf(await actC(store, doc, { type: 'abandon' }));
+    expect(lost.terminal?.reason).toBe('abandoned');
+    const fresh = docOf(await actC(store, lost, { type: 'newRun' }));
+    expect(fresh).toMatchObject({ mode: 'classic', revision: lost.revision + 1, best: { hits: 1, club: null }, run: { hits: 0 } });
+    // The bag carries: the new word is the next one in it, and nothing the finished run drew is back yet.
+    expect(lost.bag.remaining).toContain(fresh.run.current!.word.id);
+    expect(fresh.bag.remaining).toEqual(lost.bag.remaining.filter((id) => id !== fresh.run.current!.word.id));
+    expect(fresh.run.current!.word.difficulty).toBe('easy');
+  });
+
+  it('recovers a corrupt Classic document with its own best and bag, never a legacy one', async () => {
+    const storage = new FakeStorage();
+    storage.data.set(keys.best('filmy', 'medium'), JSON.stringify({ hits: 30, club: 100 }));
+    storage.data.set(classicKey, JSON.stringify({ schema: 2, rulesVersion: 2, mode: 'classic', best: { hits: 4, club: null }, bag: { remaining: ['don'] } }));
+    const out = await makeStore(storage).open('filmy', 'classic');
+    expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
+    expect(docOf(out).best).toEqual({ hits: 4, club: null });
+  });
+
+  it('starts the recovered Classic run from a salvaged bag that still holds 5 easy words', async () => {
+    const storage = new FakeStorage();
+    const easy = ['don', 'roja', 'sholay', 'dilwale', 'anari'];
+    storage.data.set(classicKey, JSON.stringify({ schema: 2, rulesVersion: 2, mode: 'classic', best: { hits: 4, club: null }, bag: { remaining: easy } }));
+    const out = await makeStore(storage).open('filmy', 'classic');
+    expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
+    const doc = docOf(out);
+    expect(easy).toContain(doc.run.current!.word.id);
+    expect(doc.bag.remaining).toHaveLength(4);
   });
 });
 
