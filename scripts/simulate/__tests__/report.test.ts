@@ -586,6 +586,13 @@ describe('runCli', () => {
     expect(json.header.configValues.lives.medium).toBe(defaultGameConfig.lives.medium);
   });
 
+  it('records the rules tier and the schedule a Classic report ran', () => {
+    const json = JSON.parse(run([...small, '--difficulty', 'classic', '--json']).out);
+    expect(json.header.classic).toEqual({ rules: CLASSIC_RULES.rules, schedule: CLASSIC_RULES.schedule });
+    expect(run([...small, '--difficulty', 'classic']).out).toContain('Classic: plays medium rules; schedule easy from level 1, medium from level 6, hard from level 16');
+    expect(JSON.parse(run([...small, '--difficulty', 'medium', '--json']).out).header.classic).toBeUndefined();
+  });
+
   it('prints the default cap, 120 today, and the larger default in a comparison', () => {
     expect(run(['--runs', '2']).out).toContain('Word cap: 120 (default)');
     expect(run(['--runs', '2', '--cap', '9']).out).toContain('Word cap: 9 (--cap)');
