@@ -1,6 +1,9 @@
 import { StyleSheet, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+
+import { stampEntering } from './motion';
 import { Txt } from './Txt';
 
 interface StampProps {
@@ -15,9 +18,10 @@ interface StampProps {
 
 /** The rubber-stamp label with a double border (CSS "4px double"), as in the mockups. */
 export function Stamp({ text, color, bg, size, rotate, placement }: StampProps) {
+  const reduced = useReduceMotion();
   return (
     <View pointerEvents="none" style={placement === 'bottom' ? styles.bottom : styles.center}>
-      <Animated.View entering={ZoomIn.duration(260)}>
+      <Animated.View entering={stampEntering(reduced)}>
         <View style={[styles.outer, { borderColor: color, backgroundColor: bg, transform: [{ rotate: `${rotate}deg` }] }]}>
           <View style={[styles.inner, { borderColor: color, paddingVertical: placement === 'bottom' ? 1 : 3, paddingHorizontal: size >= 32 ? 14 : 12 }]}>
             <Txt display size={size} lh={1.1} color={color} numberOfLines={1} accessibilityRole="header">

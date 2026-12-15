@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { layoutTiles, type TileLayout } from '@/game/tileLayout';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
+import { tileEntering } from './motion';
 import { useTheme } from './ThemeContext';
 import { Txt } from './Txt';
 
@@ -39,6 +41,7 @@ export function useTileLayout(answer: string, opts: Omit<TilesProps, 'answer' | 
  */
 export function Tiles({ answer, shown, maxWidth, maxSize = 38, maxLines = 3, maxHeight, aspect = 48 / 38, lineGap = 8, concealed }: TilesProps) {
   const { colors } = useTheme();
+  const reduced = useReduceMotion();
   const layout = useTileLayout(answer, { maxWidth, maxSize, maxLines, maxHeight, aspect, lineGap });
   const radius = Math.max(6, Math.round(layout.size * 0.21));
   return (
@@ -52,7 +55,7 @@ export function Tiles({ answer, shown, maxWidth, maxSize = 38, maxLines = 3, max
                 return visible ? (
                   <Animated.View
                     key={`${ti}-on`}
-                    entering={shown === 'all' || t.auto ? undefined : ZoomIn.duration(160)}
+                    entering={shown === 'all' || t.auto ? undefined : tileEntering(reduced)}
                     style={[styles.tile, { width: layout.size, height: layout.height, borderRadius: radius, backgroundColor: colors.text }]}
                   >
                     <Txt display size={layout.fontSize} lh={1.15} color={colors.bg}>
