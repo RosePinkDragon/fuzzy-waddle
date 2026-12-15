@@ -14,7 +14,7 @@ import {
   type SlotDoc,
 } from '../runSnapshot';
 import { emptyBag } from '../shuffleBag';
-import type { Difficulty, RunMode, ThemeId, Word } from '../types';
+import type { RunMode, Word } from '../types';
 import { BANK_WORDS, bankContent, testEnv, word } from './helpers';
 
 // A short ladder: the first boss round is the second word (reached at 2 hits).
