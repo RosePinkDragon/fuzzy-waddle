@@ -69,7 +69,7 @@ The web build is a single-page app (`web.output: 'single'` in `app.config.ts`), 
 
 ## Sizing a change
 
-A PR may change at most 15 files. `package-lock.json`, `design/` and deleted files don't count. A theme-wide UI change often touches `themes.ts`, `strings.ts`, one or two components and a screen. A new mechanic touches `config.ts`, `run.ts` or `powerUps.ts`, their tests, `useRun.ts` and usually a component.
+A PR is one concern of a reviewable size: about 500 changed lines, with a reason in the description over about 800 lines or 30 files (see `CLAUDE.md`). `package-lock.json`, `design/` and deleted files don't count. A theme-wide UI change often touches `themes.ts`, `strings.ts`, one or two components and a screen. A new mechanic touches `config.ts`, `run.ts` or `powerUps.ts`, their tests, `useRun.ts` and usually a component.
 
 ## Disagreements
 

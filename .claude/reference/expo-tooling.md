@@ -61,11 +61,11 @@ Release builds refuse both. `app.config.ts` calls `src/lib/releaseGuard.ts`, whi
   - The job always runs and reports as `check`, even when its steps are skipped, so don't move this to workflow-level `paths` filters (a required check would wait forever).
   - When you add a new kind of file that can't affect the app, add it to the list in that step. Until then it runs everything, which is safe.
 - **Lint:** `npm run lint` covers `src`, `scripts` and `app.config.ts`. `eslint.config.js` gives `scripts/**/*.js` the Node globals. The TypeScript simulator files are linted and type-checked with the rest.
-- **`pr-rules.yml`** checks four things:
+- **`pr-rules.yml`** checks three things and reports the PR size:
   - the branch is `type/<issue>-short-name`
   - the description says `Closes #<issue>` for that issue
   - the title and every commit pass commitlint (`commitlint.config.mjs`)
-  - at most 15 changed files, not counting `package-lock.json`, `design/` and deleted files
+  - the size report (not a check): one concern and a reviewable size, about 500 changed lines, not counting `package-lock.json`, `design/` and deleted files. It warns above about 800 lines or 30 files and never fails.
 - Main is protected. The owner merges with a merge commit (no squash), so every commit message matters.
 
 ## Building and releasing

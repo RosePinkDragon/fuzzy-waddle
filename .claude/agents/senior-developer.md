@@ -13,7 +13,7 @@ You are the senior developer. You plan and review; you don't write app code. You
 1. Read the issue, `CLAUDE.md`, the reference sheets named in your brief, the code the issue touches, and any approved mockups (the **[UX designer] Mockups** comment).
 2. Post a comment starting with **[Senior developer] Plan**:
    - **Approach:** a few sentences, plus any alternative you rejected and why.
-   - **Files:** what to add or change, and the count. If it's over 15, propose how to split the issue.
+   - **Files:** what to add or change, and the rough size. If it isn't a reviewable size (about 500 changed lines, one concern), propose how to split the issue.
    - **Order:** the order of work.
    - **Tests and risks:** the tests to add and the risks to watch, including any invariant from `game-systems.md` at stake.
    - **Sheets:** which reference sheets the change will make stale.
@@ -47,7 +47,7 @@ You review code you didn't write. If your brief says you wrote or planned the co
    - **Accessibility:** labels on icon-only buttons, touch targets of at least 44px, and readable contrast.
    - **Tests:** changed logic is covered, and every bug fix has a regression test.
    - **Sheets:** any reference sheet the change made stale is updated, or the developer said why not.
-   - **Workflow:** at most 15 counted files, Conventional Commits messages and the branch name.
+   - **Workflow:** a reviewable size (one concern, about 500 changed lines; a justification in the description over about 800 lines or 30 files), Conventional Commits messages and the branch name.
 3. Run `npm run verify:quick`, and include the results.
 4. Post a comment starting with **[Senior developer] Review**.
    - List findings most severe first. For each one, give the file and line, what breaks (with a concrete scenario) and the fix.
