@@ -112,6 +112,15 @@ describe('snapshot validation', () => {
     expect(parse(base).ok).toBe(true);
   });
 
+  it('starts every run in its difficulty slot, drawing from the bag', () => {
+    for (const d of ['easy', 'medium', 'hard'] as const) {
+      const doc = fresh(testEnv(2), d);
+      expect(doc).toMatchObject({ schema: 2, rulesVersion: 2, mode: d, difficulty: d });
+      expect(doc.rules.draw).toEqual({ kind: 'bag' });
+      expect(currentRules(d).draw).toEqual({ kind: 'bag' });
+    }
+  });
+
   it('rejects an internal ready stage instead of loading a stuck run', () => {
     const solved = solve(base, env);
     const result = tweak(() => undefined);
@@ -146,6 +155,12 @@ describe('snapshot validation', () => {
     ['a chips setting that is not a boolean', () => tweak((d) => (d.rules.clues.showChips = 'yes'))],
     ['rules missing a setting', () => tweak((d) => delete d.rules.config.removeWrongCount)],
     ['rules with a bad ladder', () => tweak((d) => (d.rules.config.ladder = [{ crore: 1, hits: 5 }]))],
+    ['a mode that does not match the slot', () => tweak((d) => (d.mode = 'hard'))],
+    ['a missing mode', () => tweak((d) => delete d.mode)],
+    ['classic mode (not readable until the Classic slot lands)', () => tweak((d) => (d.mode = 'classic'))],
+    ['rules without a draw', () => tweak((d) => delete d.rules.draw)],
+    ['an unknown draw kind', () => tweak((d) => (d.rules.draw = { kind: 'weighted' }))],
+    ['a schedule draw (not readable until the Classic slot lands)', () => tweak((d) => (d.rules.draw = { kind: 'schedule', steps: [{ from: 1, tier: 'easy' }] }))],
   ])('recovers visibly from %s', (_name, make) => {
     const r = make();
     expect(r.ok).toBe(false);
@@ -153,7 +168,7 @@ describe('snapshot validation', () => {
   });
 
   it('reports other schema or rules versions as unsupported and keeps their positive best', () => {
-    for (const patch of [{ schema: 2 }, { rulesVersion: 9 }]) {
+    for (const patch of [{ schema: 9 }, { rulesVersion: 9 }]) {
       const r = parse({ ...JSON.parse(serializeDoc(base)), ...patch, best: { hits: 8, club: 50 } });
       expect(r.ok).toBe(false);
       if (!r.ok) {

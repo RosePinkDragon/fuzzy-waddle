@@ -49,6 +49,7 @@ const RUN_RULES: SavedRules = {
   }),
   clues: { showChips: true, shownClues: [], hiddenClues: [] },
   pool: ['easy'],
+  draw: { kind: 'bag' },
 };
 
 /** A best set under a third ladder, 40 Cr at 12 hits: neither the live ladder (50 Cr there) nor RUN_RULES names it that. */
