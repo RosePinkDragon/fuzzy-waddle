@@ -1,6 +1,6 @@
-# [Game name] — v1 build brief
+# Desi Hangman — v1 build brief
 
-Indian hangman for phones: endless runs across five desi categories, with filmy humour throughout. The name isn't decided yet, so keep it in one config value (placeholder `[Game name]`).
+Indian hangman for phones: endless runs across five desi categories, with filmy humour throughout. The game is called Desi Hangman, and the name stays in one config value (`src/config/game.json`).
 
 Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4Eq (private until the owner shares it). Rendered PNGs of every screen are in `design/screens/`, and the mockup source files are in `design/source/`.
 
@@ -143,7 +143,7 @@ Online multiplayer, party games (Dumb Charades, Who Am I, etc.), daily puzzle, a
 
 ## 10. Open decisions
 
-- **Name:** Tukka, Bachao!, Akkad Bakkad or Guess Karo.
+- **Bundle ID prefix:** the name is Desi Hangman; the bundle IDs can't change once on the stores.
 - **Account owner:** whose name the store accounts go under.
 - **Web domain.**
 
