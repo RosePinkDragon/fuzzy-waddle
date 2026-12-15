@@ -306,6 +306,17 @@ describe('Classic', () => {
     expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
     expect(docOf(out).best).toEqual({ hits: 4, club: null });
   });
+
+  it('starts the recovered Classic run from a salvaged bag that still holds 5 easy words', async () => {
+    const storage = new FakeStorage();
+    const easy = ['don', 'roja', 'sholay', 'dilwale', 'anari'];
+    storage.data.set(classicKey, JSON.stringify({ schema: 2, rulesVersion: 2, mode: 'classic', best: { hits: 4, club: null }, bag: { remaining: easy } }));
+    const out = await makeStore(storage).open('filmy', 'classic');
+    expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
+    const doc = docOf(out);
+    expect(easy).toContain(doc.run.current!.word.id);
+    expect(doc.bag.remaining).toHaveLength(4);
+  });
 });
 
 describe('runs saved by the previous build (schema 1)', () => {

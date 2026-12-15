@@ -654,6 +654,21 @@ describe('Classic', () => {
       if (!r.ok) expect(r.reason).toBe('corrupt');
     });
 
+    it('reads the difficulty a Classic run was started on from the document: hard is valid, classic is not a difficulty', () => {
+      expect(
+        parseWith((d) => {
+          d.difficulty = 'hard';
+          d.run.difficulty = 'hard';
+        }).ok,
+      ).toBe(true);
+      const r = parseWith((d) => {
+        d.difficulty = 'classic';
+        d.run.difficulty = 'classic';
+      });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toBe('corrupt');
+    });
+
     it('does not read a Classic document as a Medium one, or the other way round', () => {
       expect(parseWith(() => undefined, 'medium').ok).toBe(false);
       expect(parseDoc(serializeDoc(fresh(testEnv(6), 'medium')), 'filmy', 'classic').ok).toBe(false);
@@ -688,6 +703,29 @@ describe('Classic', () => {
         const doc = newRunFrom(spent, testEnv(seed));
         expect(doc.run.current!.word.difficulty).toBe('easy');
         expect(doc.run.current!.word.id).not.toBe('don');
+      }
+    });
+
+    it('starts a fresh cycle when the carried bag holds only 4 unused easy words (levels 1-5 need 5)', () => {
+      const easy = BANK_WORDS.filter((w) => w.difficulty === 'easy').map((w) => w.id);
+      const doc = newRunFrom({ remaining: easy.slice(0, 4) }, testEnv(15));
+      expect(doc.run.current!.word.difficulty).toBe('easy');
+      // The first word came from a full bag, so the rest of the bank is left in it.
+      expect(doc.bag.remaining).toHaveLength(BANK_WORDS.length - 1);
+    });
+
+    it('keeps a carried bag that holds 5 unused easy words, and draws the first word from them', () => {
+      const five = BANK_WORDS.filter((w) => w.difficulty === 'easy').slice(0, 5).map((w) => w.id);
+      const doc = newRunFrom({ remaining: five }, testEnv(15));
+      expect(five).toContain(doc.run.current!.word.id);
+      expect(doc.bag.remaining).toHaveLength(4);
+    });
+
+    it('keeps the last word out of a fresh cycle, for every seed, when the pool has only 2 easy words', () => {
+      const words = tiered(2, 2, 2);
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const doc = newRunFrom({ remaining: [], last: 'e0' }, testEnv(seed, words));
+        expect(doc.run.current!.word.id).toBe('e1');
       }
     });
 
