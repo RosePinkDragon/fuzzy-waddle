@@ -21,7 +21,7 @@ Where things live and where a change goes. Read this before planning or building
 | `src/app/` | Expo Router routes only | Non-route code goes elsewhere (see `AGENTS.md`). |
 | `src/screens/` | `GameView`, `MilestoneView` (the win screen) and `FlopView` | Shared by run and challenge routes. |
 | `src/components/` | Shared UI: `Screen`, `Header`, `SceneBox`, `Tiles`, `Keyboard`, `PowerUpBar`, `CluePanel`, `LivesSign`, `Stamp`, `ShareCard`, `NamePrompt`, `Notice` (the `Notice` banner and strip, the `NoticeSheet` bottom sheet, `SheetLine` and `ChoiceButton`), `motion.ts` (#112: the tile and stamp `entering` builders, normal and reduced, and `timing(ms)` for later `withTiming` calls) and others | Theme comes from `ThemeContext` or props, never hard-coded per theme. |
-| `src/themes/` | `themes.ts` (six themes as config), `motion.ts` (`MOTION`, every animation duration; no React), `scenes/`, `icons.tsx`, `glyphs.tsx` | `scenes/ported/` is generated. Don't edit it by hand. |
+| `src/themes/` | `themes.ts` (six themes as config), `motion.ts` (`MOTION`, every animation duration (except the Masala reel, removed in #124); no React), `scenes/`, `icons.tsx`, `glyphs.tsx` | `scenes/ported/` is generated. Don't edit it by hand. |
 | `src/copy/strings.ts` | Every line of copy, including themed lines | No copy in components. |
 | `src/config/game.json` | Game name, web origin (live Vercel address), bundle IDs (placeholders) | Read by `app.config.ts` and `strings.ts`. |
 

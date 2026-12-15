@@ -45,12 +45,12 @@ describe('MOTION', () => {
 const SRC = path.resolve(__dirname, '../..');
 const SCANNED = ['components', 'hooks', 'screens', 'app', 'themes/scenes'].map((d) => path.join(SRC, d));
 
-/** Numeric-literal durations: `.duration(300)`, `delay: 120`, `withTiming(x, { duration: 200 })`, `setTimeout(fn, 500)`. */
+/** Numeric-literal durations: `.duration(300)`, `delay: 120`, `withTiming(x, { duration: 200 })`, `transitionDuration: 300`. */
 const LITERAL_DURATION = [
   /\.(?:duration|delay)\(\s*\d/,
   /\bduration\s*:\s*\d/,
   /\bwithDelay\(\s*\d/,
-  /\bsetTimeout\([^;]*?,\s*\d[\d_.]*\s*\)/,
+  /\b(?:transition|animation)Duration\s*:\s*['"]?\d/,
 ];
 const STALE_REANIMATED_SETTING = /\b(?:useReducedMotion|ReducedMotionConfig)\b/;
 
@@ -66,7 +66,44 @@ function sourceFiles(dir: string): string[] {
 /** The source without comments, so a doc comment may name what it forbids. */
 const code = (file: string) => fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 
-const literalDurationsIn = (text: string) => LITERAL_DURATION.filter((re) => re.test(text));
+/**
+ * `setTimeout(...)` / `setInterval(...)` calls whose last top-level argument is a number literal. Each call is
+ * walked to its matching `)`, so a block-body callback with `;` inside, or a nested call, cannot hide the delay.
+ */
+function hasLiteralTimerDelay(text: string): boolean {
+  const starts = text.matchAll(/\bset(?:Timeout|Interval)\s*\(/g);
+  for (const m of starts) {
+    let depth = 1;
+    let lastArgStart = -1;
+    let sawComma = false;
+    let quote = '';
+    let i = m.index + m[0].length;
+    let argStart = i;
+    for (; i < text.length && depth > 0; i++) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === '\\') i++;
+        else if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+      else if (ch === '(' || ch === '[' || ch === '{') depth++;
+      else if (ch === ')' || ch === ']' || ch === '}') {
+        depth--;
+        if (depth === 0) lastArgStart = argStart;
+      } else if (ch === ',' && depth === 1) {
+        sawComma = true;
+        argStart = i + 1;
+      }
+    }
+    if (depth === 0 && sawComma && /^\s*\d/.test(text.slice(lastArgStart, i - 1))) return true;
+  }
+  return false;
+}
+
+/** The rules a source text breaks (empty when it is clean). */
+const literalDurationsIn = (text: string) => [
+  ...LITERAL_DURATION.filter((re) => re.test(text)).map((re) => re.source),
+  ...(hasLiteralTimerDelay(text) ? ['set(Timeout|Interval) with a number literal'] : []),
+];
 
 describe('motion guard', () => {
   it('scans real files', () => {
@@ -82,6 +119,24 @@ describe('motion guard', () => {
     expect(literalDurationsIn('ZoomIn.duration(MOTION.tilePopMs)')).toHaveLength(0);
     expect(literalDurationsIn('setTimeout(() => go(), FLOP_DELAY_MS)')).toHaveLength(0);
     expect(literalDurationsIn('{ duration: ms, reduceMotion: x }')).toHaveLength(0);
+  });
+
+  it('flags the timer and CSS shapes a later child is likely to write', () => {
+    // A block-body callback, with `;` inside, over several lines.
+    expect(literalDurationsIn("setTimeout(() => {\n  console.log('x');\n  go();\n}, 400);")).toHaveLength(1);
+    expect(literalDurationsIn('setInterval(tick, 500)')).toHaveLength(1);
+    expect(literalDurationsIn('setInterval(() => { a(); b(); }, 1_000)')).toHaveLength(1);
+    expect(literalDurationsIn('<View style={{ transitionDuration: 300 }} />')).toHaveLength(1);
+    expect(literalDurationsIn("<View style={{ animationDuration: '300ms' }} />")).toHaveLength(1);
+  });
+
+  it('lets timers and CSS durations through when they use a named duration', () => {
+    expect(literalDurationsIn('setTimeout(fn, MOTION.tilePopMs)')).toHaveLength(0);
+    expect(literalDurationsIn('setTimeout(() => {\n  a();\n  b(1, 2);\n}, FLOP_DELAY_MS);')).toHaveLength(0);
+    expect(literalDurationsIn('setInterval(() => tick(0), MOTION.stampDropMs)')).toHaveLength(0);
+    expect(literalDurationsIn('setTimeout(fn)')).toHaveLength(0);
+    expect(literalDurationsIn('{ transitionDuration: MOTION.reducedFadeMs }')).toHaveLength(0);
+    expect(literalDurationsIn('{ animationDuration: `${MOTION.stampDropMs}ms` }')).toHaveLength(0);
   });
 
   it('has no numeric-literal duration in components, hooks, screens, routes or scenes', () => {
