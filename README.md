@@ -1,4 +1,4 @@
-# [Game name]: desi hangman (v1)
+# Desi Hangman (v1)
 
 Indian hangman for phones: endless runs across five desi categories, with filmy humour throughout. Built with Expo (React Native + TypeScript + Expo Router), so one codebase covers iOS, Android and the web build that WhatsApp challenge links open.
 
@@ -56,7 +56,7 @@ src/
     themes.ts          the five themes
     scenes/ported/     scene art ported from the mockups (generated, see below)
   copy/strings.ts      every line of copy, including all themed lines
-  config/game.json     game name, web origin and bundle IDs (name and bundle IDs are placeholders)
+  config/game.json     game name, web origin and bundle IDs (the bundle IDs are placeholders)
   components/          shared UI
   screens/             game, milestone and run-over screens
   hooks/useRun.ts      connects a saved run (lib/runController) to the run screen: app lifecycle, haptics
@@ -148,7 +148,7 @@ These two screens have no mockups. They are built in the same visual language an
 
 ## What's left
 
-- Name and store accounts (see open decisions). The bundle IDs `com.placeholder.hangman` are placeholders. The web origin is the confirmed production address, `https://hangman-desi.vercel.app`.
+- Store accounts (see open decisions). The bundle IDs `com.placeholder.hangman` are placeholders. The web origin is the confirmed production address, `https://hangman-desi.vercel.app`.
 - Word bank review: every entry is a draft written for this build; facts were checked from memory, so a fan review is still needed, as the brief says. Copy lines are also waiting on that review.
 - App icon and splash art: the template's placeholder images are still in `assets/images/`.
 - Universal and app links for `/c/...` (later, per the brief).
@@ -159,6 +159,6 @@ These two screens have no mockups. They are built in the same visual language an
 
 ## Open decisions
 
-- **Name:** Tukka, Bachao!, Akkad Bakkad or Guess Karo. Set it in `src/config/game.json`.
+- **Bundle ID prefix:** the game is named Desi Hangman (#100), and the bundle IDs can never change once the app is on the stores, so pick the prefix at store setup.
 - **Account owner:** whose name the store accounts go under.
 - **Custom web domain:** optional later. The live address is in `src/config/game.json` (`webOrigin`), used for challenge links from the native apps. Change it there if the Vercel project is renamed or given a domain.

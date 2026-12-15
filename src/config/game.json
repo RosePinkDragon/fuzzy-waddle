@@ -1,5 +1,5 @@
 {
-  "name": "[Game name]",
+  "name": "Desi Hangman",
   "slug": "hangman-app",
   "scheme": "hangman",
   "webOrigin": "https://hangman-desi.vercel.app",

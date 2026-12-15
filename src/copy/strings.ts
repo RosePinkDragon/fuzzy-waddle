@@ -6,7 +6,7 @@
 import game from '@/config/game.json';
 import type { CategoryId, Difficulty, ThemeId } from '@/game/types';
 
-/** The game name is undecided (see README "Open decisions"); change it in src/config/game.json. */
+/** The game name (Desi Hangman); change it in src/config/game.json. */
 export const GAME_NAME: string = game.name;
 
 /** A best as copy needs it. Structural, so this file never imports the saved-run modules (challenges use it). */
@@ -170,7 +170,7 @@ export const challengeMessage = (category: CategoryId, url: string) =>
 export const shareMessage = (line: string, url: string) => `${line} ${url}`;
 
 export const home = {
-  tagline: 'Desi hangman. Endless runs, filmy drama.',
+  tagline: 'Endless runs. Filmy drama.',
   pick: 'PICK A CATEGORY',
   best: (hits: number, club: string | null) => `Best: ${plural(hits, 'hit', 'hits')}${club ? ` · ${club}` : ''}`,
   noBest: 'Not played yet',
