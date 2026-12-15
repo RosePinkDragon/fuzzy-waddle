@@ -38,12 +38,13 @@ a{color:#F2B33D}a:hover{color:#FFD27A}
 <div style="height: 12px; border-radius: 6px; background: #F2B33D"></div><div style="height: 50px; border-radius: 8px; background: #F2B33D"></div><div style="height: 18px; border-radius: 6px; background: #3A0B15"></div><div style="margin-top: auto; height: 26px; border-radius: 13px; background: #F2B33D"></div>
 </div>
 <span style="position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #F7D9A0"></span></div></div><span style="font-size: 12px; line-height: 1.25"><b style="color: #F2B33D">280 ms</b> new in place</span></div></div>
-<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">Old screen: opacity 1→0 and x 0→−16 px, 0–160 ms. New screen: opacity 0→1 and x +16→0, 80–280 ms, ease-out. The theme background stays painted under both, so no other colour shows. Between themes, the background cross-fades over the same 280 ms.</p>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC"><b>Same theme:</b> old screen opacity 1→0 and x 0→−16 px, 0–160 ms; new screen opacity 0→1 and x +16→0, 80–280 ms, ease-out. Both share one background, so only content blends.</p>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC"><b>Between themes</b> (no frame mixes two themes): the new screen mounts underneath at 0 ms, already painted in its own background. The old screen’s content fades out 0–120 ms over its own background; at 120 ms that background is removed in one frame, revealing the new one; new content fades in 120–280 ms. Never a background cross-fade.</p>
 <p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">The new screen takes taps from its first frame. The button that started it ignores repeat taps until 280 ms, so a double tap navigates once.</p>
 <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #F2B33D">GAME → MILESTONE / FLOP</span>
-<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">Same transition. The flop screen starts it at 900 ms, after the fail beat, adding no time.</p>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">Same transition. The flop starts it at 900 ms, after the fail beat, and is fully in place at about 1180 ms.</p>
 <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #F2B33D">REDUCE MOTION</span>
-<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">A plain 150 ms cross-fade, no slide.</p>
+<p style="margin: 0; font-size: 12.5px; line-height: 1.35; color: #FFF4DC">No slide. Same theme: 150 ms cross-fade. Between themes: content out 75 ms, one-frame background swap, content in 75 ms.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
