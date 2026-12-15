@@ -4,7 +4,7 @@ Every change goes through the same five steps. The **PR rules** check enforces t
 
 1. **Open an issue** using the Feature, Bug or Words template, with Given/When/Then acceptance criteria. Apply accepted review decisions to the issue body when the owner authorizes updates, recording that authorization and the resolved choices without requesting the same approval again. Otherwise, review existing issue bodies read-only.
 2. **Branch from main** as `type/<issue>-short-name`, for example `feat/12-difficulty-picker` or `fix/15-long-word-tiles`.
-3. **Keep PRs small:** at most 15 changed files per PR, not counting `package-lock.json`, files in `design/` and deleted files. When work exceeds that limit or benefits from independent delivery, the coordinator creates linked child issues with Given/When/Then criteria and dependencies, tracks aggregate acceptance on the parent, and uses a separate branch and PR per implementation child. Mechanical splitting of authorized scope needs no further owner approval. Commit in logical steps, with messages in Conventional Commits format: `type(scope): lowercase subject`, for example `feat(game): add boss rounds`.
+3. **Keep PRs reviewable:** one concern per PR, sized for one sitting of review. Aim for about 500 changed lines of reviewable code, not counting `package-lock.json`, files in `design/` and deleted files. Over about 800 changed lines or 30 files, the PR description must say why it can't be split. When a reviewer couldn't hold the change in their head, or parts can ship independently, the coordinator creates linked child issues with Given/When/Then criteria and dependencies, tracks aggregate acceptance on the parent, and uses a separate branch and PR per implementation child. Mechanical splitting of authorized scope needs no further owner approval. Commit in logical steps, with messages in Conventional Commits format: `type(scope): lowercase subject`, for example `feat(game): add boss rounds`.
 4. **Open a PR** from the template. The title follows the same format, and the description starts with `Closes #<issue>`. A child PR starts with `Closes #<child>` and references the parent without closing it. Close the parent only when all parent acceptance criteria are satisfied.
 5. **Review and merge:** checks must pass, then the owner reviews the commits and merges with a merge commit. Agents never push to main, merge or approve their own PR. That keeps every commit as it is, so commit messages matter.
 
@@ -28,7 +28,7 @@ Every change goes through the same five steps. The **PR rules** check enforces t
 - The branch name matches `type/<issue>-short-name`.
 - The PR description closes the issue in the branch name.
 - The PR title and every commit message pass commitlint (`commitlint.config.mjs`).
-- The PR changes 15 files or fewer, not counting `package-lock.json`, files in `design/` and deleted files.
+- The PR size is reported (counted files and changed lines, not counting `package-lock.json`, files in `design/` and deleted files). Above about 800 lines or 30 files it warns, and the description must say why the PR can't be split. It never fails the PR.
 
 ## Working with the agent team
 

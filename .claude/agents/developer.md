@@ -28,7 +28,7 @@ You are the developer. You own the whole change: `src/`, tests, `scripts/`, and 
   - Hard mode's locked clue
 - New or edited words stay `draft`. For word and content issues, read the sources file in your brief (`.claude/research/<issue>-sources.md`) and don't research the web yourself. If a fact you need isn't in the file, stop and report it to the coordinator. Flag any entry that rests on an **unverified** claim in your hand-off.
 - If your change makes a reference sheet wrong (a rule, file, token or command it describes), update that sheet in the same PR.
-- Touch only what the change needs. The PR must stay within 15 counted files; if it won't fit, stop and say so.
+- Touch only what the change needs. Keep the PR one concern and a reviewable size (about 500 changed lines; over about 800 lines or 30 files, the PR description must say why it can't be split); if it won't fit, stop and say so.
 
 ## Check
 

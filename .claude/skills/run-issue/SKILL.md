@@ -89,7 +89,7 @@ Post **[Run] Routing**:
 
 On a re-run after a design approval, post it again only if the mode changed.
 
-**Split delivery when needed.** If the estimate or plan exceeds 15 counted files (excluding `package-lock.json`, `design/` and deletions), or independent delivery is useful, create linked child issues without asking the owner to do the mechanical split. Each child needs its own user story, Given/When/Then criteria, priority, estimate, parent link and dependencies. Update the parent with a child checklist mapping all parent acceptance criteria to children; preserve aggregate acceptance. Stay within the accepted scope, and route any newly discovered product or design choice for approval. Run each implementation child separately in dependency order, with its own mode, branch, checks, reviews and PR. An aggregate parent gets no combined implementation PR.
+**Split delivery when needed.** If the estimate or plan is not a reviewable size (one concern, about 500 changed lines; see `CLAUDE.md` workflow step 3) or benefits from independent delivery, create linked child issues without asking the owner to do the mechanical split. Each child needs its own user story, Given/When/Then criteria, priority, estimate, parent link and dependencies. Update the parent with a child checklist mapping all parent acceptance criteria to children; preserve aggregate acceptance. Stay within the accepted scope, and route any newly discovered product or design choice for approval. Run each implementation child separately in dependency order, with its own mode, branch, checks, reviews and PR. An aggregate parent gets no combined implementation PR.
 
 ## 3. Branch
 
@@ -122,7 +122,7 @@ If so, go to step 5.
 ## 5. Plan (Standard and Full)
 
 Run `senior-developer` in Plan mode.
-- If the plan needs more than 15 counted files, use the child split in step 2 and re-plan each child within the limit.
+- If the plan is not a reviewable size, use the child split in step 2 and re-plan each child at a reviewable size.
 - Resolve technical implementation questions within authorized scope with the agents and record the answer; delegated bugs need no owner plan sign-off. If **Questions** expose a new product, balance, flow or layout choice, stop and list that choice in chat. The owner answers on the issue, then says "run issue #N" again.
 
 ## 6. Build
@@ -137,14 +137,14 @@ Plan: <link or "none"> · Mockups: <link or "none"> · PR: <number or "none yet"
 Authority: <owner approval or recorded delegation> · Parent/dependencies: <links or "none">
 Read: .claude/reference/<sheets> and the files they point to for this change[; sources: .claude/research/<n>-sources.md]
 Checks (developer): npm run verify[, npm run screenshots -- --screens … --themes …][, npm run words:check]
-Scope: <=15 counted files; return an oversized brief to the coordinator for child splitting
+Scope: one concern, about 500 changed lines (warning above 800 lines or 30 files); return an oversized brief to the coordinator for child splitting
 Post: one **[<Role>] …** comment; don't change labels
 ```
 
 **Research first (word or content issues that need outside facts), in any mode.** Run `word-researcher` before the developer, with the facts to find and the path `.claude/research/<n>-sources.md`. It has web tools and writes only that file, with a quoted heredoc. The one exception is the ignored cache `.cache/word-sources/` that `npm run words:sources` fills, including a titles list the researcher writes there (`<n>-titles.txt`). It is the preferred fetcher for Wikipedia and Wikidata, and WebFetch is the fallback for pages it can't fetch. Then:
 - Before the run, record `git rev-parse HEAD`. Afterwards require HEAD unchanged and `git status --porcelain --untracked-files=all` to list exactly `.claude/research/<n>-sources.md` (the `words:sources` cache in `.cache/word-sources/` is ignored and won't show in `git status`). Remove only the extra files, and re-run once if the file itself is wrong. If HEAD moved, stop and ask the owner.
 - Skim the file: every cited URL has a fetch date, and unfetched claims are marked **unverified**. Send gaps back to the researcher once.
-- Commit it on the branch (`docs(research): …`) and push, so later agents read it from the branch. It counts toward the 15 files.
+- Commit it on the branch (`docs(research): …`) and push, so later agents read it from the branch. It counts toward the PR size.
 - Give the `developer` and the `ux-reviewer` (Words mode) the sources path in their brief. The developer writes from the file and doesn't research the web itself; entries resting on **unverified** claims are flagged in the hand-off and stay `draft`.
 
 Skip this step when the issue needs no outside facts (for example a typo or a tier move) and say so in **[Run] Routing**.
@@ -174,7 +174,7 @@ Every check you skip gets a reason in the report.
 1. If a PR for this branch already exists, push to it and update its body instead of opening another. Otherwise open the PR with REST:
    - the title in Conventional Commits format
    - a body from `.github/pull_request_template.md`, starting with `Closes #<n>`; a child PR uses `Closes #<child>` and references its parent without closing it
-   - at most 15 counted files
+   - a reviewable size: one concern, about 500 changed lines; over about 800 lines or 30 files the description says why it can't be split
 2. Wait for the PR rules and CI: `gh api repos/RosePinkDragon/fuzzy-waddle/commits/<sha>/check-runs`.
 3. Send any failure to the developer. A failure fix counts as a review round.
 4. Keep the parent's acceptance checklist current as children land. Close the parent only when every parent acceptance criterion is satisfied; one child PR must not close it early.
@@ -205,7 +205,7 @@ The run stats are for comparing workflows over time. Don't claim savings from th
 - the gate fails outside delegated scope, or a genuine owner product/design decision remains open at the gate (chat only; post nothing)
 - an agent hits its turn limit (`maxTurns`) or fails twice
 - a third fix or review round would start
-- a split exposes a new scope or product/design choice requiring the owner; exceeding 15 files alone calls for mechanical child splitting, not an owner interruption
+- a split exposes a new scope or product/design choice requiring the owner; a PR that is not a reviewable size alone calls for mechanical child splitting, not an owner interruption
 
 After the gate, post what's done and what's blocking on the issue before you stop.
 

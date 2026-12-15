@@ -64,7 +64,7 @@ Write it in the shape of the Feature template:
   - a **Design: needed** or **Design: not needed** line. It's needed when the issue adds a screen or changes a flow or layout, and then the `ux-designer` makes mockups before anything is built. Copy or label changes alone are **Design: not needed**; the `ux-reviewer` checks them after the build.
   - any data or backend notes
 - **Open questions:** anything ambiguous that changes the outcome, as questions for the owner rather than guesses.
-- **Priority**, set from impact against effort, and an **Estimate** from XS to XL. Split anything XL, or anything likely to change more than 15 files, into smaller issues.
+- **Priority**, set from impact against effort, and an **Estimate** from XS to XL. Split anything XL, or anything unlikely to fit in one reviewable PR, into smaller issues.
 
 Keep it short enough to read on a phone.
 

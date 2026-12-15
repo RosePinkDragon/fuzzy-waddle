@@ -13,7 +13,7 @@ Closes #
 <!-- Before and after at both sizes for any UI change. Write "No UI changes" otherwise. -->
 
 ## Checklist
-- [ ] This PR changes 15 files or fewer (not counting package-lock.json, design/ and deleted files)
+- [ ] This PR is one concern and a reviewable size (about 500 changed lines; not counting package-lock.json, design/ and deleted files). Over about 800 lines or 30 files, the description says why it can't be split
 - [ ] Tests added or updated for changed logic; bug fixes have a regression test
 - [ ] All copy is in the strings file
 - [ ] Follows BRIEF.md (themes as config, no writing inside scenes, answers never in links)
