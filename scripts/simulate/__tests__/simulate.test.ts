@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { poolFor } from '@/data/words';
-import { word } from '@/game/__tests__/helpers';
+import { BANK_WORDS, word } from '@/game/__tests__/helpers';
 import { lettersOf } from '@/game/answer';
 import { defaultGameConfig, mergeGameConfig, type GameConfigOverride } from '@/game/gameConfig';
 import { REVEAL } from '@/game/powerUps';
 import { seededRng } from '@/game/rng';
 import { beginWord } from '@/game/run';
-import type { Word } from '@/game/types';
+import type { TierStep, Word } from '@/game/types';
 
 import { POLICIES, scriptedPlayer, type Player } from '../players';
 import { bindRules, drawWord, loadConfig, makePool, type PoolInfo } from '../rules';
@@ -297,6 +297,8 @@ describe('rule wiring', () => {
       'rules.pool)',
       'drawBoss(bag, pool, env.rng, rules.config.bossCandidates)',
       'drawNext(bag, pool.map((w) => w.id), env.rng)',
+      'drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1))',
+      "rules.draw.kind === 'schedule'",
       'beginWord(run, word, boss)',
     ]) {
       expect(`${call} in drawInto:${body.includes(call)}`).toBe(`${call} in drawInto:true`);
@@ -340,5 +342,33 @@ describe('drawWord', () => {
     }
     expect(seen.size).toBe(1);
     expect(hardest).toBeDefined();
+  });
+
+  describe('with a schedule', () => {
+    const steps: TierStep[] = [
+      { from: 1, tier: 'easy' },
+      { from: 3, tier: 'medium' },
+      { from: 5, tier: 'hard' },
+    ];
+    const bank = makePool(BANK_WORDS);
+    // A ladder far away, so no boss round is in play.
+    const rules = bindRules(mergeGameConfig(defaultGameConfig, { ladder: [{ crore: 50, hits: 900 }, { crore: 100, hits: 901 }] }));
+
+    it('draws the tier of the level hits + 1, and never a word twice', () => {
+      const rng = seededRng(4);
+      let run = rules.startRun('filmy', 'medium');
+      let bag = { remaining: [] as string[] };
+      const tiers: string[] = [];
+      const ids: string[] = [];
+      for (let hits = 0; hits < 6; hits += 1) {
+        const drawn = drawWord(rules, { ...run, hits }, bag, bank, rng, steps);
+        run = drawn.run;
+        bag = drawn.bag;
+        tiers.push(drawn.run.current!.word.difficulty);
+        ids.push(drawn.run.current!.word.id);
+      }
+      expect(tiers).toEqual(['easy', 'easy', 'medium', 'medium', 'hard', 'hard']);
+      expect(new Set(ids).size).toBe(6);
+    });
   });
 });
