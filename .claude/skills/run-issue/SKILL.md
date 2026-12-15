@@ -175,7 +175,8 @@ Every check you skip gets a reason in the report.
    - the title in Conventional Commits format
    - a body from `.github/pull_request_template.md`, starting with `Closes #<n>`; a child PR uses `Closes #<child>` and references its parent without closing it
    - a reviewable size: one concern, about 500 changed lines; over about 800 lines or 30 files the description says why it can't be split
-2. Wait for the PR rules and CI: `gh api repos/RosePinkDragon/fuzzy-waddle/commits/<sha>/check-runs`.
+   - measure the built size before opening: `git diff --numstat --diff-filter=d origin/main...HEAD -- . ':!package-lock.json' ':!design/'` (changed lines are added plus deleted). If it's over the warning numbers, split it (step 2) or give the reason under **What and why**
+2. Wait for the PR rules and CI: `gh api repos/RosePinkDragon/fuzzy-waddle/commits/<sha>/check-runs`. Also read the **PR size report** step: a size warning leaves the check green, so act on it as in 9.1.
 3. Send any failure to the developer. A failure fix counts as a review round.
 4. Keep the parent's acceptance checklist current as children land. Close the parent only when every parent acceptance criterion is satisfied; one child PR must not close it early.
 

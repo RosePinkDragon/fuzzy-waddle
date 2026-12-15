@@ -56,7 +56,12 @@ jobs:
           WARN_FILES=30
           # Not counted: package-lock.json, design/ (images and mockups) and deleted files.
           # numstat prints "added<TAB>deleted<TAB>path"; binary files show "-", counted as 0 lines.
-          stats=$(git diff --numstat --diff-filter=d "$BASE_SHA...$HEAD_SHA" | awk -F'\t' '$3 != "package-lock.json" && $3 !~ /^design\//' || true)
+          # core.quotePath=false keeps non-ASCII paths unquoted, so the design/ exclusion still matches them.
+          if ! raw=$(git -c core.quotePath=false diff --numstat --diff-filter=d "$BASE_SHA...$HEAD_SHA"); then
+            echo "::warning::Could not measure the PR size because git diff failed."
+            exit 0
+          fi
+          stats=$(printf '%s\n' "$raw" | awk -F'\t' '$3 != "package-lock.json" && $3 !~ /^design\//' || true)
           files=0
           lines=0
           while IFS=$'\t' read -r added deleted path; do
