@@ -1,7 +1,8 @@
 import { BOSS_CANDIDATES } from './config';
 import { lettersOf } from './answer';
+import { nearestTiers } from './difficulty';
 import { shuffle, pick } from './rng';
-import type { Rng, Word } from './types';
+import type { Difficulty, Rng, Word } from './types';
 
 /**
  * One bag per theme + difficulty. The bag holds the word IDs not yet played in
@@ -39,6 +40,32 @@ export function drawNext(bag: BagState, poolIds: readonly string[], rng: Rng): {
   const remaining = usable(bag, poolIds, rng);
   const [id, ...rest] = remaining;
   return { id, bag: { remaining: rest, last: id } };
+}
+
+/**
+ * Draws the next word of a tier for a scheduled level. It takes the first unused word of the target
+ * tier, or of the nearest tier that has one (a tie goes to the easier tier), so nothing repeats while
+ * any unused word is left; the bag refills only when it is empty. The bag is a uniform shuffle, so the
+ * first match is a uniformly random unused word of that tier, and no extra randomness is used.
+ * A refill never hands back the word just played when another word is available, as in `drawNext`.
+ * On a bag of one tier it gives the same word as `drawNext`.
+ */
+export function drawScheduled(
+  bag: BagState,
+  pool: readonly Word[],
+  rng: Rng,
+  tier: Difficulty,
+): { id: string; bag: BagState } {
+  if (!pool.length) throw new Error('Cannot draw from an empty pool');
+  const byId = new Map(pool.map((w) => [w.id, w]));
+  const remaining = usable(bag, [...byId.keys()], rng);
+  const refilled = !bag.remaining.some((id) => byId.has(id));
+  const eligible = refilled && remaining.length > 1 ? remaining.filter((id) => id !== bag.last) : remaining;
+  for (const t of nearestTiers(tier)) {
+    const id = eligible.find((candidate) => byId.get(candidate)!.difficulty === t);
+    if (id !== undefined) return { id, bag: { remaining: remaining.filter((r) => r !== id), last: id } };
+  }
+  throw new Error('No word of any tier is left to draw');
 }
 
 const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2 } as const;

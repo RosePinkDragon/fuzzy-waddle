@@ -1,6 +1,6 @@
-import { LIVES_MARKS } from '../config';
-import { poolDifficulties, rulesFor, visibleClues } from '../difficulty';
-import type { Difficulty } from '../types';
+import { CLASSIC_RULES, LIVES_MARKS } from '../config';
+import { nearestTiers, poolDifficulties, rulesFor, tierForLevel, visibleClues } from '../difficulty';
+import type { Difficulty, TierStep } from '../types';
 
 describe('difficulty rules', () => {
   it.each<[Difficulty, number, number]>([
@@ -32,5 +32,56 @@ describe('difficulty rules', () => {
     expect(visibleClues('hard', 0)).toEqual({ chips: false, clue: false, extraClue: false, locked: ['clue', 'extraClue'] });
     expect(visibleClues('hard', 1)).toMatchObject({ clue: true, extraClue: false, locked: ['extraClue'] });
     expect(visibleClues('hard', 2)).toMatchObject({ clue: true, extraClue: true, locked: [] });
+  });
+});
+
+describe('tierForLevel', () => {
+  const classic = CLASSIC_RULES.schedule;
+
+  it.each<[number, Difficulty]>([
+    [1, 'easy'],
+    [5, 'easy'],
+    [6, 'medium'],
+    [15, 'medium'],
+    [16, 'hard'],
+    [17, 'hard'],
+    [1000, 'hard'],
+  ])('level %i of the Classic schedule is %s', (level, tier) => {
+    expect(tierForLevel(classic, level)).toBe(tier);
+  });
+
+  it('reads the steps it is given, not the live config', () => {
+    const one: TierStep[] = [{ from: 1, tier: 'hard' }];
+    expect(tierForLevel(one, 1)).toBe('hard');
+    expect(tierForLevel(one, 99)).toBe('hard');
+    const other: TierStep[] = [
+      { from: 1, tier: 'medium' },
+      { from: 3, tier: 'easy' },
+    ];
+    expect([1, 2, 3, 4].map((l) => tierForLevel(other, l))).toEqual(['medium', 'medium', 'easy', 'easy']);
+  });
+
+  it('throws for a level that is not a whole number from 1', () => {
+    for (const level of [0, -1, 1.5, NaN, Infinity]) expect(() => tierForLevel(classic, level)).toThrow();
+  });
+
+  it('throws when no step starts at or before the level', () => {
+    expect(() => tierForLevel([{ from: 3, tier: 'easy' }], 2)).toThrow();
+    expect(() => tierForLevel([], 1)).toThrow();
+  });
+
+  it('puts the Classic schedule on Medium rules and starts it at level 1', () => {
+    expect(CLASSIC_RULES.rules).toBe('medium');
+    expect(CLASSIC_RULES.schedule[0].from).toBe(1);
+  });
+});
+
+describe('nearestTiers', () => {
+  it.each<[Difficulty, Difficulty[]]>([
+    ['easy', ['easy', 'medium', 'hard']],
+    ['medium', ['medium', 'easy', 'hard']],
+    ['hard', ['hard', 'medium', 'easy']],
+  ])('%s falls back in the order %j, a tie going to the easier tier', (tier, order) => {
+    expect(nearestTiers(tier)).toEqual(order);
   });
 });
