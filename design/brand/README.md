@@ -9,3 +9,5 @@ Sources from the Desi Hangman brand pack. Palette: amber `#FFBD46`, dark teal `#
 | `ios-figure.svg` | Figure layer of `assets/expo.icon` (Icon Composer file) on a solid amber fill. |
 
 The PNGs in `assets/images/` and `public/` are rendered from these SVGs at their stated sizes. The native icons were checked as pictures only, not on a device or in Xcode.
+
+`public/og-image.png` is the 1200x630 link card: the app icon with the name under it, stacked in the middle 630px so chat apps that crop the card to a square (WhatsApp) show it whole. It is rendered from `icon.svg` on dark teal `#18312E`.
