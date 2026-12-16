@@ -23,7 +23,7 @@ Where things live and where a change goes. Read this before planning or building
 | `src/components/` | Shared UI: `Screen`, `Header`, `SceneBox`, `Tiles`, `Keyboard`, `PowerUpBar`, `CluePanel`, `LivesSign`, `Stamp`, `ShareCard`, `NamePrompt`, `Notice` (the `Notice` banner and strip, the `NoticeSheet` bottom sheet, `SheetLine` and `ChoiceButton`), `motion.ts` (#112: the tile and stamp `entering` builders, normal and reduced, and `timing(ms)` for later `withTiming` calls) and others | Theme comes from `ThemeContext` or props, never hard-coded per theme. |
 | `src/themes/` | `themes.ts` (five themes as config), `motion.ts` (`MOTION`, every animation duration; no React), `scenes/`, `icons.tsx`, `glyphs.tsx` | `scenes/ported/` is generated. Don't edit it by hand. |
 | `src/copy/strings.ts` | Every line of copy, including themed lines | No copy in components. |
-| `src/config/game.json` | Game name (Desi Hangman), web origin (live Vercel address), bundle IDs (placeholders) | Read by `app.config.ts` and `strings.ts`. |
+| `src/config/game.json` | Game name (Desi Hangman), web origin (live Vercel address), bundle IDs (placeholders) | Read by `app.config.ts` and `strings.ts`. Brand art sources are in `design/brand/`; app icon, favicon and splash mark are in `assets/images/`; web preview files are in `public/`. |
 
 ## Routes
 
