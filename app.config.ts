@@ -31,7 +31,7 @@ const config: ExpoConfig = {
   android: {
     package: game.androidPackage,
     adaptiveIcon: {
-      backgroundColor: '#2A0710',
+      backgroundColor: '#FFBD46',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
