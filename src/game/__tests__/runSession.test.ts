@@ -810,4 +810,13 @@ describe('slot identity', () => {
     expect(parseDoc(JSON.stringify({ ...raw, theme: 'adventure' }), 'filmy', 'medium').ok).toBe(false);
     expect(parseDoc(serializeDoc(doc), 'filmy', 'medium')).toMatchObject({ ok: true });
   });
+
+  it('refuses a Classic document relabelled for an Adventure slot, in either direction', () => {
+    const env = testEnv(2);
+    const classic = JSON.parse(serializeDoc(startDoc('filmy', 'classic', { bag: emptyBag(), best: null }, env)!));
+    const text = JSON.stringify({ ...classic, mode: 'adventure' });
+    expect(parseDoc(text, 'filmy', 'adventure').ok).toBe(false);
+    expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure', mode: 'adventure' }), 'adventure', 'adventure').ok).toBe(false);
+    expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure' }), 'adventure', 'classic').ok).toBe(false);
+  });
 });
