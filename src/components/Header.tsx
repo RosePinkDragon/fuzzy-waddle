@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ui } from '@/copy/strings';
 import { Icon } from '@/themes/icons';
 
+import { BrandMark } from './BrandMark';
 import { useTheme } from './ThemeContext';
 import { Txt } from './Txt';
 
@@ -18,10 +19,12 @@ interface HeaderProps {
    * unsaved strip has no room). `a11yLabel` carries the full message.
    */
   status?: { text: string; a11yLabel: string };
+  /** Shows the small brand mark in the right slot when there is no club badge (challenge screens). */
+  mark?: boolean;
 }
 
 /** Back button, category label + title, and the club badge. */
-export function Header({ label, title, club, onBack, backLabel = 'Back to categories', status }: HeaderProps) {
+export function Header({ label, title, club, onBack, backLabel = 'Back to categories', status, mark }: HeaderProps) {
   const { colors } = useTheme();
   const hasClub = club !== undefined;
   return (
@@ -73,7 +76,7 @@ export function Header({ label, title, club, onBack, backLabel = 'Back to catego
           </Txt>
         </View>
       ) : (
-        <View style={styles.spacer} />
+        <View style={styles.spacer}>{mark ? <BrandMark size={36} /> : null}</View>
       )}
     </View>
   );
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  spacer: { width: 44 },
+  spacer: { width: 44, alignItems: 'flex-end', justifyContent: 'center' },
   status: {
     height: 18,
     paddingHorizontal: 8,
