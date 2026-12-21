@@ -18,27 +18,27 @@ Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4E
 | Game (×5 themes) | Designed — `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` |
 | Milestone win (×5) | Designed — `Win`, `KhanaWin`, … |
 | Run over / flop (×5) | Designed — `Lose`, `KhanaLose`, … |
-| Home (category picker) | **Not designed** — build in the same style, flag for review |
-| Difficulty picker | **Not designed** — same |
+| Home (mode select) | Designed — `Modes-Home*` (#162): five Classic category cards and the Adventure card; a saved run opens a Resume / Start fresh prompt |
 | Challenge landing | **Not designed** — "<name> ne challenge kiya!" then a one-word game, then "Challenge back" |
 
 ## 3. Game rules
 
 **Runs**
-- Pick a category and a difficulty, then play endless random words. Lives carry over from word to word, and each solved word is 1 hit.
-- When lives hit 0 the run ends and the flop screen shows. "New random run" starts again.
+- There are two run modes and no player-facing Easy, Medium or Hard. **Classic:** pick one of the five categories and play endless words from it. **Adventure:** one run over every category, where a word never has the previous word's category. Lives carry over from word to word, and each solved word is 1 hit and the next Level.
+- Tapping a category card (or the Adventure card) on the home starts the run straight away. If that mode has a saved run, the player is asked to Resume or Start fresh. Start fresh ends the saved run and keeps its best.
+- When lives hit 0 the run ends and the flop screen shows, with "Fresh run from Level 1" to start again.
+- Old saves from the former Easy, Medium and Hard runs stay stored on the device with no way to open them.
 
-**Difficulty**
+**Modes**
 
 | | Lives | Clues shown | Word pool |
 |---|---|---|---|
-| Easy | 9 | chips + clue line | `easy` |
-| Medium | 7 (2 pre-locked) | clue line only | `easy` + `medium` |
-| Hard | 5 (4 pre-locked) | category only, clue locked | `medium` + `hard` |
+| Classic | 7 | clue line only | the category's words: easy for Levels 1 to 5, medium for 6 to 15, hard from 16 |
+| Adventure | 7 | clue line only | every category's words: a mix of easy and medium for Levels 1 to 5, then Classic's schedule |
 
-The lives sign always shows 9 marks, with pre-locked ones drawn much fainter than lost ones.
+The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one word with the rules of that word's own tier (Easy: 9 lives, chips + clue line; Medium: 7 lives, clue line only; Hard: 5 lives, category only, clue locked) and keeps the 9-mark sign, with pre-locked marks drawn much fainter than lost ones.
 
-**Lives by theme**
+**Lives by theme** (the challenge sign; runs show 7 marks, and Filmy's sign then spells PICTURE)
 
 | Theme | Lives |
 |---|---|
@@ -50,7 +50,7 @@ The lives sign always shows 9 marks, with pre-locked ones drawn much fainter tha
 
 **Milestones**
 - Clubs come at a set number of hits: 50 Cr Club (10), 100 Cr (20), 200 Cr (35), 500 Cr (55), 1000 Cr (80). Keep the ladder in config and continue it sensibly after 1000.
-- The word that reaches a club is a **boss round**: a longer or harder word. Winning it shows the milestone screen, refills lives to the difficulty's maximum and gives +1 of the slot-1 power-up. Losing it ends the run.
+- The word that reaches a club is a **boss round**: a longer or harder word. Winning it shows the milestone screen, refills lives to the run's maximum and gives +1 of the slot-1 power-up. Losing it ends the run.
 
 **Power-ups**
 - Four slots, and each slot does the same thing in every theme. Only the name and icon change.
@@ -63,9 +63,9 @@ The lives sign always shows 9 marks, with pre-locked ones drawn much fainter tha
 | 3 | Undo a wrong guess | Flashback | Aloo Daalo | Chain Kheecho | DRS | Diya Jalao |
 | 4 | Remove 3 wrong letters | Censor Board | Chhaan Lo | TC Check | Run Out | Safai |
 
-**Randomness:** keep one shuffle bag per category + difficulty, so no word repeats until the pool is used up. Save it between runs.
+**Randomness:** keep one shuffle bag per category in Classic, so no word repeats until the pool is used up, and save it between runs. An Adventure run starts from a fresh bag every time (no repeats inside a run).
 
-**Best scores:** save one per category + difficulty: hits and club.
+**Best scores:** save one per Classic category and one for Adventure: hits and club (Adventure shows its best as a Level).
 
 **Flop screen:** shows the answer, this run vs your best, and a near-miss bar ("100 Crore Club bas 2 hits door tha").
 
@@ -149,8 +149,8 @@ Online multiplayer, party games (Dumb Charades, Who Am I, etc.), daily puzzle, a
 
 ## 11. Done for the first build
 
-1. The app runs on web and in Expo Go. All five themes work end to end: home → difficulty → endless run → milestone → flop → restart, plus the challenge-link flow.
-2. Screens closely match `design/screens/`. Home, difficulty picker and challenge landing follow the same style and are flagged for review.
+1. The app runs on web and in Expo Go. All five themes work end to end: home → endless run (Classic or Adventure) → milestone → flop → restart, plus the challenge-link flow.
+2. Screens closely match `design/screens/`. The home follows the #162 mockups; the challenge landing follows the same style and is flagged for review.
 3. Unit tests cover lives, difficulty, the milestone ladder, shuffle bag, auto-reveal and power-ups.
 4. Draft word bank, about 30 words per category.
 5. `eas.json` and app config with placeholder IDs. A CI workflow runs lint, test and web export; the release workflow is written but switched off until the accounts exist.
