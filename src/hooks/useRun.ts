@@ -11,20 +11,20 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { PowerUpSlot } from '@/game/powerUps';
 import { canUse } from '@/game/powerUps';
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { RunMode, RunScope } from '@/game/types';
 import { exposeRunForTests, subscribeLifecycle, wrongHaptic } from '@/lib/device';
 import { createRunController, recoveryShown, type RunControllerOptions } from '@/lib/runController';
 
 const SLOTS: PowerUpSlot[] = [0, 1, 2, 3];
 
-export function useRun(theme: ThemeId, difficulty: Difficulty, options: RunControllerOptions = {}) {
-  const [controller, setController] = useState(() => createRunController(theme, difficulty, options));
+export function useRun(scope: RunScope, mode: RunMode, options: RunControllerOptions = {}) {
+  const [controller, setController] = useState(() => createRunController(scope, mode, options));
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
 
   // A controller that stopped for a recovery notice never leaves that phase. Once the notice has
   // been shown the slot can be opened (and replaced), which only a new controller does.
-  if (snapshot.phase === 'recoveryPending' && recoveryShown(theme, difficulty)) {
-    setController(createRunController(theme, difficulty, options));
+  if (snapshot.phase === 'recoveryPending' && recoveryShown(scope, mode)) {
+    setController(createRunController(scope, mode, options));
   }
 
   // One effect for the lifecycle and the first open, so the lifecycle's starting state (an app that

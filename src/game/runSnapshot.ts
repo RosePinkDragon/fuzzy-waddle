@@ -29,7 +29,8 @@ export const RULES_VERSION = 2;
 const MAX_COUNT = 1_000_000;
 /** The most word records an Adventure run may keep (about 150 bytes each). */
 const MAX_KEEP = 100;
-const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
+/** The categories, in the order home shows them (the same order as `THEME_ORDER`). */
+export const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 const THEMES: readonly ThemeId[] = CATEGORIES;
 
 /**

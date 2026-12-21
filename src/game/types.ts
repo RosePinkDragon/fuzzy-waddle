@@ -2,8 +2,8 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /**
  * The saved slot a run belongs to, beside its scope. A difficulty's slot has a mode equal to its difficulty;
- * `classic` is the level-schedule slot and `adventure` the all-category run's slot. This build can't read or
- * write `adventure` yet. `isSlot` says which scope and mode pairs exist.
+ * `classic` is the level-schedule slot and `adventure` the all-category run's slot. `isSlot` says which
+ * scope and mode pairs exist.
  */
 export type RunMode = Difficulty | 'classic' | 'adventure';
 
