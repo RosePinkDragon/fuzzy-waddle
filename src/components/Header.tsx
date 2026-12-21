@@ -9,6 +9,8 @@ import { Txt } from './Txt';
 
 interface HeaderProps {
   label: string;
+  /** What a screen reader says for the label (e.g. "Adventure, Filmy" for "ADVENTURE · FILMY"). */
+  labelA11y?: string;
   title: string;
   /** Club badge text, e.g. "50 Cr Club"; null shows an outlined "No club yet". */
   club?: string | null;
@@ -24,7 +26,7 @@ interface HeaderProps {
 }
 
 /** Back button, category label + title, and the club badge. */
-export function Header({ label, title, club, onBack, backLabel = 'Back to categories', status, mark }: HeaderProps) {
+export function Header({ label, labelA11y, title, club, onBack, backLabel = ui.back, status, mark }: HeaderProps) {
   const { colors } = useTheme();
   const hasClub = club !== undefined;
   return (
@@ -53,7 +55,7 @@ export function Header({ label, title, club, onBack, backLabel = 'Back to catego
             </Txt>
           </View>
         ) : (
-          <Txt size={11} weight={800} em={0.14} color={colors.accent} lh={1.3}>
+          <Txt size={11} weight={800} em={0.14} color={colors.accent} lh={1.3} accessibilityLabel={labelA11y}>
             {label}
           </Txt>
         )}

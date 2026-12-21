@@ -1,43 +1,76 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+/**
+ * The one run screen: plays the saved run of a slot (`scope`, `mode`). The routes (`/play/adventure` and
+ * `/play/<theme>`) only choose the slot; none of them can start a run.
+ * A run only ever begins from the home (`startNewRun`), so this screen opens what is saved, or makes the
+ * first run of an empty slot, and never ends one.
+ *
+ * The theme comes from the slot's scope, or from the word on screen in Adventure. Keep the component's
+ * `key` at `scope:mode` (never the theme) so the controller doesn't remount for each Adventure word.
+ */
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
 import { Txt } from '@/components/Txt';
-import { wordReplaced } from '@/copy/strings';
-import { DIFFICULTY_ORDER } from '@/game/config';
+import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
 import { livesLeft } from '@/game/run';
 import { ladderOf } from '@/game/runSnapshot';
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { RunScope } from '@/game/types';
 import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
 import { useRun } from '@/hooks/useRun';
-import { FlopView } from '@/screens/FlopView';
-import { GameView } from '@/screens/GameView';
-import { MilestoneView } from '@/screens/MilestoneView';
-import { isThemeId, themeFor } from '@/themes/themes';
+import { themeFor } from '@/themes/themes';
 
-export default function RunRoute() {
-  const params = useLocalSearchParams<{ theme: string; difficulty: string }>();
-  if (!isThemeId(params.theme) || !DIFFICULTY_ORDER.includes(params.difficulty as Difficulty)) {
-    return <Redirect href="/" />;
-  }
-  return <Run key={`${params.theme}:${params.difficulty}`} themeId={params.theme} difficulty={params.difficulty as Difficulty} />;
-}
+import { FlopView } from './FlopView';
+import { GameView } from './GameView';
+import { MilestoneView } from './MilestoneView';
 
-function Run({ themeId, difficulty }: { themeId: ThemeId; difficulty: Difficulty }) {
+export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode }) {
   const router = useRouter();
-  const theme = themeFor(themeId);
-  const game = useRun(themeId, difficulty);
-  const { share, prompt } = useChallengeShare(theme);
+  const game = useRun(scope, mode);
   const { run, doc } = game;
+  // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads).
+  const theme = themeFor(scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope);
+  const { share, prompt } = useChallengeShare(theme);
 
   // Hold the game screen briefly when the last life goes, then show the flop.
   const showFlop = useFlopDelay(run?.status === 'over');
 
   const home = () => router.replace('/');
 
-  // Bad data waits for its notice, which the picker shows; with no word to play there is nothing to open.
-  if (game.phase === 'recoveryPending' || game.phase === 'empty') return <Redirect href={`/play/${themeId}`} />;
+  // Android back with nothing behind this screen (a cold link into a run) goes home instead of exiting the app.
+  // With history it falls through to the stack, and a sheet's own Modal handles back before this does.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (router.canGoBack()) return false;
+      router.replace('/');
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
+
+  // With no word to play there is nothing to open.
+  if (game.phase === 'empty') return <Redirect href="/" />;
+
+  // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
+  if (game.phase === 'recoveryPending') {
+    return (
+      <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-recovery">
+        <NoticeSheet
+          theme={theme}
+          visible
+          onRequestClose={game.acknowledgeRecovery}
+          title={recovery.title(mode)}
+          icon="warning"
+          testID="recovery-sheet"
+        >
+          <SheetLine text={recovery.body(!!game.recovery?.best)} />
+          <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
+        </NoticeSheet>
+      </View>
+    );
+  }
   // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
   if (game.phase === 'loading' || !run?.current || !doc) {
     return <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading" />;
@@ -46,7 +79,7 @@ function Run({ themeId, difficulty }: { themeId: ThemeId; difficulty: Difficulty
   if (run.status === 'milestone') {
     return (
       <>
-        <MilestoneView theme={theme} run={run} rules={doc.rules} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
+        <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={mode} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
         {prompt}
       </>
     );
@@ -59,10 +92,11 @@ function Run({ themeId, difficulty }: { themeId: ThemeId; difficulty: Difficulty
           theme={theme}
           run={run}
           rules={doc.rules}
+          runMode={mode}
           best={game.best}
           isNewBest={game.isNewBest}
           onRestart={game.restart}
-          onChangeDifficulty={() => router.replace(`/play/${themeId}`)}
+          onGoHome={home}
           onBack={home}
           share={share}
         />
@@ -79,6 +113,7 @@ function Run({ themeId, difficulty }: { themeId: ThemeId; difficulty: Difficulty
         theme={theme}
         run={run}
         rules={doc.rules}
+        runMode={mode}
         mode="run"
         onPress={game.press}
         onPower={game.usePower}

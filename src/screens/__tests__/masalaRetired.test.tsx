@@ -6,8 +6,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import ChallengeRoute from '@/app/c/[wordId]';
-import PickerRoute from '@/app/play/[theme]';
-import RunRoute from '@/app/play/[theme]/[difficulty]';
+import ClassicRoute from '@/app/play/[theme]';
 import { themeCopy } from '@/copy/strings';
 import { ALL_WORDS, poolFor } from '@/data/words';
 import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
@@ -19,7 +18,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: jest.fn(),
   Redirect: (props: { href: string }) => {
@@ -54,15 +53,9 @@ describe('Masala Mix is gone', () => {
     }
   });
 
-  it('sends the difficulty picker for /play/masala home', async () => {
+  it('sends the Classic route for /play/masala home, without loading a run', async () => {
     mockParams = { theme: 'masala' };
-    await render(<PickerRoute />);
-    expect(mockRedirect).toHaveBeenCalledWith('/');
-  });
-
-  it('sends a run for /play/masala/easy home', async () => {
-    mockParams = { theme: 'masala', difficulty: 'easy' };
-    await render(<RunRoute />);
+    await render(<ClassicRoute />);
     expect(mockRedirect).toHaveBeenCalledWith('/');
     expect(screen.queryByTestId('run-loading')).toBeNull();
   });

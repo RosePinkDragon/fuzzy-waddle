@@ -10,10 +10,10 @@ import { ShareCard } from '@/components/ShareCard';
 import { Stamp } from '@/components/Stamp';
 import { Tiles } from '@/components/Tiles';
 import { Txt } from '@/components/Txt';
-import { DIFFICULTY_LABEL, milestoneHeading, shareLineFor, shareMessage, ui } from '@/copy/strings';
+import { level, milestoneHeading, shareLineFor, shareMessage, themeCopy, ui, type LevelMode } from '@/copy/strings';
 import { defaultGameConfig } from '@/game/gameConfig';
 import { clubLong, clubShort, ladder } from '@/game/milestones';
-import { maxLives, type RunState } from '@/game/run';
+import { levelOf, maxLives, type RunState } from '@/game/run';
 import { ladderOf, type SavedRules } from '@/game/runSnapshot';
 import type { Word } from '@/game/types';
 import { challengeUrl } from '@/lib/share';
@@ -32,9 +32,11 @@ interface MilestoneViewProps {
   share: (build: (name: string) => string) => void;
   /** The rules a saved run started under; without them the live rules apply. */
   rules?: SavedRules;
+  /** The saved run's mode: "Level N cleared", "Play Level N+1" and the share card's footer. */
+  runMode: LevelMode;
 }
 
-export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules }: MilestoneViewProps) {
+export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules, runMode }: MilestoneViewProps) {
   const { colors, copy } = theme;
   const { contentWidth, compact } = useScreenSize();
   const rungs = rules ? ladderOf(rules) : ladder;
@@ -45,12 +47,15 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules 
   const lives = maxLives(run, rules?.config);
   const line = shareLineFor(theme.id, clubLong(club));
   const Scene = theme.scenes.Win;
+  const cleared = levelOf(run);
+  const category = themeCopy[word.category];
 
   return (
     <Screen theme={theme} gap={compact ? 6 : 8} testID="milestone-screen">
       <Header
-        label={copy.label}
-        title={`${DIFFICULTY_LABEL[run.difficulty]} · ${ui.hits(run.hits)}`}
+        label={level.headerLabel(runMode, category.label)}
+        labelA11y={level.headerLabelA11y(runMode, category.name)}
+        title={level.cleared(cleared)}
         club={clubShort(club)}
         onBack={onBack}
       />
@@ -111,7 +116,11 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules 
         </View>
       </View>
 
-      <ShareCard line={line} footer={`${copy.name} · ${DIFFICULTY_LABEL[run.difficulty]}`} />
+      <ShareCard
+        line={line}
+        footer={level.shareFooter(runMode, category.name, cleared)}
+        footerA11y={level.shareFooterA11y(runMode, category.name, cleared)}
+      />
 
       <View style={styles.buttons}>
         <PrimaryButton
@@ -120,7 +129,7 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules 
           testID="share-win"
           onPress={() => share((name) => shareMessage(line, challengeUrl(word.id, name)))}
         />
-        <OutlineButton label={ui.keepPlaying} onPress={onKeepPlaying} testID="keep-playing" />
+        <OutlineButton label={level.playNext(cleared + 1)} onPress={onKeepPlaying} testID="keep-playing" />
       </View>
     </Screen>
   );

@@ -42,7 +42,7 @@ EXPO_PUBLIC_TEST_LADDER=1 npm run web
 
 ```
 src/
-  app/                 routes: / (home), /play/[theme] (difficulty), /play/[theme]/[difficulty] (run), /c/[wordId] (challenge)
+  app/                 routes: / (home), /play/[theme] (Classic run), /play/adventure (Adventure run), /c/[wordId] (challenge)
   game/                pure TypeScript game logic, with unit tests in game/__tests__
     config.ts          every tuning number: lives, pools, club ladder, power-up counts
     run.ts             run state: guesses, lives, hits, boss rounds, milestone refill
@@ -85,8 +85,8 @@ Each category has one file: `src/data/words/filmy.json`, `khana.json`, `safar.js
 |---|---|
 | `id` | `<category>-NNN`. Never reuse or renumber an ID: challenge links point at IDs. To retire a word, delete it. Old links to it then show "link toot gaya". |
 | `answer` | Uppercase, one canonical spelling, single spaces. A–Z are guessed; digits and punctuation (`3 IDIOTS`, `BARFI!`, `LORD'S`) are shown automatically. Keep each word to 11 letters or fewer so it fits on a narrow phone. |
-| `difficulty` | `easy`, `medium` or `hard`. Easy runs use easy words; Medium uses easy + medium; Hard uses medium + hard. |
-| `chips` | 0–2 short facts, up to 20 characters each. Shown on Easy, on the milestone screen and on the flop screen (a 4-digit year chip appears as "(1998)"). |
+| `difficulty` | `easy`, `medium` or `hard`: the word's tier. Classic draws easy words for Levels 1 to 5, medium for 6 to 15 and hard from 16; Adventure mixes easy and medium for its first 5 Levels, then does the same. A challenge plays the rules of its word's tier. |
+| `chips` | 0–2 short facts, up to 20 characters each. Shown in an Easy-tier challenge, on the milestone screen and on the flop screen (a 4-digit year chip appears as "(1998)"). |
 | `clue` | One friendly Hinglish line, 90 characters max. |
 | `extraClue` | Unlocked by the slot-2 power-up, 90 characters max. |
 | `status` | `draft` or `approved`. |
@@ -124,17 +124,17 @@ No new screens are needed.
 
 ## Flagged for design review
 
-These two screens have no mockups. They are built in the same visual language and need a designer's eye. (The difficulty picker is designed: `design/screens/Resume-*.png`, #57.)
+This screen has no mockup. It is built in the same visual language and needs a designer's eye. (The difficulty picker, designed in `design/screens/Resume-*.png` (#57), was removed in #169, and the home is now the mode-select home designed in `design/screens/Modes-Home*.png` (#162): a category card starts or resumes Classic, and the Adventure card the Adventure run.)
 
-- **Home** (category picker): 2×3 grid of themed cards with each category's glyph and your best score.
 - **Challenge landing** (`/c/<wordId>?from=<name>`): "<name> ne challenge kiya!", then a one-word game, then a result screen with "Challenge back" and "Play a full run".
 
 ## Decisions made while building (please check)
 
+- **Classic and Adventure.** The home has five Classic category cards and the Adventure card, and no Easy, Medium or Hard. Both modes play Medium's rules (7 lives, the clue line, no chips) and show a 7-mark lives sign with none locked; the header counts Levels (hits + 1). Tapping a card starts the run, or asks Resume or Start fresh when one is saved. Start fresh keeps the best; Adventure starts with an empty bag and history. Saves from the old difficulty runs stay in storage, with no way in and none deleted.
 - **Challenge difficulty.** A challenge plays with the rules of the word's own difficulty tier: an easy word gets Easy rules, a hard word gets Hard rules. The link format in the brief carries no difficulty.
 - **Challenge back.** Shares a *different* random word from the same category, with your name.
 - **Your name for links.** The first share asks for your name (it goes into `?from=`) and remembers it on the device.
-- **Hard mode clue box.** Shows the category chip ("category only"). Slot 2 first unlocks the clue line, then the extra clue. On Easy and Medium, slot 2 unlocks the extra clue.
+- **Hard-tier clue box (challenges).** A Hard-tier challenge shows the category chip ("category only"). Slot 2 first unlocks the clue line, then the extra clue. On Easy and Medium tiers (and in Classic and Adventure), slot 2 unlocks the extra clue.
 - **Undo (slot 3).** Gives back the life from the most recent wrong guess on the current word. That key stays struck out, since the letter is still known to be wrong.
 - **Remove (slot 4).** Removed keys are dimmed without the strike-through, so they look different from your own wrong guesses.
 - **Boss words.** Picked at random from the 3 hardest/longest words left in the shuffle bag (harder tier first, then more distinct letters).

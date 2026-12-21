@@ -17,26 +17,26 @@
  *   (extra return events are merged into it), which picks up a run another tab
  *   moved on, then re-arms the timer.
  *
- * Works on any slot: a `(scope, mode)` pair is a category with a difficulty or `classic`, or `adventure`
- * with `adventure` (see `isSlot`).
+ * Works on any slot `isSlot` accepts: the app creates `(category, 'classic')` and `('adventure', 'adventure')`; an
+ * old difficulty slot also opens here but nothing in the UI reaches it.
  *
  * Challenges never come here (see `hooks/useChallenge`).
  */
-import { DIFFICULTY_ORDER, SOLVED_PAUSE_MS } from '@/game/config';
+import { SOLVED_PAUSE_MS } from '@/game/config';
 import type { PowerUpEffect, PowerUpSlot } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
-import { betterBest, CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
+import { CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type MigrationInfo, type SessionAction } from '@/game/runSession';
-import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
+import type { RunMode, RunScope } from '@/game/types';
 
 import { runStore, type ActResult, type OpenOutcome, type RecoveryReason, type RunStore, type SlotView, type UnsavedCause } from './runStore';
 
 // ---------- recovery registry ----------
 
 /** Corrupt or unsupported data the player hasn't been told about yet. */
-export interface RecoveryEntry<M extends RunMode = RunMode> {
+export interface RecoveryEntry {
   scope: RunScope;
-  mode: M;
+  mode: RunMode;
   reason: RecoveryReason;
   /** The best that survived, if any. */
   best: BestScore | null;
@@ -58,6 +58,11 @@ function recoveryPending(scope: RunScope, mode: RunMode): boolean {
   return pending.has(slotKey(scope, mode));
 }
 
+/** The notice waiting for a slot, if any (the run route shows it, then marks it shown). */
+export function recoveryEntry(scope: RunScope, mode: RunMode): RecoveryEntry | null {
+  return pending.get(slotKey(scope, mode)) ?? null;
+}
+
 /** True once the recovery notice for a slot has been shown this session. */
 export function recoveryShown(scope: RunScope, mode: RunMode): boolean {
   return shown.has(slotKey(scope, mode));
@@ -68,29 +73,6 @@ export function markRecoveryShown(scope: RunScope, mode: RunMode): void {
   const key = slotKey(scope, mode);
   shown.add(key);
   pending.delete(key);
-}
-
-/** What a tap on a recovery card should do. */
-export type RecoveryTap = 'show notice' | 'navigate';
-
-/**
- * A tap on a picker card for a slot whose data was replaced. The first tap on a notice nobody has seen
- * marks it shown and says `'show notice'` (show it, don't navigate). Every later tap, and any tap on a
- * card whose notice was already shown, says `'navigate'`: the route then opens the slot as `recovered`
- * and goes straight to the game, with no redirect back to the picker.
- */
-export function tapRecoveryCard(scope: RunScope, mode: RunMode): RecoveryTap {
-  if (recoveryShown(scope, mode)) return 'navigate';
-  markRecoveryShown(scope, mode);
-  return 'show notice';
-}
-
-/** Notices still waiting for a theme, in difficulty order. */
-export function pendingRecoveries(theme: ThemeId): RecoveryEntry<Difficulty>[] {
-  return DIFFICULTY_ORDER.flatMap((d) => {
-    const entry = pending.get(slotKey(theme, d));
-    return entry ? [entry as RecoveryEntry<Difficulty>] : [];
-  });
 }
 
 /** Forgets every notice and what was shown. For tests. */
@@ -354,9 +336,9 @@ export function createRunController(
   return controller;
 }
 
-// ---------- picker helpers ----------
+// ---------- slot helpers ----------
 
-/** How one difficulty card on the picker should look. */
+/** How one home card should look, from what its slot holds. */
 export type SlotCard =
   /** A run in progress that can be resumed. `unsaved` is set when it only exists in memory. */
   | { kind: 'saved'; doc: SlotDoc; unsaved: UnsavedCause | null }
@@ -382,24 +364,9 @@ export function cardOf(view: SlotView): SlotCard {
   }
 }
 
-/** Reads every difficulty of a theme without drawing or writing anything. */
-export async function inspectSlots(theme: ThemeId, store: RunStore = runStore): Promise<Record<Difficulty, SlotCard>> {
-  const views = await Promise.all(DIFFICULTY_ORDER.map((d) => store.inspect(theme, d)));
-  return Object.fromEntries(DIFFICULTY_ORDER.map((d, i) => [d, cardOf(views[i])])) as Record<Difficulty, SlotCard>;
-}
-
 /** The best a slot holds. A zero-only legacy best is already null here. */
 export function bestOf(view: SlotView): BestScore | null {
   return view.kind === 'resumable' || view.kind === 'terminal' ? view.doc.best : view.best;
-}
-
-/**
- * The best across all difficulties of a theme. Only the current home and difficulty picker use it, and
- * #170 (the new home) deletes it: Classic reads `run:<theme>:classic` alone (see `inspectHome`).
- */
-export async function bestForTheme(theme: ThemeId, store: RunStore = runStore): Promise<BestScore | null> {
-  const views = await Promise.all(DIFFICULTY_ORDER.map((d) => store.inspect(theme, d)));
-  return views.reduce<BestScore | null>((a, v) => betterBest(a, bestOf(v)), null);
 }
 
 /**
@@ -407,7 +374,7 @@ export async function bestForTheme(theme: ThemeId, store: RunStore = runStore): 
  * one). It sends `newRun` only if the stored run is still that run, so a second tap, or a run another tab
  * started, never ends a run the player didn't confirm. `'changed'` means no `newRun` was sent (opening the
  * slot may still have started, migrated or recovered a run): look again. If opening replaced bad data, the
- * recovery notice is recorded so the picker still shows it.
+ * recovery notice is recorded so the run route still shows it.
  */
 export async function startNewRun(
   scope: RunScope,
@@ -451,6 +418,14 @@ export const HOME_SLOTS: readonly { scope: RunScope; mode: RunMode }[] = [
 export async function inspectHome(store: RunStore = runStore): Promise<HomeCard[]> {
   const views = await Promise.all(HOME_SLOTS.map((s) => store.inspect(s.scope, s.mode)));
   return HOME_SLOTS.map((s, i) => ({ ...s, card: cardOf(views[i]), best: bestOf(views[i]) }));
+}
+
+/**
+ * The six cards when the slots couldn't even be inspected (the store threw). Each reads as unreadable, so the
+ * home still shows the saving-off notice and every card still goes in: the run route opens the slot itself.
+ */
+export function unavailableHome(): HomeCard[] {
+  return HOME_SLOTS.map((s) => ({ ...s, card: { kind: 'unavailable', best: null }, best: null }));
 }
 
 /** What a tap on a home card does first. */

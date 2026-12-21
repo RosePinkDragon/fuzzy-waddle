@@ -114,6 +114,12 @@ describe('levelOf', () => {
     expect([levelOf(at(14, 'playing')), levelOf(at(15, 'playing')), levelOf(at(15, 'milestone'))]).toEqual([15, 16, 15]);
     expect(levelOf(startRun('filmy', 'medium'))).toBe(1);
   });
+
+  it('is Level 1 for a fresh or lost zero-hit run, and never below the hits at a solved word', () => {
+    for (const status of ['ready', 'playing', 'over'] as const) expect(levelOf(at(0, status))).toBe(1);
+    expect(levelOf(at(1, 'solved'))).toBe(1);
+    expect(levelOf(at(1, 'over'))).toBe(2);
+  });
 });
 
 function record(over: Partial<WordRecord> = {}): WordRecord {
