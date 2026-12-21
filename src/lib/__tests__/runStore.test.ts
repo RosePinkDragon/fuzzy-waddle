@@ -2,8 +2,8 @@ import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
 import { parseDoc, serializeDoc, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type SessionAction } from '@/game/runSession';
-import type { RunMode, RunScope, ThemeId, Word } from '@/game/types';
-import { bankContent, BANK_WORDS } from '@/game/__tests__/helpers';
+import type { RunMode, RunScope, Word } from '@/game/types';
+import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
 import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
 import { createRunStore, type ActResult, type RawStorage } from '../runStore';
@@ -87,7 +87,7 @@ const docOf = (out: object): SlotDoc => {
   if (!doc) throw new Error('no doc in the result');
   return doc;
 };
-const stored = (storage: FakeStorage, theme: ThemeId = 'filmy', difficulty: RunMode = 'easy'): SlotDoc => {
+const stored = (storage: FakeStorage, theme: RunScope = 'filmy', difficulty: RunMode = 'easy'): SlotDoc => {
   const r = parseDoc(storage.data.get(keys.run(theme, difficulty))!, theme, difficulty);
   if (!r.ok) throw new Error(`stored doc invalid: ${r.detail}`);
   return r.doc;
@@ -319,7 +319,7 @@ describe('Classic', () => {
   });
 });
 
-describe('Adventure slot (identity only: no run can start in it yet)', () => {
+describe('Adventure slot', () => {
   class SpyStorage extends FakeStorage {
     reads: string[] = [];
     async read(key: string): Promise<RawRead> {
@@ -334,45 +334,156 @@ describe('Adventure slot (identity only: no run can start in it yet)', () => {
       storage.data.set(keys.bag('filmy', d), JSON.stringify({ remaining: ['lagaan'], last: 'pk' }));
     }
   };
+  const mixedStore = (storage: FakeStorage, seed = 1) => {
+    let n = 0;
+    return createRunStore({ storage, rng: seededRng(seed), content: scopedContent(MIXED_WORDS), newRunId: () => `adv-${seed}-${(n += 1)}` });
+  };
+  const actA = (store: ReturnType<typeof mixedStore>, doc: SlotDoc, action: SessionAction) => store.act('adventure', 'adventure', doc, action);
+  const solveA = async (store: ReturnType<typeof mixedStore>, doc: SlotDoc) => {
+    let cur = doc;
+    for (const letter of lettersOf(answerOf(doc))) cur = docOf(await actA(store, cur, { type: 'guess', letter }));
+    return cur;
+  };
+  const loseA = async (store: ReturnType<typeof mixedStore>, doc: SlotDoc) => {
+    let cur = doc;
+    for (const letter of ALPHABET.filter((l) => !lettersOf(answerOf(doc)).has(l)).slice(0, 7)) cur = docOf(await actA(store, cur, { type: 'guess', letter }));
+    return cur;
+  };
+  const historyOf = (storage: FakeStorage) => stored(storage, 'adventure', 'adventure').assessment!.history;
 
   it('keys its slot, apart from the retired Masala keys', () => {
     expect(adventureKey).toBe('run:adventure:adventure');
   });
 
   it.each([
-    ['adventure', 'adventure'],
     ['adventure', 'easy'],
     ['adventure', 'classic'],
     ['filmy', 'adventure'],
   ] as [RunScope, RunMode][])('opens %s / %s as empty, writes nothing and reads only its own key', async (scope, mode) => {
     const storage = new SpyStorage();
     legacy(storage);
-    const store = makeStore(storage);
+    const store = mixedStore(storage);
     expect(await store.inspect(scope, mode)).toEqual({ kind: 'none', best: null });
     expect(await store.open(scope, mode)).toEqual({ kind: 'empty', best: null });
     expect(storage.writes).toEqual([]);
     expect(new Set(storage.reads)).toEqual(new Set([keys.run(scope, mode)]));
   });
 
-  it('treats a stored Adventure document as corrupt, salvages only its best, and still writes nothing', async () => {
+  it('starts a fresh run in its own key only, and reads no legacy bag or best key even when they exist', async () => {
     const storage = new SpyStorage();
     legacy(storage);
-    storage.data.set(adventureKey, JSON.stringify({ schema: 2, rulesVersion: 2, theme: 'adventure', mode: 'adventure', best: { hits: 4, club: null } }));
-    const out = await makeStore(storage).open('adventure', 'adventure');
-    expect(out).toEqual({ kind: 'empty', best: { hits: 4, club: null } });
-    expect(storage.writes).toEqual([]);
-    expect(storage.data.get(adventureKey)).toContain('"theme":"adventure"');
+    expect(await mixedStore(storage).inspect('adventure', 'adventure')).toEqual({ kind: 'none', best: null });
+    const out = await mixedStore(storage).open('adventure', 'adventure');
+    expect(out).toMatchObject({ kind: 'saved', source: 'started' });
+    const doc = docOf(out);
+    expect(doc).toMatchObject({ theme: 'adventure', mode: 'adventure', best: null, assessment: { history: [] } });
+    expect(storage.writes).toEqual([adventureKey]);
+    expect(stored(storage, 'adventure', 'adventure')).toEqual(doc);
     expect(new Set(storage.reads)).toEqual(new Set([adventureKey]));
+  });
+
+  it('resumes the level, word, bag, lives, power-ups and history after a restart', async () => {
+    const storage = new FakeStorage();
+    const store = mixedStore(storage);
+    let doc = docOf(await store.open('adventure', 'adventure'));
+    doc = await solveA(store, doc);
+    doc = docOf(await actA(store, doc, { type: 'continue' }));
+    doc = docOf(await actA(store, doc, { type: 'power', slot: 1 }));
+    const wrong = ALPHABET.find((l) => !lettersOf(answerOf(doc)).has(l))!;
+    doc = docOf(await actA(store, doc, { type: 'guess', letter: wrong }));
+    const resumed = await mixedStore(storage, 9).open('adventure', 'adventure');
+    expect(resumed).toMatchObject({ kind: 'saved', source: 'resumed' });
+    const back = docOf(resumed);
+    expect(back).toEqual(doc);
+    expect(back.run).toMatchObject({ hits: 1, livesLost: 1 });
+    expect(back.assessment!.history).toHaveLength(1);
+    expect(storage.writes.filter((k) => k !== adventureKey)).toEqual([]);
+  });
+
+  it('rejects a replayed action as stale and keeps the history as it was, in this store and in a second one', async () => {
+    const storage = new FakeStorage();
+    const store = mixedStore(storage);
+    const first = docOf(await store.open('adventure', 'adventure'));
+    const solved = await solveA(store, first);
+    expect(historyOf(storage)).toHaveLength(1);
+    const lastLetter = [...lettersOf(answerOf(first))].pop()!;
+    // The guess that solved the word, replayed on the revision before it.
+    const before = { runId: first.runId, revision: solved.revision - 1 };
+    expect(await store.act('adventure', 'adventure', before, { type: 'guess', letter: lastLetter })).toMatchObject({ kind: 'stale' });
+    expect(historyOf(storage)).toHaveLength(1);
+    // A second tab that still holds the first revision is stale too, and writes nothing.
+    const other = mixedStore(storage, 2);
+    const theirs = docOf(await other.open('adventure', 'adventure'));
+    await actA(store, solved, { type: 'continue' });
+    expect(await actA(other, theirs, { type: 'power', slot: 1 })).toMatchObject({ kind: 'stale' });
+    expect(historyOf(storage)).toHaveLength(1);
+  });
+
+  it('keeps the word and its record in memory when the write fails, and does not reroll or count again on reopen', async () => {
+    const storage = new FakeStorage();
+    const store = mixedStore(storage);
+    const first = docOf(await store.open('adventure', 'adventure'));
+    storage.failWrites = true;
+    const solved = await solveA(store, first);
+    expect(solved.assessment!.history).toHaveLength(1);
+    expect(historyOf(storage)).toHaveLength(0);
+    const reopened = await store.open('adventure', 'adventure');
+    expect(reopened).toMatchObject({ kind: 'unsaved', cause: 'write-failed' });
+    expect(docOf(reopened).assessment!.history).toHaveLength(1);
+    storage.failWrites = false;
+    expect(await store.open('adventure', 'adventure')).toMatchObject({ kind: 'saved' });
+    expect(historyOf(storage)).toHaveLength(1);
+  });
+
+  it('settles the best on a loss, starts the next run fresh, and leaves the Classic and difficulty bests alone', async () => {
+    const storage = new FakeStorage();
+    const store = mixedStore(storage);
+    const classic = docOf(await store.open('filmy', 'classic'));
+    const medium = docOf(await store.open('filmy', 'medium'));
+    storage.data.set(keys.run('filmy', 'classic'), serializeDoc({ ...classic, best: { hits: 8, club: null }, bestAtStart: { hits: 8, club: null } }));
+    storage.data.set(keys.run('filmy', 'medium'), serializeDoc({ ...medium, best: { hits: 3, club: null }, bestAtStart: { hits: 3, club: null } }));
+
+    const reopened = mixedStore(storage, 4);
+    let doc = docOf(await reopened.open('adventure', 'adventure'));
+    expect(doc.best).toBeNull();
+    doc = docOf(await actA(reopened, await solveA(reopened, doc), { type: 'continue' }));
+    const lost = await loseA(reopened, doc);
+    expect(lost.terminal).toMatchObject({ reason: 'lost', hits: 1 });
+    expect(historyOf(storage).map((r) => r.outcome)).toEqual(['solved', 'lost']);
+    expect(stored(storage, 'adventure', 'adventure').best).toEqual({ hits: 1, club: null });
+    expect(await reopened.open('adventure', 'adventure')).toMatchObject({ kind: 'terminal' });
+
+    const next = docOf(await actA(reopened, lost, { type: 'newRun' }));
+    expect(next).toMatchObject({ best: { hits: 1, club: null }, run: { hits: 0 }, assessment: { history: [] } });
+    expect(next.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
+    expect(stored(storage, 'filmy', 'classic').best).toEqual({ hits: 8, club: null });
+    expect(stored(storage, 'filmy', 'medium').best).toEqual({ hits: 3, club: null });
+  });
+
+  it('recovers a corrupt Adventure document with its best, never a legacy one, and starts a fresh bag', async () => {
+    const storage = new SpyStorage();
+    legacy(storage);
+    storage.data.set(adventureKey, JSON.stringify({ schema: 2, rulesVersion: 2, theme: 'adventure', mode: 'adventure', best: { hits: 4, club: null }, bag: { remaining: ['filmy-easy-0'] } }));
+    const out = await mixedStore(storage).open('adventure', 'adventure');
+    expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
+    const doc = docOf(out);
+    expect(doc).toMatchObject({ best: { hits: 4, club: null }, bestAtStart: { hits: 4, club: null }, assessment: { history: [] } });
+    expect(doc.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
+    expect(new Set(storage.reads)).toEqual(new Set([adventureKey]));
+    // A history that was counted twice is corrupt too, and the run it was in is replaced.
+    const twice = JSON.parse(storage.data.get(adventureKey)!);
+    twice.assessment.history.push({ level: 1, tier: 'easy', category: 'filmy', boss: false, outcome: 'solved', wrong: 0, undone: 0, reveals: 0, clues: 0, removes: 0, livesLeft: 7 });
+    storage.data.set(adventureKey, JSON.stringify(twice));
+    expect(await mixedStore(storage, 3).open('adventure', 'adventure')).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
   });
 
   it('opens a category slot and a Classic slot beside it as before', async () => {
     const storage = new FakeStorage();
-    const store = makeStore(storage);
+    const store = mixedStore(storage);
     expect(docOf(await store.open('filmy', 'medium'))).toMatchObject({ theme: 'filmy', mode: 'medium' });
     expect(docOf(await store.open('filmy', 'classic'))).toMatchObject({ theme: 'filmy', mode: 'classic' });
-    expect(storage.writes).toEqual([keys.run('filmy', 'medium'), keys.run('filmy', 'classic')]);
-    expect(await store.open('adventure', 'adventure')).toMatchObject({ kind: 'empty' });
-    expect(storage.writes).toHaveLength(2);
+    expect(docOf(await store.open('adventure', 'adventure'))).toMatchObject({ theme: 'adventure', mode: 'adventure' });
+    expect(storage.writes).toEqual([keys.run('filmy', 'medium'), keys.run('filmy', 'classic'), adventureKey]);
   });
 });
 
