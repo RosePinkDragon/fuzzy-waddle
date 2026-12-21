@@ -14,14 +14,15 @@
 body{margin:0;background:#2A0710}
 .t{--bg:#2A0710;--panel:#3A0B15;--border:#7A2633;--accent:#F2B33D;--text:#FFF4DC;--muted:#F7D9A0;--on-accent:#2A0710;--chip-bg:#F7D9A0;--chip-text:#5A1420;--primary-bg:#F28C28;--primary-text:#2A0710}
 .root{width:390px;height:100vh;box-sizing:border-box;padding:16px 12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--bg);color:var(--text);font-family:'Mukta',system-ui,sans-serif;overflow:hidden;position:relative}
-.hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.hero{flex:none;padding-top:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .mark{width:56px;height:56px;border-radius:14px;overflow:hidden;display:block;margin-bottom:4px;flex:none}
 .title{margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:34px;line-height:1.15;color:var(--accent)}
 .tagline{font-size:14px;line-height:1.35;color:var(--muted)}
+.gap{flex:1 1 0;max-height:36px}
 .sub{font-size:11px;font-weight:800;letter-spacing:.14em;line-height:1.3;color:var(--accent);flex:none;margin-top:2px}
 .grid{display:flex;flex-direction:column;gap:8px;flex:none}
 .crow{display:flex;justify-content:center;gap:8px}
-.ccard{width:calc(50% - 4px);box-sizing:border-box;border:1px solid;border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;text-align:left;font-family:inherit;cursor:pointer;min-height:66px}
+.ccard{width:calc(50% - 4px);box-sizing:border-box;border:1px solid;border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;text-align:left;font-family:inherit;cursor:pointer;min-height:74px}
 .gl{width:44px;height:44px;border-radius:22px;border:1.5px solid;display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none}
 .cname{font-size:17px;font-weight:800;line-height:1.2}
 .cstate{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:800;line-height:1.3}
@@ -45,14 +46,16 @@ body{margin:0;background:#2A0710}
 .sheet{position:absolute;left:0;right:0;bottom:0;padding:18px 16px 20px;border-radius:20px 20px 0 0;background:var(--panel);border-top:1.5px solid var(--accent);display:flex;flex-direction:column;gap:10px}
 @media (max-height:779px){
  .root{gap:7px;padding:10px 12px 10px}
+ .hero{padding-top:6px}
+ .gap{max-height:6px}
  .mark{width:40px;height:40px;border-radius:10px;margin-bottom:2px}
  .title{font-size:28px}
- .tagline{display:none}
+
  .grid,.crow{gap:7px}
  .ccard{padding:8px 10px;min-height:60px}
  .card{padding:10px 14px;gap:6px}
  .tile{height:34px}
- .blurb{display:none}
+
 }
 </style>
 </helmet>
@@ -61,9 +64,10 @@ body{margin:0;background:#2A0710}
 <div class="hero">
 <span class="mark" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 256 256"><rect fill="#ffbd46" height="256" width="256"></rect><g transform="translate(30 30) scale(1.195)"><path d="M44 38h76M54 38v20" stroke="#18312e" stroke-linecap="round" stroke-width="8"></path><circle cx="82" cy="76" fill="#fff3d7" r="27" stroke="#18312e" stroke-width="7"></circle><path d="M82 101v28m0-19-24 13m24-13 24 13m-24 6-15 18m15-18 15 18" stroke="#18312e" stroke-linecap="round" stroke-width="7"></path><circle cx="74" cy="73" r="4.5" fill="#18312e"></circle><circle cx="90" cy="73" r="4.5" fill="#18312e"></circle><path d="M69 66l9 -5 M86 61l9 5" fill="none" stroke="#18312e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="82" cy="86" rx="7" ry="5" fill="#18312e"></ellipse><path d="M101 68q-8 10 -2 12q7 0 2 -12" fill="#e05239"></path><path d="M112 52l10-10m-5 20h13" stroke="#e05239" stroke-linecap="round" stroke-width="5"></path></g></svg></span>
 <h1 class="title">Desi Hangman</h1>
-<span class="tagline">Endless runs. Filmy drama.</span>
+<span class="tagline">Endless runs. Poora desi tadka.</span>
 </div>
 
+<span class="gap"></span>
 <span class="sub">CLASSIC · EK CATEGORY CHUNO</span>
 <div class="grid">
 <div class="crow">
@@ -114,6 +118,7 @@ body{margin:0;background:#2A0710}
 </div>
 </div>
 
+<span class="gap"></span>
 <span class="sub">ADVENTURE</span>
 <button type="button" class="card" aria-label="Adventure: paanchon category mix. Not played yet">
 <span class="row" style="width:100%">
@@ -133,6 +138,7 @@ body{margin:0;background:#2A0710}
 
 </button>
 
+<span class="gap"></span>
 <span class="foot">7 lives har run. Har club ek boss round.</span>
 
 <sc-if value="{{prompt}}" hint-placeholder-val="{{false}}">
