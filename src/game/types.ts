@@ -1,9 +1,10 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /**
- * The saved slot a run belongs to, beside its scope. A difficulty's slot has a mode equal to its difficulty;
- * `classic` is the level-schedule slot and `adventure` the all-category run's slot. `isSlot` says which
- * scope and mode pairs exist.
+ * The saved slot a run belongs to, beside its scope. The app creates `classic` (the level-schedule slot of
+ * each category) and `adventure` (the all-category run's slot). The three difficulties are legacy slots: the
+ * rules tiers (`easy`, `medium`, `hard`), challenge lives and old saves are still read, but no UI starts one.
+ * `isSlot` says which scope and mode pairs exist.
  */
 export type RunMode = Difficulty | 'classic' | 'adventure';
 

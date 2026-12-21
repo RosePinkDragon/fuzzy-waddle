@@ -68,7 +68,7 @@ function lostRun(hits: number): SlotDoc['run'] {
 
 const flop = (run: SlotDoc['run'], best: BestScore | null, isNewBest = false): ReactElement => (
   <ThemeProvider value={theme}>
-    <FlopView theme={theme} run={run} rules={RUN_RULES} best={best} isNewBest={isNewBest} onRestart={noop} onChangeDifficulty={noop} onBack={noop} share={noop} />
+    <FlopView theme={theme} run={run} rules={RUN_RULES} runMode="classic" best={best} isNewBest={isNewBest} onRestart={noop} onGoHome={noop} onBack={noop} share={noop} />
   </ThemeProvider>
 );
 

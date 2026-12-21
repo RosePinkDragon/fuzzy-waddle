@@ -1,7 +1,7 @@
 /**
  * Feedback that sits outside the scene: an inline `Notice` (the saving-off banner, the
- * recovery notice, the game's NOT SAVED strip), a `NoticeSheet` bottom sheet (New run and
- * the replaced-word notice) and the `ChoiceButton` they and the picker cards share.
+ * recovery notice, the game's NOT SAVED strip), a `NoticeSheet` bottom sheet (the recovery and
+ * replaced-word notices) and the `ChoiceButton` they and the home's resume prompt share.
  * Designs: design/screens/Resume-*.png (#57).
  */
 import type { ReactNode } from 'react';

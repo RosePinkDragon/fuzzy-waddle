@@ -8,13 +8,13 @@ import { Screen, useScreenSize } from '@/components/Screen';
 import { Segments } from '@/components/Segments';
 import { Stamp } from '@/components/Stamp';
 import { Txt } from '@/components/Txt';
-import { DIFFICULTY_LABEL, challengeMessage, level, nearMiss, themeCopy, ui } from '@/copy/strings';
+import { challengeMessage, level, nearMiss, themeCopy, ui, type LevelMode } from '@/copy/strings';
 import { displayAnswer } from '@/game/answer';
 import { lifeMarks } from '@/game/difficulty';
 import { clubLong, clubShort, ladder } from '@/game/milestones';
-import { isLevelMode, levelOf, type RunState } from '@/game/run';
+import { levelOf, type RunState } from '@/game/run';
 import { bestToShow, ladderOf, type SavedRules } from '@/game/runSnapshot';
-import type { RunMode, Word } from '@/game/types';
+import type { Word } from '@/game/types';
 import type { Best } from '@/lib/storage';
 import { challengeUrl } from '@/lib/share';
 import type { Theme } from '@/themes/types';
@@ -33,17 +33,17 @@ interface FlopViewProps {
   best: Best | null;
   isNewBest: boolean;
   onRestart: () => void;
-  /** The third link: "Change difficulty" on a difficulty run, "Go to home" on Classic and Adventure. */
-  onChangeDifficulty: () => void;
+  /** The third link, "Go to home". */
+  onGoHome: () => void;
   onBack: () => void;
   share: (build: (name: string) => string) => void;
   /** The rules a saved run started under; without them the live rules apply. */
   rules?: SavedRules;
-  /** The saved run's mode. Classic and Adventure show "Run over · Level N"; a difficulty (or none) keeps the hits header. */
-  runMode?: RunMode;
+  /** The saved run's mode: "Run over · Level N" under the category, and the best's label. */
+  runMode: LevelMode;
 }
 
-export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDifficulty, onBack, share, rules, runMode }: FlopViewProps) {
+export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onBack, share, rules, runMode }: FlopViewProps) {
   const { colors, copy } = theme;
   const { compact } = useScreenSize();
   const word = run.current!.word;
@@ -53,17 +53,16 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDiffi
   const miss = nearMiss(clubLong(progress.to), progress.remaining);
   const shownBest = bestToShow(best, run.hits, reached?.crore ?? null);
   const Scene = theme.scenes.Lose;
-  const levels = isLevelMode(runMode) ? runMode : null;
   const category = themeCopy[word.category];
   // Adventure counts levels in its stats; Classic keeps hits (the owner's default).
-  const showLevels = levels === 'adventure';
+  const showLevels = runMode === 'adventure';
 
   return (
     <Screen theme={theme} gap={compact ? 8 : 12} testID="flop-screen">
       <Header
-        label={levels ? level.headerLabel(levels, category.label) : copy.label}
-        labelA11y={levels ? level.headerLabelA11y(levels, category.name) : undefined}
-        title={levels ? level.runOver(levelOf(run)) : `${DIFFICULTY_LABEL[run.difficulty]} · ${ui.runOver}`}
+        label={level.headerLabel(runMode, category.label)}
+        labelA11y={level.headerLabelA11y(runMode, category.name)}
+        title={level.runOver(levelOf(run))}
         club={reached ? clubShort(reached) : null}
         onBack={onBack}
       />
@@ -96,8 +95,8 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDiffi
       <View style={styles.stats}>
         <Stat label={ui.thisRun} value={showLevels ? level.stat(levelOf(run)) : ui.hits(run.hits)} sub={reached ? clubLong(reached) : ui.noClub} theme={theme} />
         <Stat
-          label={isNewBest ? ui.newBest.toUpperCase() : levels ? level.yourBest(levels, category.label) : ui.yourBest(run.difficulty)}
-          labelA11y={!isNewBest && levels ? level.yourBestA11y(levels, category.name) : undefined}
+          label={isNewBest ? ui.newBest.toUpperCase() : level.yourBest(runMode, category.label)}
+          labelA11y={isNewBest ? undefined : level.yourBestA11y(runMode, category.name)}
           value={showLevels ? level.stat(shownBest.hits + 1) : ui.hits(shownBest.hits)}
           sub={shownBest.club !== null ? clubLong({ crore: shownBest.club }) : ui.noClub}
           theme={theme}
@@ -118,14 +117,14 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDiffi
       </View>
 
       <View style={styles.buttons}>
-        <PrimaryButton label={copy.restart} sublabel={levels ? level.freshRun : ui.newRandomRun} onPress={onRestart} testID="restart" />
+        <PrimaryButton label={copy.restart} sublabel={level.freshRun} onPress={onRestart} testID="restart" />
         <OutlineButton
           label={ui.challengeThisOne}
           icon="share"
           testID="share-flop"
           onPress={() => share((name) => challengeMessage(word.category, challengeUrl(word.id, name)))}
         />
-        <LinkButton label={levels ? ui.goHome : ui.changeDifficulty} onPress={onChangeDifficulty} testID="change-difficulty" />
+        <LinkButton label={ui.goHome} onPress={onGoHome} testID="go-home" />
       </View>
     </Screen>
   );

@@ -63,13 +63,13 @@ function ui2(el: ReactElement) {
 }
 
 const game = (doc: SlotDoc, rules?: SavedRules) => (
-  <GameView theme={theme} run={doc.run} rules={rules} mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
+  <GameView theme={theme} run={doc.run} rules={rules} runMode="classic" mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
 );
 const milestone = (doc: SlotDoc, rules?: SavedRules) => (
-  <MilestoneView theme={theme} run={doc.run} rules={rules} onKeepPlaying={noop} onBack={noop} share={noop} />
+  <MilestoneView theme={theme} run={doc.run} rules={rules} runMode="classic" onKeepPlaying={noop} onBack={noop} share={noop} />
 );
 const flop = (doc: SlotDoc, rules?: SavedRules) => (
-  <FlopView theme={theme} run={doc.run} rules={rules} best={null} isNewBest={false} onRestart={noop} onChangeDifficulty={noop} onBack={noop} share={noop} />
+  <FlopView theme={theme} run={doc.run} rules={rules} runMode="classic" best={null} isNewBest={false} onRestart={noop} onGoHome={noop} onBack={noop} share={noop} />
 );
 
 describe('the game screen under saved rules', () => {

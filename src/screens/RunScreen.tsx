@@ -13,10 +13,10 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
 import { Txt } from '@/components/Txt';
-import { recovery, wordReplaced } from '@/copy/strings';
-import { isLevelMode, livesLeft } from '@/game/run';
+import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
+import { livesLeft } from '@/game/run';
 import { ladderOf } from '@/game/runSnapshot';
-import type { RunMode, RunScope } from '@/game/types';
+import type { RunScope } from '@/game/types';
 import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
 import { useRun } from '@/hooks/useRun';
@@ -26,7 +26,7 @@ import { FlopView } from './FlopView';
 import { GameView } from './GameView';
 import { MilestoneView } from './MilestoneView';
 
-export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
+export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode }) {
   const router = useRouter();
   const game = useRun(scope, mode);
   const { run, doc } = game;
@@ -76,12 +76,10 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
     return <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading" />;
   }
 
-  const runMode = isLevelMode(mode) ? mode : undefined;
-
   if (run.status === 'milestone') {
     return (
       <>
-        <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={runMode} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
+        <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={mode} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
         {prompt}
       </>
     );
@@ -94,12 +92,11 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
           theme={theme}
           run={run}
           rules={doc.rules}
-          runMode={runMode}
+          runMode={mode}
           best={game.best}
           isNewBest={game.isNewBest}
           onRestart={game.restart}
-          // Classic and Adventure have no difficulty to change, so the third link goes home.
-          onChangeDifficulty={home}
+          onGoHome={home}
           onBack={home}
           share={share}
         />
@@ -116,7 +113,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
         theme={theme}
         run={run}
         rules={doc.rules}
-        runMode={runMode}
+        runMode={mode}
         mode="run"
         onPress={game.press}
         onPower={game.usePower}

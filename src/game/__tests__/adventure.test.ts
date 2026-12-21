@@ -4,7 +4,7 @@ import { defaultGameConfig, mergeGameConfig } from '../gameConfig';
 import { Ladder } from '../milestones';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO, applyPowerUp } from '../powerUps';
 import { seededRng } from '../rng';
-import { beginWord, continueRun, guess, isLevelMode, levelOf, startRun, type RunState } from '../run';
+import { beginWord, continueRun, guess, levelOf, startRun, type RunState } from '../run';
 import type { Difficulty, Rng } from '../types';
 import { word } from './helpers';
 
@@ -119,14 +119,6 @@ describe('levelOf', () => {
     for (const status of ['ready', 'playing', 'over'] as const) expect(levelOf(at(0, status))).toBe(1);
     expect(levelOf(at(1, 'solved'))).toBe(1);
     expect(levelOf(at(1, 'over'))).toBe(2);
-  });
-});
-
-describe('isLevelMode', () => {
-  it('is true for Classic and Adventure only', () => {
-    expect(isLevelMode('classic')).toBe(true);
-    expect(isLevelMode('adventure')).toBe(true);
-    for (const mode of ['easy', 'medium', 'hard', undefined] as const) expect(isLevelMode(mode)).toBe(false);
   });
 });
 
