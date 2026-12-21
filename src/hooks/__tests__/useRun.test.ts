@@ -15,8 +15,8 @@ import { seededRng } from '@/game/rng';
 import { startDoc } from '@/game/runSession';
 import { serializeDoc, settleBest } from '@/game/runSnapshot';
 import { emptyBag } from '@/game/shuffleBag';
-import { bankContent, BANK_WORDS, testEnv } from '@/game/__tests__/helpers';
-import type { Difficulty, ThemeId } from '@/game/types';
+import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent, testEnv } from '@/game/__tests__/helpers';
+import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
 import DifficultyPicker from '@/app/play/[theme]/index';
 import { markRecoveryShown, noteRecovery, pendingRecoveries, resetRecoveryRegistry, tapRecoveryCard } from '@/lib/runController';
 import { createRunStore, runStore, type RawStorage, type RunStore } from '@/lib/runStore';
@@ -284,7 +284,7 @@ describe('recovery', () => {
     corrupt(storage, 'medium');
     const m = await mount(storage, { difficulty: 'medium' });
     expect(game(m).phase).toBe('recoveryPending');
-    expect(pendingRecoveries('filmy').map((e) => e.difficulty)).toEqual(['medium']);
+    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium']);
     expect(m.calls.open).toBe(0);
 
     markRecoveryShown('filmy', 'medium');
@@ -302,7 +302,7 @@ describe('recovery', () => {
     const hard = await mount(storage, { difficulty: 'hard' });
     expect(game(medium).phase).toBe('recoveryPending');
     expect(game(hard).phase).toBe('recoveryPending');
-    expect(pendingRecoveries('filmy').map((e) => e.difficulty)).toEqual(['medium', 'hard']);
+    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium', 'hard']);
 
     // The picker showed medium's notice (and marked it shown). A tap on hard's card shows hard's notice...
     markRecoveryShown('filmy', 'medium');
@@ -322,7 +322,7 @@ describe('recovery', () => {
     await mount(storage, { difficulty: 'medium' });
     await mount(storage, { difficulty: 'hard' });
     expect(tapRecoveryCard('filmy', 'hard')).toBe('show notice');
-    expect(pendingRecoveries('filmy').map((e) => e.difficulty)).toEqual(['medium']);
+    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium']);
     const medium = await mount(storage, { difficulty: 'medium' });
     expect(game(medium).phase).toBe('recoveryPending');
   });
@@ -431,12 +431,12 @@ describe('the difficulty picker', () => {
   });
 
   it('sends a tap through the recovery notice when the slot is waiting even though its card is not a recovery card', async () => {
-    noteRecovery({ theme, difficulty: 'easy', reason: 'corrupt', best: { hits: 4, club: null } });
+    noteRecovery({ scope: theme, mode: 'easy', reason: 'corrupt', best: { hits: 4, club: null } });
     await render(createElement(DifficultyPicker));
     // The waiting notice is shown (and marked shown) when the picker opens; a second notice for another slot waits.
     await waitFor(() => expect(screen.getByTestId('recovery-notice')).toBeTruthy());
-    noteRecovery({ theme, difficulty: 'hard', reason: 'unsupported', best: null });
-    expect(pendingRecoveries(theme).map((e) => e.difficulty)).toEqual(['hard']);
+    noteRecovery({ scope: theme, mode: 'hard', reason: 'unsupported', best: null });
+    expect(pendingRecoveries(theme).map((e) => e.mode)).toEqual(['hard']);
 
     await fireEvent.press(screen.getByTestId('difficulty-hard'));
     await waitFor(() => expect(screen.getByText(recovery.title('hard'))).toBeTruthy());
@@ -486,11 +486,11 @@ describe('the difficulty picker: New run and finished runs', () => {
     const theme = use('khana');
     await AsyncStorage.setItem(`hangman:v1:${keys.run(theme, 'easy')}`, '{"schema":999}');
     await runStore.open(theme, 'hard');
-    noteRecovery({ theme, difficulty: 'hard', reason: 'corrupt', best: null });
+    noteRecovery({ scope: theme, mode: 'hard', reason: 'corrupt', best: null });
     await render(createElement(DifficultyPicker));
     // Easy's notice shows first. Hard's is still waiting, though its card is a saved run.
     await waitFor(() => expect(screen.getByText(recovery.title('easy'))).toBeTruthy());
-    expect(pendingRecoveries(theme).map((e) => e.difficulty)).toEqual(['hard']);
+    expect(pendingRecoveries(theme).map((e) => e.mode)).toEqual(['hard']);
 
     await tap('new-run-hard');
     await waitFor(() => expect(screen.getByText(recovery.title('hard'))).toBeTruthy());
@@ -581,5 +581,47 @@ describe('the difficulty picker: New run and finished runs', () => {
     expect(fresh.terminal).toBeNull();
     expect(fresh.runId).not.toBe(finished.runId);
     expect(fresh.revision).toBe(finished.revision + 1);
+  });
+});
+
+describe('a run on any slot (#165)', () => {
+  const SLOTS: [RunScope, RunMode][] = [
+    ['filmy', 'classic'],
+    ['adventure', 'adventure'],
+  ];
+  const mountAt = async (storage: FakeStorage, scope: RunScope, mode: RunMode, seed = 1) => {
+    const store = createRunStore({ storage, rng: seededRng(seed), content: scopedContent(MIXED_WORDS), newRunId: () => `any-${seed}` });
+    const hook = await renderHook(() => useRun(scope, mode, { store, pauseMs: PAUSE }));
+    await waitFor(() => expect(hook.result.current.phase).not.toBe('loading'));
+    return hook;
+  };
+  const wrongOf = (hook: Awaited<ReturnType<typeof mountAt>>) =>
+    ALPHABET.find((l) => !lettersOf(hook.result.current.run!.current!.word.answer).has(l))!;
+
+  it.each(SLOTS)('%s:%s resumes after a remount and writes only its own document', async (scope, mode) => {
+    const storage = new FakeStorage();
+    const first = await mountAt(storage, scope, mode);
+    expect(first.result.current.doc).toMatchObject({ theme: scope, mode });
+    await act(async () => first.result.current.press(wrongOf(first)));
+    const before = first.result.current.doc!;
+    expect(before.run.livesLost).toBe(1);
+    await first.unmount();
+
+    const second = await mountAt(storage, scope, mode, 9);
+    expect(second.result.current.doc).toEqual(before);
+    expect(new Set(storage.writes)).toEqual(new Set([keys.run(scope, mode)]));
+  });
+
+  it.each(SLOTS)('%s:%s holds on a recovery notice, then opens once it has been shown', async (scope, mode) => {
+    const storage = new FakeStorage();
+    storage.data.set(keys.run(scope, mode), JSON.stringify({ schema: 999 }));
+    const hook = await mountAt(storage, scope, mode);
+    expect(hook.result.current.phase).toBe('recoveryPending');
+    expect(storage.writes).toEqual([]);
+
+    markRecoveryShown(scope, mode);
+    await hook.rerender(undefined);
+    await waitFor(() => expect(hook.result.current.phase).toBe('ready'));
+    expect(hook.result.current.doc).toMatchObject({ theme: scope, mode });
   });
 });
