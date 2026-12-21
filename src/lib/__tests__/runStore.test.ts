@@ -2,7 +2,7 @@ import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
 import { parseDoc, serializeDoc, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type SessionAction } from '@/game/runSession';
-import type { RunMode, ThemeId, Word } from '@/game/types';
+import type { RunMode, RunScope, ThemeId, Word } from '@/game/types';
 import { bankContent, BANK_WORDS } from '@/game/__tests__/helpers';
 import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
@@ -316,6 +316,63 @@ describe('Classic', () => {
     const doc = docOf(out);
     expect(easy).toContain(doc.run.current!.word.id);
     expect(doc.bag.remaining).toHaveLength(4);
+  });
+});
+
+describe('Adventure slot (identity only: no run can start in it yet)', () => {
+  class SpyStorage extends FakeStorage {
+    reads: string[] = [];
+    async read(key: string): Promise<RawRead> {
+      this.reads.push(key);
+      return super.read(key);
+    }
+  }
+  const adventureKey = keys.run('adventure', 'adventure');
+  const legacy = (storage: FakeStorage) => {
+    for (const d of ['easy', 'medium', 'hard'] as const) {
+      storage.data.set(keys.best('filmy', d), JSON.stringify({ hits: 30, club: 100 }));
+      storage.data.set(keys.bag('filmy', d), JSON.stringify({ remaining: ['lagaan'], last: 'pk' }));
+    }
+  };
+
+  it('keys its slot, apart from the retired Masala keys', () => {
+    expect(adventureKey).toBe('run:adventure:adventure');
+  });
+
+  it.each([
+    ['adventure', 'adventure'],
+    ['adventure', 'easy'],
+    ['adventure', 'classic'],
+    ['filmy', 'adventure'],
+  ] as [RunScope, RunMode][])('opens %s / %s as empty, writes nothing and reads only its own key', async (scope, mode) => {
+    const storage = new SpyStorage();
+    legacy(storage);
+    const store = makeStore(storage);
+    expect(await store.inspect(scope, mode)).toEqual({ kind: 'none', best: null });
+    expect(await store.open(scope, mode)).toEqual({ kind: 'empty', best: null });
+    expect(storage.writes).toEqual([]);
+    expect(new Set(storage.reads)).toEqual(new Set([keys.run(scope, mode)]));
+  });
+
+  it('treats a stored Adventure document as corrupt, salvages only its best, and still writes nothing', async () => {
+    const storage = new SpyStorage();
+    legacy(storage);
+    storage.data.set(adventureKey, JSON.stringify({ schema: 2, rulesVersion: 2, theme: 'adventure', mode: 'adventure', best: { hits: 4, club: null } }));
+    const out = await makeStore(storage).open('adventure', 'adventure');
+    expect(out).toEqual({ kind: 'empty', best: { hits: 4, club: null } });
+    expect(storage.writes).toEqual([]);
+    expect(storage.data.get(adventureKey)).toContain('"theme":"adventure"');
+    expect(new Set(storage.reads)).toEqual(new Set([adventureKey]));
+  });
+
+  it('opens a category slot and a Classic slot beside it as before', async () => {
+    const storage = new FakeStorage();
+    const store = makeStore(storage);
+    expect(docOf(await store.open('filmy', 'medium'))).toMatchObject({ theme: 'filmy', mode: 'medium' });
+    expect(docOf(await store.open('filmy', 'classic'))).toMatchObject({ theme: 'filmy', mode: 'classic' });
+    expect(storage.writes).toEqual([keys.run('filmy', 'medium'), keys.run('filmy', 'classic')]);
+    expect(await store.open('adventure', 'adventure')).toMatchObject({ kind: 'empty' });
+    expect(storage.writes).toHaveLength(2);
   });
 });
 

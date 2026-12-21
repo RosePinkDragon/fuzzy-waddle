@@ -1,10 +1,11 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /**
- * The saved slot a run belongs to, beside its theme. Every run today is its difficulty's slot, so a mode
- * equals its difficulty; `classic` is the level-schedule slot, which this build can't read or write yet.
+ * The saved slot a run belongs to, beside its scope. A difficulty's slot has a mode equal to its difficulty;
+ * `classic` is the level-schedule slot and `adventure` the all-category run's slot. This build can't read or
+ * write `adventure` yet. `isSlot` says which scope and mode pairs exist.
  */
-export type RunMode = Difficulty | 'classic';
+export type RunMode = Difficulty | 'classic' | 'adventure';
 
 /** From level `from` onwards a schedule draws words of this tier (until the next step). */
 export interface TierStep {
@@ -17,6 +18,12 @@ export type CategoryId = 'filmy' | 'khana' | 'safar' | 'cricket' | 'tyohar';
 
 /** A playable theme: one per category. */
 export type ThemeId = CategoryId;
+
+/**
+ * Where a saved run's words come from: one category (a theme), or `adventure` for every category.
+ * It is used on the saved-run path only; themes, scenes and routes stay keyed by `ThemeId`.
+ */
+export type RunScope = ThemeId | 'adventure';
 
 export type WordStatus = 'draft' | 'approved';
 
