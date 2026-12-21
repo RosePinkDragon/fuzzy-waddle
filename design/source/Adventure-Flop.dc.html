@@ -126,7 +126,7 @@ Challenge a friend with this one
 class Component extends DCLogic {
   renderVals() {
     return {
-      locked: [0, 1].map(function (i) { return { i: i }; }),
+      locked: [].map(function (i) { return { i: i }; }),
       used: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { i: i }; }),
       near: Array.from({ length: 15 }, function (_, i) { return { on: i < 4, off: i >= 4 }; })
     };
