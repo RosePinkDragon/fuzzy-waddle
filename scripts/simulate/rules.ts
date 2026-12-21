@@ -9,7 +9,7 @@ import { beginWord, guess, livesLeft, maxLives, nextIsBoss, startRun, type Guess
 import { validateGameConfig, ladderFor, type GameConfig } from '@/game/gameConfig';
 import type { Ladder } from '@/game/milestones';
 import { tierForLevel } from '@/game/difficulty';
-import { previousCategory, tierWeights, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { previousCategory, recordOf, tierWeights, type AdventureDraw, type WordRecord } from '@/game/adventure';
 import { drawAdventure, drawBoss, drawNext, drawScheduled, type AdventureDrawOptions, type BagState } from '@/game/shuffleBag';
 import type { Difficulty, Rng, RunScope, TierStep, Word } from '@/game/types';
 
@@ -48,6 +48,8 @@ export interface BoundRules {
   drawNext(bag: BagState, poolIds: readonly string[], rng: Rng): { id: string; bag: BagState };
   drawScheduled(bag: BagState, pool: readonly Word[], rng: Rng, tier: Difficulty): { id: string; bag: BagState };
   drawAdventure(bag: BagState, pool: readonly Word[], rng: Rng, options: Omit<AdventureDrawOptions, 'candidates'>): { id: string; bag: BagState };
+  /** The record for the word that finished between two states of a run, or null (`recordOf` under this config). */
+  recordOf(prev: RunState, next: RunState): WordRecord | null;
   guess(run: RunState, letter: string): { run: RunState; result: GuessResult };
   applyPowerUp(run: RunState, slot: PowerUpSlot, rng: Rng): { run: RunState; effect: PowerUpEffect | null };
   maxLives(run: RunState): number;
@@ -65,6 +67,7 @@ export function bindRules(config: GameConfig): BoundRules {
     drawNext: (bag, poolIds, rng) => drawNext(bag, poolIds, rng),
     drawScheduled: (bag, pool, rng, tier) => drawScheduled(bag, pool, rng, tier),
     drawAdventure: (bag, pool, rng, options) => drawAdventure(bag, pool, rng, { ...options, candidates: config.bossCandidates }),
+    recordOf: (prev, next) => recordOf(prev, next, config),
     guess: (run, letter) => guess(run, letter, ladder, config),
     applyPowerUp: (run, slot, rng) => applyPowerUp(run, slot, rng, ladder, config),
     maxLives: (run) => maxLives(run, config),

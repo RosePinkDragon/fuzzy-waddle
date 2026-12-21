@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { poolFor, wordById } from '@/data/words';
-import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
+import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { BANK_WORDS, word } from '@/game/__tests__/helpers';
 import { lettersOf } from '@/game/answer';
 import { defaultGameConfig, mergeGameConfig, type GameConfigOverride } from '@/game/gameConfig';
@@ -11,12 +11,13 @@ import { seededRng } from '@/game/rng';
 import { noteCompleted, recordOf, type WordRecord } from '@/game/adventure';
 import { beginWord, continueRun } from '@/game/run';
 import { reduce, startDoc } from '@/game/runSession';
+import { adventureRules } from '@/game/runSnapshot';
 import { emptyBag } from '@/game/shuffleBag';
 import type { TierStep, Word } from '@/game/types';
 
 import { letterOrder, POLICIES, presetPlayer, scriptedPlayer, type Player } from '../players';
 import { bindRules, drawWord, loadConfig, makePool, type PoolInfo } from '../rules';
-import { mixSeed, simulateBatch, STREAM, type BagMode, type BatchOptions } from '../simulate';
+import { mixSeed, simulateBatch, simulateRun, STREAM, type BagMode, type BatchOptions } from '../simulate';
 
 const FILMY_EASY = makePool(poolFor('filmy', 'easy'));
 
@@ -268,7 +269,7 @@ describe('simulateBatch', () => {
 
 describe('rule wiring', () => {
   const dir = path.resolve(__dirname, '..');
-  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'guess', 'applyPowerUp', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
+  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'drawAdventure', 'recordOf', 'guess', 'applyPowerUp', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
 
   it('only rules.ts imports the game functions that take a config or ladder', () => {
     const offenders: string[] = [];
@@ -437,6 +438,78 @@ describe('drawWord and the saved-run core on an Adventure run', () => {
     }
     expect(viaDrawWord).toEqual(viaReduce);
     expect(new Set(viaReduce).size).toBe(levels);
+  });
+});
+
+describe('an Adventure batch', () => {
+  const draw = adventureRules().draw;
+  if (draw.kind !== 'adventure') throw new Error('not an Adventure rule');
+  const everything = poolFor('adventure', ADVENTURE_RULES.rules, DIFFICULTY_ORDER);
+  const adventure = (over: Partial<BatchOptions> = {}) =>
+    simulateBatch(
+      options({
+        theme: 'adventure',
+        difficulty: ADVENTURE_RULES.rules,
+        adventure: draw,
+        pool: makePool(everything),
+        player: presetPlayer('casual', letterOrder(everything)),
+        policy: POLICIES.greedy,
+        runs: 12,
+        cap: 45,
+        ...over,
+      }),
+    );
+
+  it('never plays the same category twice in a row while the pool has another one unused', () => {
+    const { records } = adventure({ player: scriptedPlayer('perfect'), policy: POLICIES.none, runs: 6 });
+    expect(records.every((r) => r.words === 45)).toBe(true);
+    for (const r of records) {
+      expect(r.categories).toEqual(r.wordIds.map((id) => wordById(id)!.category));
+      r.categories.forEach((c, i) => i > 0 && expect(c).not.toBe(r.categories[i - 1]));
+    }
+  });
+
+  it('allows a repeat only once every other category is used up', () => {
+    const filmy = everything.filter((w) => w.category === 'filmy').slice(0, 6);
+    const khana = everything.filter((w) => w.category === 'khana').slice(0, 2);
+    const { records } = adventure({ pool: makePool([...filmy, ...khana]), player: scriptedPlayer('perfect'), runs: 10, cap: 8 });
+    for (const r of records) {
+      expect(r.words).toBe(8);
+      r.categories.forEach((c, i) => {
+        if (i === 0 || c !== r.categories[i - 1]) return;
+        const others = r.categories.slice(0, i).filter((x) => x !== c).length;
+        expect(others).toBe(c === 'filmy' ? 2 : 6);
+      });
+    }
+  });
+
+  it('starts every run from an empty bag, whatever the bag mode says', () => {
+    const carried = adventure({ bags: 'carry' }).records;
+    expect(adventure({ bags: 'reset' }).records).toEqual(carried);
+    // A carried bag that is non-empty: the run must still ignore it.
+    const alone = simulateRun({ ...adventure().options, runIndex: 5, bag: { remaining: everything.slice(0, 40).map((w) => w.id) } });
+    expect(carried[5]).toEqual(alone.record);
+  });
+
+  it('is repeatable for a seed and changes with it', () => {
+    const a = adventure().records;
+    expect(adventure().records).toEqual(a);
+    expect(adventure({ seed: 8 }).records[0].wordIds).not.toEqual(a[0].wordIds);
+  });
+
+  it('keeps its history through the game\'s own recordOf and noteCompleted, with no copy of either', () => {
+    const sim = fs.readFileSync(path.resolve(__dirname, '../simulate.ts'), 'utf8');
+    const rulesText = fs.readFileSync(path.resolve(__dirname, '../rules.ts'), 'utf8');
+    expect(sim).toMatch(/import \{[^}]*\bnoteCompleted\b[^}]*\} from '@\/game\/adventure'/);
+    expect(rulesText).toMatch(/import \{[^}]*\brecordOf\b[^}]*\} from '@\/game\/adventure'/);
+    for (const text of [sim, rulesText]) expect(text).not.toMatch(/function (recordOf|noteCompleted|previousCategory|tierWeights)/);
+  });
+
+  it('never draws a hard word in the calibration levels', () => {
+    const { records } = adventure({ player: scriptedPlayer('perfect'), policy: POLICIES.none, runs: 30, cap: 20 });
+    for (const r of records) {
+      r.tiers.slice(0, 5).forEach((t) => expect(t).not.toBe('hard'));
+    }
   });
 });
 
