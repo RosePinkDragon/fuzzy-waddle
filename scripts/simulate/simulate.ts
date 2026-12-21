@@ -3,7 +3,7 @@
  * records what happened. Nothing here reads an unseeded random source or the clock: every
  * choice comes from one of three seeded streams per run.
  */
-import { noteCompleted, recordOf, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { noteCompleted, type AdventureDraw, type WordRecord } from '@/game/adventure';
 import { continueRun, type RunState } from '@/game/run';
 import { seededRng } from '@/game/rng';
 import { emptyBag, startingBag, type BagState } from '@/game/shuffleBag';
@@ -129,7 +129,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
   let history: WordRecord[] = [];
   /** Keeps the history the way `reduce` does: one record when an action finishes the word. */
   const note = (before: RunState, after: RunState) => {
-    const record = adventure ? recordOf(before, after, rules.config) : null;
+    const record = adventure ? rules.recordOf(before, after) : null;
     if (adventure && record) history = noteCompleted({ history }, record, adventure.keep).history;
   };
   const misses: number[] = [];

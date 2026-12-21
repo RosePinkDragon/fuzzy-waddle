@@ -269,7 +269,7 @@ describe('simulateBatch', () => {
 
 describe('rule wiring', () => {
   const dir = path.resolve(__dirname, '..');
-  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'guess', 'applyPowerUp', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
+  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'drawAdventure', 'recordOf', 'guess', 'applyPowerUp', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
 
   it('only rules.ts imports the game functions that take a config or ladder', () => {
     const offenders: string[] = [];
@@ -486,7 +486,8 @@ describe('an Adventure batch', () => {
   it('starts every run from an empty bag, whatever the bag mode says', () => {
     const carried = adventure({ bags: 'carry' }).records;
     expect(adventure({ bags: 'reset' }).records).toEqual(carried);
-    const alone = simulateRun({ ...adventure().options, runIndex: 5, bag: emptyBag() });
+    // A carried bag that is non-empty: the run must still ignore it.
+    const alone = simulateRun({ ...adventure().options, runIndex: 5, bag: { remaining: everything.slice(0, 40).map((w) => w.id) } });
     expect(carried[5]).toEqual(alone.record);
   });
 
@@ -498,8 +499,10 @@ describe('an Adventure batch', () => {
 
   it('keeps its history through the game\'s own recordOf and noteCompleted, with no copy of either', () => {
     const sim = fs.readFileSync(path.resolve(__dirname, '../simulate.ts'), 'utf8');
-    expect(sim).toMatch(/import \{[^}]*\bnoteCompleted\b[^}]*\brecordOf\b[^}]*\} from '@\/game\/adventure'/);
-    expect(sim).not.toMatch(/function (recordOf|noteCompleted|previousCategory|tierWeights)/);
+    const rulesText = fs.readFileSync(path.resolve(__dirname, '../rules.ts'), 'utf8');
+    expect(sim).toMatch(/import \{[^}]*\bnoteCompleted\b[^}]*\} from '@\/game\/adventure'/);
+    expect(rulesText).toMatch(/import \{[^}]*\brecordOf\b[^}]*\} from '@\/game\/adventure'/);
+    for (const text of [sim, rulesText]) expect(text).not.toMatch(/function (recordOf|noteCompleted|previousCategory|tierWeights)/);
   });
 
   it('never draws a hard word in the calibration levels', () => {

@@ -535,23 +535,23 @@ describe('Adventure summary, checked against hand-computed values', () => {
     earned: [0, 0, 0, 0],
     repeats: 0,
   });
-  // Run A repeats filmy once (1 of its 4 follow-on words) and uses 3 categories; B uses 5 and never repeats; C has one word.
+  // Run A repeats filmy once (1 of its 4 follow-on words) and uses 3 categories; B uses 5 and never repeats; C has one word; D uses 2.
   const result: BatchResult = {
-    options: { ...batch().options, runs: 3, theme: 'adventure', difficulty: 'medium', adventure: draw },
-    records: [rec([F, F, K, S, K]), rec([F, K, S, C, T, F]), rec([F])],
+    options: { ...batch().options, runs: 4, theme: 'adventure', difficulty: 'medium', adventure: draw },
+    records: [rec([F, F, K, S, K]), rec([F, K, S, C, T, F]), rec([F]), rec([F, K])],
   };
   const s = summarize(result, CTX);
 
   it('counts back-to-back category draws against the words that follow another, and the runs they fall in', () => {
-    expect(s.adventure!.backToBack).toEqual({ draws: 1, of: 9, share: 0.111111, runs: 1 });
+    expect(s.adventure!.backToBack).toEqual({ draws: 1, of: 10, share: 0.1, runs: 1 });
   });
 
   it('gives the mean and median of the categories each run drew from', () => {
-    expect(s.adventure!.categoriesPerRun).toEqual({ mean: 3, median: 3 });
+    expect(s.adventure!.categoriesPerRun).toEqual({ mean: 2.75, median: 2 });
   });
 
   it('puts the tier mix by level band next to them', () => {
-    expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-5', 11], ['6-15', 1], ['16+', 0]]);
+    expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-5', 13], ['6-15', 1], ['16+', 0]]);
   });
 
   it('reads "Theme: all (Adventure)" and records the calibration and schedule', () => {
@@ -567,11 +567,11 @@ describe('Adventure summary, checked against hand-computed values', () => {
   it('prints the new rows in text, JSON and the metrics', () => {
     const text = renderText(s);
     expect(text).toContain('Adventure tier mix by level band');
-    expect(text).toContain('Back-to-back category draws: 1 of 9 words (11.1%), in 1 runs');
-    expect(text).toContain('Categories per run: mean 3.00, median 3');
-    expect(JSON.parse(renderJson(s)).adventure.backToBack).toEqual({ draws: 1, of: 9, share: 0.111111, runs: 1 });
-    expect(metric(s, 'adventure.backToBack')).toBe(0.111111);
-    expect(metric(s, 'adventure.categories.median')).toBe(3);
+    expect(text).toContain('Back-to-back category draws: 1 of 10 words (10.0%), in 1 runs');
+    expect(text).toContain('Categories per run: mean 2.75, median 2');
+    expect(JSON.parse(renderJson(s)).adventure.backToBack).toEqual({ draws: 1, of: 10, share: 0.1, runs: 1 });
+    expect(metric(s, 'adventure.backToBack')).toBe(0.1);
+    expect(metric(s, 'adventure.categories.median')).toBe(2);
   });
 
   it('adds nothing for the difficulties and Classic', () => {
