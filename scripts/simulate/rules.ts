@@ -9,8 +9,9 @@ import { beginWord, guess, livesLeft, maxLives, nextIsBoss, startRun, type Guess
 import { validateGameConfig, ladderFor, type GameConfig } from '@/game/gameConfig';
 import type { Ladder } from '@/game/milestones';
 import { tierForLevel } from '@/game/difficulty';
-import { drawBoss, drawNext, drawScheduled, type BagState } from '@/game/shuffleBag';
-import type { Difficulty, Rng, ThemeId, TierStep, Word } from '@/game/types';
+import { previousCategory, tierWeights, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { drawAdventure, drawBoss, drawNext, drawScheduled, type AdventureDrawOptions, type BagState } from '@/game/shuffleBag';
+import type { Difficulty, Rng, RunScope, TierStep, Word } from '@/game/types';
 
 export type LoadedConfig = { ok: true; config: GameConfig } | { ok: false; errors: string[] };
 
@@ -41,11 +42,12 @@ export function loadConfig(json: unknown): LoadedConfig {
 export interface BoundRules {
   readonly config: GameConfig;
   readonly ladder: Ladder;
-  startRun(theme: ThemeId, difficulty: Difficulty): RunState;
+  startRun(theme: RunScope, difficulty: Difficulty): RunState;
   nextIsBoss(run: RunState): boolean;
   drawBoss(bag: BagState, pool: readonly Word[], rng: Rng): { id: string; bag: BagState };
   drawNext(bag: BagState, poolIds: readonly string[], rng: Rng): { id: string; bag: BagState };
   drawScheduled(bag: BagState, pool: readonly Word[], rng: Rng, tier: Difficulty): { id: string; bag: BagState };
+  drawAdventure(bag: BagState, pool: readonly Word[], rng: Rng, options: Omit<AdventureDrawOptions, 'candidates'>): { id: string; bag: BagState };
   guess(run: RunState, letter: string): { run: RunState; result: GuessResult };
   applyPowerUp(run: RunState, slot: PowerUpSlot, rng: Rng): { run: RunState; effect: PowerUpEffect | null };
   maxLives(run: RunState): number;
@@ -62,6 +64,7 @@ export function bindRules(config: GameConfig): BoundRules {
     drawBoss: (bag, pool, rng) => drawBoss(bag, pool, rng, config.bossCandidates),
     drawNext: (bag, poolIds, rng) => drawNext(bag, poolIds, rng),
     drawScheduled: (bag, pool, rng, tier) => drawScheduled(bag, pool, rng, tier),
+    drawAdventure: (bag, pool, rng, options) => drawAdventure(bag, pool, rng, { ...options, candidates: config.bossCandidates }),
     guess: (run, letter) => guess(run, letter, ladder, config),
     applyPowerUp: (run, slot, rng) => applyPowerUp(run, slot, rng, ladder, config),
     maxLives: (run) => maxLives(run, config),
@@ -88,11 +91,19 @@ export interface DrawnWord {
   bossBagSize?: number;
 }
 
+/** What an Adventure draw reads besides the bag: the run's frozen rule and its finished words, oldest first. */
+export interface AdventureState {
+  rule: AdventureDraw;
+  history: readonly WordRecord[];
+}
+
 /**
  * Draws the next word the way `drawInto` in `src/game/runSession.ts` does (the one draw the
  * saved-run core uses): a boss word when the next hit would enter a club, otherwise the next
  * word in the bag (or, with a `schedule`, the next unused word of the tier the level `hits + 1` falls
- * in), then `beginWord`. Keep this in step with it; a test fails when it drifts.
+ * in), then `beginWord`. With `adventure`, the Adventure draw instead (calibration weights or the
+ * schedule by level, and the category rule, for boss words too). Keep this in step with it; a test fails
+ * when it drifts, and another plays the same seed through both.
  */
 export function drawWord(
   rules: BoundRules,
@@ -101,13 +112,20 @@ export function drawWord(
   pool: PoolInfo,
   rng: Rng,
   schedule: readonly TierStep[] | null = null,
+  adventure: AdventureState | null = null,
 ): DrawnWord {
   const boss = rules.nextIsBoss(run);
-  const drawn = boss
-    ? rules.drawBoss(bag, pool.words, rng)
-    : schedule
-      ? rules.drawScheduled(bag, pool.words, rng, tierForLevel(schedule, run.hits + 1))
-      : rules.drawNext(bag, pool.ids, rng);
+  const drawn = adventure
+    ? rules.drawAdventure(bag, pool.words, rng, {
+        boss,
+        weights: tierWeights(adventure.rule, run.hits + 1, adventure.history),
+        avoid: previousCategory(adventure.history),
+      })
+    : boss
+      ? rules.drawBoss(bag, pool.words, rng)
+      : schedule
+        ? rules.drawScheduled(bag, pool.words, rng, tierForLevel(schedule, run.hits + 1))
+        : rules.drawNext(bag, pool.ids, rng);
   const word = pool.byId.get(drawn.id);
   if (!word) throw new Error(`Drew unknown word ${drawn.id}`);
   return {
