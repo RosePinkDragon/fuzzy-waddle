@@ -15,7 +15,7 @@ import { Ladder, activeLadder, type Rung } from './milestones';
 import { livesLeft, type RunState, type WordPlay } from './run';
 import { upgradeDoc } from './runMigration';
 import type { BagState } from './shuffleBag';
-import type { CategoryId, ClueLevel, Difficulty, RunMode, ThemeId, TierStep, Word } from './types';
+import type { CategoryId, ClueLevel, Difficulty, RunMode, RunScope, ThemeId, TierStep, Word } from './types';
 
 /**
  * Bump when the document layout changes, and add a step to `runMigration.ts`. A version with no step
@@ -65,8 +65,8 @@ export type SavedStatus = 'playing' | 'solved' | 'milestone' | 'over';
 export interface SlotDoc {
   schema: typeof SCHEMA_VERSION;
   rulesVersion: typeof RULES_VERSION;
-  theme: ThemeId;
-  /** The slot this run is saved in. For the difficulties it equals `difficulty`; Classic plays another tier's rules. */
+  theme: RunScope;
+  /** The slot this run is saved in. For the difficulties it equals `difficulty`; Classic and Adventure play another tier's rules. */
   mode: RunMode;
   /** The rules tier the engine reads lives and clues from. */
   difficulty: Difficulty;
@@ -81,6 +81,21 @@ export interface SlotDoc {
   /** The best when this run began, so "new best" can be shown after the best is settled. */
   bestAtStart: BestScore | null;
   terminal: TerminalInfo | null;
+}
+
+// ---------- slots ----------
+
+/** True for a difficulty: the modes that have their own rules tier and legacy `bag:`/`best:` keys. */
+export function isDifficulty(mode: RunMode): mode is Difficulty {
+  return DIFFICULTY_ORDER.includes(mode as Difficulty);
+}
+
+/**
+ * True when a saved slot exists for this pair: a category with a difficulty or `classic`, or `adventure`
+ * with `adventure`. Anything else (`adventure` with a difficulty, a category with `adventure`) is no slot.
+ */
+export function isSlot(scope: RunScope, mode: RunMode): boolean {
+  return scope === 'adventure' ? mode === 'adventure' : mode !== 'adventure' && THEMES.includes(scope);
 }
 
 // ---------- rules ----------
@@ -290,7 +305,7 @@ function readPlay(v: unknown, rules: SavedRules): WordPlay {
   return { word, correct, wrong, undone, removed, revealed, cluesRevealed: p.cluesRevealed as number, isBoss: p.isBoss as boolean };
 }
 
-function readRun(v: unknown, theme: ThemeId, difficulty: Difficulty, rules: SavedRules, ladder: Ladder): RunState {
+function readRun(v: unknown, theme: RunScope, difficulty: Difficulty, rules: SavedRules, ladder: Ladder): RunState {
   need(isRecord(v), 'the run is missing');
   const r = v as Record<string, unknown>;
   need(r.theme === theme && r.difficulty === difficulty, 'the run is for another theme or difficulty');
@@ -338,11 +353,14 @@ function readSlotBest(v: unknown, name: string): BestScore | null {
   return b.ok ? b.best : null;
 }
 
-function validate(o: Record<string, unknown>, theme: ThemeId, mode: RunMode): SlotDoc {
+function validate(o: Record<string, unknown>, theme: RunScope, mode: RunMode): SlotDoc {
+  need(isSlot(theme, mode), 'not a slot');
+  // No Adventure document can be read yet: the slot exists, but nothing starts or saves a run in it.
+  need(theme !== 'adventure' && mode !== 'adventure', 'adventure documents are not supported yet');
   need(THEMES.includes(o.theme as ThemeId) && o.theme === theme, 'document is for another slot');
   need(o.mode === mode, 'mode: does not match the slot');
   // A difficulty slot plays its own rules; Classic plays the rules tier it was started with (frozen in the document).
-  const classic = mode === 'classic';
+  const classic = !isDifficulty(mode);
   need(classic ? DIFFICULTY_ORDER.includes(o.difficulty as Difficulty) : o.difficulty === mode, 'document is for another slot');
   const difficulty = o.difficulty as Difficulty;
   need(typeof o.runId === 'string' && o.runId.length > 0 && o.runId.length <= 80, 'runId');
@@ -393,7 +411,7 @@ function validate(o: Record<string, unknown>, theme: ThemeId, mode: RunMode): Sl
  * Validates a stored document for one slot (a theme and a mode). Never throws; a bad document says why and what is still trustworthy.
  * A document from an older build is upgraded in memory first (`runMigration.ts`); nothing is written.
  */
-export function parseDoc(raw: string, theme: ThemeId, mode: RunMode): ParseResult {
+export function parseDoc(raw: string, theme: RunScope, mode: RunMode): ParseResult {
   let data: unknown;
   try {
     data = JSON.parse(raw);

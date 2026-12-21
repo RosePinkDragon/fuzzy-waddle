@@ -17,6 +17,7 @@ import {
   SCHEMA_VERSION,
   classicRules,
   currentRules,
+  isSlot,
   ladderOf,
   settleBest,
   type BestScore,
@@ -25,12 +26,12 @@ import {
 } from './runSnapshot';
 import { beginWord, continueRun, guess, startRun, type GuessResult, type RunState } from './run';
 import { drawBoss, drawNext, drawScheduled, startingBag, type BagState } from './shuffleBag';
-import type { Difficulty, Rng, RunMode, ThemeId, Word } from './types';
+import type { Difficulty, Rng, RunMode, RunScope, Word } from './types';
 
 /** The word bank, as the session needs it. `data/words` provides the real one. */
 export interface Content {
   /** Words a run draws from, for the given word tiers. */
-  pool(theme: ThemeId, difficulty: Difficulty, tiers: readonly Difficulty[]): Word[];
+  pool(scope: RunScope, difficulty: Difficulty, tiers: readonly Difficulty[]): Word[];
   byId(id: string): Word | undefined;
 }
 
@@ -95,14 +96,16 @@ function drawInto(
 /**
  * A new document with a freshly drawn first word, under the live rules.
  * `mode` is a difficulty or Classic. `bag` and `best` are what
- * carries between runs. Null when the pool is empty.
+ * carries between runs. Null when the pool is empty, for a pair that is no slot, and for
+ * Adventure (its slot exists, but nothing can start a run in it yet).
  */
 export function startDoc(
-  theme: ThemeId,
+  theme: RunScope,
   mode: RunMode,
   seed: { bag: BagState; best: BestScore | null; revision?: number },
   env: SessionEnv,
 ): SlotDoc | null {
+  if (!isSlot(theme, mode) || theme === 'adventure' || mode === 'adventure') return null;
   const rules = mode === 'classic' ? classicRules() : currentRules(mode);
   const difficulty = mode === 'classic' ? CLASSIC_RULES.rules : mode;
   const run = startRun(theme, difficulty, rules.config.startPowerUps);

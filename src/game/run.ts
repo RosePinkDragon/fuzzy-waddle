@@ -7,7 +7,7 @@ import { START_POWER_UPS } from './config';
 import { isGuessable, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, type GameConfig } from './gameConfig';
 import { ladder as defaultLadder, type Ladder } from './milestones';
-import type { Club, Difficulty, ThemeId, Word } from './types';
+import type { Club, Difficulty, RunScope, Word } from './types';
 
 export interface WordPlay {
   word: Word;
@@ -38,7 +38,7 @@ export type RunStatus =
   | 'over';
 
 export interface RunState {
-  theme: ThemeId;
+  theme: RunScope;
   difficulty: Difficulty;
   hits: number;
   livesLost: number;
@@ -50,7 +50,7 @@ export interface RunState {
 }
 
 export function startRun(
-  theme: ThemeId,
+  theme: RunScope,
   difficulty: Difficulty,
   powerUps: readonly number[] = START_POWER_UPS,
 ): RunState {
