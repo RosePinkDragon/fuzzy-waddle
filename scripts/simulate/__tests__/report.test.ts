@@ -223,7 +223,7 @@ describe('header', () => {
       'Seed: 7',
       'Git: test-sha',
       'Config: proposed.json (fnv1a ',
-      'Pool: 15 words (15 draft; drafts included)',
+      `Pool: ${WORDS.length} words (${WORDS.length} draft; drafts included)`,
     ]) {
       expect(text).toContain(expected);
     }
@@ -238,7 +238,7 @@ describe('header', () => {
     expect(h.policy.name).toBe('greedy');
     expect(h.policy.triggers).toHaveLength(3);
     expect(h.config).toMatch(/^proposed\.json \(fnv1a [0-9a-f]{8}\)$/);
-    expect(h.pool).toEqual({ size: 15, drafts: 15, includeDrafts: true });
+    expect(h.pool).toEqual({ size: WORDS.length, drafts: WORDS.length, includeDrafts: true });
   });
 
   it('lists what a proposed config changes, and carries the full validated config', () => {
@@ -292,8 +292,8 @@ describe('flags', () => {
 
   it('notes a bossCandidates that covers the whole bag', () => {
     expect(sum({ config: { bossCandidates: 99 } }).header.flags.join('\n')).toContain('bossCandidates 99');
-    expect(sum({ config: { bossCandidates: 15 } }).header.flags.join('\n')).toContain('saturated: has no further effect');
-    expect(sum({ config: { bossCandidates: 14 } }).header.flags).toEqual([]);
+    expect(sum({ config: { bossCandidates: WORDS.length } }).header.flags.join('\n')).toContain('saturated: has no further effect');
+    expect(sum({ config: { bossCandidates: WORDS.length - 1 } }).header.flags).toEqual([]);
   });
 });
 

@@ -94,8 +94,9 @@ describe('simulateBatch', () => {
 
   describe('paired comparison', () => {
     it('follows the same words until a changed setting alters the path', () => {
-      const current = simulateBatch(options({ runs: 6 }));
-      const proposed = simulateBatch(options({ runs: 6, config: { bossCandidates: 1 } }));
+      // Fresh bags: a carried bag would hand run N the leftovers of run N-1's boss pick.
+      const current = simulateBatch(options({ runs: 6, bags: 'reset' }));
+      const proposed = simulateBatch(options({ runs: 6, bags: 'reset', config: { bossCandidates: 1 } }));
       for (let i = 0; i < 6; i += 1) {
         // The first boss is the 10th word, so the first 9 draws don't depend on bossCandidates.
         expect(proposed.records[i].wordIds.slice(0, 9)).toEqual(current.records[i].wordIds.slice(0, 9));
