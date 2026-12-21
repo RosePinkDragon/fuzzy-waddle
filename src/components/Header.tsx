@@ -26,7 +26,7 @@ interface HeaderProps {
 }
 
 /** Back button, category label + title, and the club badge. */
-export function Header({ label, labelA11y, title, club, onBack, backLabel = 'Back to categories', status, mark }: HeaderProps) {
+export function Header({ label, labelA11y, title, club, onBack, backLabel = ui.back, status, mark }: HeaderProps) {
   const { colors } = useTheme();
   const hasClub = club !== undefined;
   return (

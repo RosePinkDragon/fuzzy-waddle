@@ -86,4 +86,4 @@ This sheet points at values rather than copying them. List conflicts under Disag
 ## Disagreements
 
 - **Keyboard key width vs the 44px touch-target rule.** At 390px wide, a 10-key QWERTY row makes keys about 33px wide (`keyWidth` in `Keyboard.tsx`). Since #44, each key's touch area is its full cell (key plus half of each gap, about 37px), so there are no dead gaps, but it's still under 44px wide. Height meets 44px. The brief sets only the 46px height; the 44px rule comes from the review agents. **Owner decision needed:** are keyboard keys exempt from the 44px width?
-- **Mockups for challenge.** BRIEF section 2 lists it (with the old home and difficulty picker) as not designed, and #40 is reconciling mockups with the built screens. The home is now designed (#162; the picker mockups of #57 are retired); until #40 lands, the built challenge screens are the reference.
+- **Mockups for challenge.** BRIEF section 2 lists it as not designed, and #40 is reconciling mockups with the built screens. The home is now designed (#162; the picker mockups of #57 are retired); until #40 lands, the built challenge screens are the reference.

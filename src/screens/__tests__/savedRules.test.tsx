@@ -108,7 +108,7 @@ describe('the game screen under saved rules', () => {
     expect(screen.queryByText(clubShort(liveClub(10)))).toBeNull();
   });
 
-  it('shows the live rules when no saved rules are passed (a challenge)', async () => {
+  it('falls back to the live rules and shows the Easy-tier chips and clue when no saved rules are passed', async () => {
     const doc = savedDoc();
     await ui2(game(doc));
     expect(screen.getByLabelText(ui.livesLeft(7))).toBeTruthy();
