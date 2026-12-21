@@ -29,8 +29,10 @@ export interface MarkStyle {
 export type LivesStyle =
   | {
       kind: 'letters';
-      /** Words whose letters are the nine marks, e.g. ['BOLLYWOOD']. */
+      /** Words whose letters are the nine marks of a challenge sign, e.g. ['BOLLYWOOD']. */
       groups: string[];
+      /** Words whose letters are the seven marks of a run sign, e.g. ['PICTURE']. */
+      runGroups: string[];
       fontSize: number;
       live: string;
       used: string;

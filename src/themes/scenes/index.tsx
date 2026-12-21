@@ -50,5 +50,5 @@ export const tyoharScenes: ThemeScenes = {
   Game: TyoharGame,
   Win: P.TyoharWinScene,
   Lose: P.TyoharLoseScene,
-  labels: labels('Nine diyas around a rangoli under a marigold garland, one for each life', P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),
+  labels: labels('A row of diyas around a rangoli under a marigold garland, one for each life', P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),
 };

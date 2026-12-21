@@ -17,7 +17,7 @@ interface LivesSignProps {
 function Letter({ ch, mark, style }: { ch: string; mark: LifeMark; style: Extract<LivesStyle, { kind: 'letters' }> }) {
   const color = mark === 'live' ? style.live : mark === 'used' ? style.used : style.locked;
   return (
-    <View>
+    <View testID="life-mark">
       <Txt display size={style.fontSize} lh={1.4} color={color}>
         {ch}
       </Txt>
@@ -37,7 +37,7 @@ function markStyle(s: MarkStyle): ViewStyle {
 }
 
 /**
- * The lives sign: always nine marks (pre-locked ones faint) and "X LEFT".
+ * The lives sign: one mark per entry in `marks` (nine, or seven for a run; pre-locked ones faint) and "X LEFT".
  * Its look comes from the theme's `lives` config.
  */
 export function LivesSign({ marks, left, boxed = true }: LivesSignProps) {
@@ -47,12 +47,14 @@ export function LivesSign({ marks, left, boxed = true }: LivesSignProps) {
 
   let body: React.ReactNode;
   if (lives.kind === 'letters') {
+    // A run's seven marks spell the run word (PICTURE); the nine-mark challenge sign spells the long one.
+    const groups = marks.length === lives.runGroups.join('').length ? lives.runGroups : lives.groups;
     // Index of each group's first mark, e.g. DESI starts at 0 and MASTI at 4.
-    const starts = lives.groups.map((_, gi) => lives.groups.slice(0, gi).join('').length);
+    const starts = groups.map((_, gi) => groups.slice(0, gi).join('').length);
     body = (
-      <View style={[styles.row, { gap: lives.groups.length > 1 ? 8 : 4 }]}>
-        {lives.groups.map((g, gi) => (
-          <View key={g} style={[styles.row, { gap: lives.groups.length > 1 ? 2 : 4 }]}>
+      <View style={[styles.row, { gap: groups.length > 1 ? 8 : 4 }]}>
+        {groups.map((g, gi) => (
+          <View key={g} style={[styles.row, { gap: groups.length > 1 ? 2 : 4 }]}>
             {g.split('').map((ch, ci) => (
               <Letter key={ci} ch={ch} mark={marks[starts[gi] + ci] ?? 'live'} style={lives} />
             ))}
@@ -71,6 +73,7 @@ export function LivesSign({ marks, left, boxed = true }: LivesSignProps) {
         {marks.map((m, i) => (
           <View
             key={i}
+            testID="life-mark"
             style={[
               { width: lives.width, height: lives.height, borderRadius: lives.radius },
               markStyle(m === 'live' ? lives.live : m === 'used' ? lives.used : lives.locked),

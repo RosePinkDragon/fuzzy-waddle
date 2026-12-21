@@ -1,4 +1,4 @@
-import { lifeMarks } from '../difficulty';
+import { lifeMarks, signMarkCount } from '../difficulty';
 import { Ladder } from '../milestones';
 import { beginWord, continueRun, guess, livesLeft, maxLives, startRun } from '../run';
 import { word } from './helpers';
@@ -27,8 +27,34 @@ describe('lives', () => {
   it('locks every mark beyond the lives a saved run started with', () => {
     expect(lifeMarks('easy', 2, 6)).toEqual([...Array(3).fill('locked'), 'used', 'used', ...Array(4).fill('live')]);
     expect(lifeMarks('easy', 99, 6).filter((m) => m === 'used')).toHaveLength(6);
-    // The same lives as the live rules give the same marks.
-    expect(lifeMarks('medium', 3, 7)).toEqual(lifeMarks('medium', 3));
+    // The same lives as the live rules give the same marks on the nine-mark sign.
+    expect(lifeMarks('medium', 3, 7, 9)).toEqual(lifeMarks('medium', 3));
+  });
+
+  it('draws seven marks, none locked, for a 7-life run', () => {
+    expect(signMarkCount(7)).toBe(7);
+    expect(lifeMarks('medium', 0, 7)).toEqual(Array(7).fill('live'));
+    expect(lifeMarks('medium', 3, 7)).toEqual([...Array(3).fill('used'), ...Array(4).fill('live')]);
+    expect(lifeMarks('medium', 99, 7)).toEqual(Array(7).fill('used'));
+    expect(lifeMarks('medium', 7, 7).includes('locked')).toBe(false);
+  });
+
+  it('keeps nine marks for every other count and for a challenge (no saved lives)', () => {
+    expect(signMarkCount()).toBe(9);
+    expect(signMarkCount(9)).toBe(9);
+    expect(signMarkCount(5)).toBe(9);
+    // A challenge plays its word tier's lives: Easy 9, Medium 7 with 2 locked, Hard 5 with 4 locked.
+    expect(lifeMarks('easy', 0)).toHaveLength(9);
+    expect(lifeMarks('medium', 0).filter((m) => m === 'locked')).toHaveLength(2);
+    expect(lifeMarks('hard', 0).filter((m) => m === 'locked')).toHaveLength(4);
+    expect(lifeMarks('hard', 0, 5)).toHaveLength(9);
+  });
+
+  it('takes the mark count: lives plus locked marks', () => {
+    expect(lifeMarks('medium', 1, 7, 9)).toEqual(['locked', 'locked', 'used', ...Array(6).fill('live')]);
+    expect(lifeMarks('medium', 1, 7, 7)).toEqual(['used', ...Array(6).fill('live')]);
+    expect(lifeMarks('hard', 2, 5, 5)).toEqual(['used', 'used', 'live', 'live', 'live']);
+    expect(lifeMarks('medium', 0, 7, 5)).toHaveLength(5);
   });
 
   it('loses a life per wrong guess and ignores repeats', () => {

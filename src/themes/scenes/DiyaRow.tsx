@@ -1,6 +1,7 @@
 /**
- * The nine diyas in the Tyohar game scene. They follow the lives sign: lit
- * for lives left, smoking for lives lost, and faint for pre-locked marks.
+ * The diyas in the Tyohar game scene, one per mark (up to nine). They follow the lives sign: lit
+ * for lives left, smoking for lives lost, and faint for pre-locked marks. A mark the sign doesn't
+ * have draws no diya, so a 7-life run shows seven (the two end spots are left empty).
  * Positions and colours come from design/source/Tyohar.dc.html.
  */
 import { Circle, G, Path } from 'react-native-svg';
@@ -42,10 +43,13 @@ function Out({ smoke }: { smoke: boolean }) {
 }
 
 export function DiyaRow({ marks }: { marks: LifeMark[] }) {
+  // Fewer marks than spots hides the spare spots at both ends, so the row stays centred on the rangoli.
+  const skip = Math.max(0, Math.floor((SPOTS.length - marks.length) / 2));
   return (
     <>
       {SPOTS.map(([x, y], i) => {
-        const mark = marks[i] ?? 'live';
+        const mark = marks[i - skip];
+        if (!mark) return null;
         return (
           <G key={i} transform={`translate(${x} ${y})`} opacity={mark === 'locked' ? 0.35 : 1}>
             {mark === 'live' ? <Lit /> : <Out smoke={mark === 'used'} />}
