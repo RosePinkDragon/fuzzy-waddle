@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  spacer: { width: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  spacer: { width: 44, alignItems: 'center', justifyContent: 'center' },
   status: {
     height: 18,
     paddingHorizontal: 8,
