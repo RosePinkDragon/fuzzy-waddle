@@ -948,18 +948,25 @@ describe('Adventure', () => {
   });
 
   it('replaces a removed word without a record, away from the previous category, with the usual refunds', () => {
-    const env = mixedEnv(11);
-    const doc = act(act(solve(noBosses(start(env)), env), { type: 'continue' }, env), { type: 'power', slot: REVEAL }, env);
-    const gone = doc.run.current!.word;
-    const prev = history(doc)[0].category;
-    const rec = reconcileContent(doc, mixedEnv(12, MIXED_WORDS.filter((w) => w.id !== gone.id)));
-    expect(rec.kind).toBe('migrated');
-    if (rec.kind !== 'migrated') return;
-    expect(rec.doc.run.current!.word.id).not.toBe(gone.id);
-    expect(rec.doc.run.current!.word.category).not.toBe(prev);
-    expect(rec.migration.refunds.reveal).toBe(1);
-    expect(history(rec.doc)).toEqual(history(doc));
-    expect(roundtrip(rec.doc)).toEqual(rec.doc);
+    for (let seed = 1; seed <= 50; seed += 1) {
+      const env = mixedEnv(seed, TWO_CATEGORY_WORDS);
+      const doc = act(act(solve(noBosses(start(env)), env), { type: 'continue' }, env), { type: 'power', slot: REVEAL }, env);
+      const gone = doc.run.current!.word;
+      // One finished word (the previous one, whose category to avoid); the replaced word is still being played.
+      expect(history(doc)).toHaveLength(1);
+      const prev = history(doc)[0].category;
+      const rec = reconcileContent(doc, mixedEnv(seed + 100, TWO_CATEGORY_WORDS.filter((w) => w.id !== gone.id)));
+      if (rec.kind !== 'migrated') {
+        expect(`seed ${seed}: ${rec.kind}`).toBe(`seed ${seed}: migrated`);
+        continue;
+      }
+      const replacement = rec.doc.run.current!.word;
+      expect(`seed ${seed}: ${replacement.id !== gone.id}`).toBe(`seed ${seed}: true`);
+      expect(`seed ${seed}: ${replacement.category}`).not.toBe(`seed ${seed}: ${prev}`);
+      expect(`seed ${seed}: ${rec.migration.refunds.reveal}`).toBe(`seed ${seed}: 1`);
+      expect(`seed ${seed}: ${JSON.stringify(history(rec.doc))}`).toBe(`seed ${seed}: ${JSON.stringify(history(doc))}`);
+      expect(roundtrip(rec.doc)).toEqual(rec.doc);
+    }
   });
 
   it('draws by the rule saved with the run, not the live config', () => {
@@ -1004,6 +1011,7 @@ describe('Adventure', () => {
       ['a history that is not a list', (d: any) => (d.assessment.history = {})],
       ['a record counted twice', (d: any) => d.assessment.history.push({ ...d.assessment.history[d.assessment.history.length - 1] })],
       ['a record missing', (d: any) => d.assessment.history.pop()],
+      ['the oldest record dropped while the history is shorter than keep', (d: any) => d.assessment.history.shift()],
       ['levels that are not consecutive', (d: any) => (d.assessment.history[0].level = 9)],
       ['a lost record in a run that is not over', (d: any) => (d.assessment.history[0] = { ...d.assessment.history[0], outcome: 'lost', livesLeft: 0 })],
       ['a record with a bad count', (d: any) => (d.assessment.history[0].wrong = -1)],
@@ -1040,6 +1048,11 @@ describe('Adventure', () => {
     it('needs a lost run to end on a lost record, and a lost record to be the last', () => {
       corrupt(parseWith(lost, (d) => (d.assessment.history[d.assessment.history.length - 1] = { ...d.assessment.history[d.assessment.history.length - 1], outcome: 'solved', livesLeft: 1 })));
       corrupt(parseWith(lost, (d) => d.assessment.history.splice(d.assessment.history.length - 1, 0, { ...d.assessment.history[d.assessment.history.length - 1] })));
+    });
+
+    it('refuses a solved last record with no lives left, and a lost last record with lives left', () => {
+      corrupt(parseWith(played, (d) => (d.assessment.history[d.assessment.history.length - 1].livesLeft = 0)));
+      corrupt(parseWith(lost, (d) => (d.assessment.history[d.assessment.history.length - 1].livesLeft = 1)));
     });
 
     it('accepts well formed custom weights, steps and history size', () => {
