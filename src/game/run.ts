@@ -66,6 +66,14 @@ export function startRun(
   };
 }
 
+/**
+ * The level of the word on screen: the hits so far plus one while a word is waiting, being played or just
+ * lost, and the hits themselves once it is solved (or a boss round is cleared). Boss words count as levels.
+ */
+export function levelOf(run: Pick<RunState, 'hits' | 'status'>): number {
+  return run.status === 'solved' || run.status === 'milestone' ? run.hits : run.hits + 1;
+}
+
 export function maxLives(run: Pick<RunState, 'difficulty'>, config: GameConfig = defaultGameConfig): number {
   return config.lives[run.difficulty];
 }

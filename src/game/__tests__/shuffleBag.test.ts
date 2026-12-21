@@ -1,6 +1,6 @@
 import { seededRng } from '../rng';
-import { bossScore, drawBoss, drawNext, drawScheduled, emptyBag, refill, startingBag, type BagState } from '../shuffleBag';
-import type { Difficulty, TierStep, Word } from '../types';
+import { bossScore, drawAdventure, drawBoss, drawNext, drawScheduled, emptyBag, refill, startingBag, type BagState } from '../shuffleBag';
+import type { CategoryId, Difficulty, TierStep, Word } from '../types';
 import { word } from './helpers';
 
 const ids = Array.from({ length: 12 }, (_, i) => `w-${i}`);
@@ -231,5 +231,220 @@ describe('start of a scheduled run', () => {
     const copy = JSON.parse(JSON.stringify(carried));
     startingBag(carried, pool, steps);
     expect(carried).toEqual(copy);
+  });
+});
+
+describe('draws are unchanged from main', () => {
+  // Captured from origin/main before drawBoss's ranking moved into a shared helper: a bag carried across
+  // 14 draws (so it refills once) over 11 words, for seeds 1-3.
+  const pool = [
+    word('PK', 'easy', 'e0'), word('DON', 'easy', 'e1'), word('KUCH KUCH HOTA HAI', 'easy', 'e2'), word('SHOLAY', 'easy', 'e3'),
+    word('QUEEN', 'medium', 'm0'), word('LAGAAN', 'medium', 'm1'), word('DANGAL', 'medium', 'm2'), word('3 IDIOTS', 'medium', 'm3'),
+    word('ANDHADHUN', 'hard', 'h0'), word('SATYA', 'hard', 'h1'), word('GANGS OF WASSEYPUR', 'hard', 'h2'),
+  ];
+  const targets: Difficulty[] = ['easy', 'easy', 'medium', 'hard', 'hard', 'easy', 'medium', 'medium', 'hard', 'easy', 'easy', 'medium', 'hard', 'hard'];
+  const expected = {
+    boss: {
+      1: ['h0', 'h1', 'h2', 'm2', 'm3', 'm1', 'e2', 'm0', 'e1', 'e0', 'e3', 'h2', 'm3', 'h1'],
+      2: ['h1', 'h2', 'm3', 'm1', 'm2', 'h0', 'e3', 'e2', 'e0', 'm0', 'e1', 'h0', 'h2', 'm3'],
+      3: ['h2', 'h0', 'm3', 'm2', 'm0', 'e2', 'h1', 'e1', 'm1', 'e0', 'e3', 'h0', 'm2', 'h2'],
+    },
+    scheduled: {
+      1: ['e2', 'e3', 'm1', 'h1', 'h0', 'e1', 'm3', 'm0', 'h2', 'e0', 'm2', 'm3', 'h1', 'h2'],
+      2: ['e0', 'e1', 'm1', 'h2', 'h1', 'e2', 'm3', 'm2', 'h0', 'e3', 'm0', 'm3', 'h1', 'h2'],
+      3: ['e1', 'e3', 'm2', 'h0', 'h2', 'e2', 'm1', 'm0', 'h1', 'e0', 'm3', 'm1', 'h1', 'h2'],
+    },
+  };
+
+  it.each([1, 2, 3] as const)('drawBoss gives the same words for seed %i', (seed) => {
+    const rng = seededRng(seed);
+    let bag = emptyBag();
+    const got: string[] = [];
+    for (let i = 0; i < 14; i += 1) {
+      const r = drawBoss(bag, pool, rng, 3);
+      got.push(r.id);
+      bag = r.bag;
+    }
+    expect(got).toEqual(expected.boss[seed]);
+  });
+
+  it.each([1, 2, 3] as const)('drawScheduled gives the same words for seed %i', (seed) => {
+    const rng = seededRng(seed);
+    let bag = emptyBag();
+    const got: string[] = [];
+    for (const target of targets) {
+      const r = drawScheduled(bag, pool, rng, target);
+      got.push(r.id);
+      bag = r.bag;
+    }
+    expect(got).toEqual(expected.scheduled[seed]);
+  });
+});
+
+describe('adventure draw', () => {
+  const inCategory = (answer: string, difficulty: Difficulty, id: string, category: CategoryId): Word => ({ ...word(answer, difficulty, id), category });
+  // Five categories, each with 3 easy, 2 medium and 2 hard words.
+  const CATS: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
+  const mixed = (cats: CategoryId[] = CATS): Word[] =>
+    cats.flatMap((c) =>
+      (['easy', 'easy', 'easy', 'medium', 'medium', 'hard', 'hard'] as Difficulty[]).map((d, i) => inCategory(`${c} ${i}`.toUpperCase(), d, `${c}-${i}`, c)),
+    );
+  const catOf = (pool: Word[], id: string) => pool.find((w) => w.id === id)!.category;
+  const tierOf = (pool: Word[], id: string) => pool.find((w) => w.id === id)!.difficulty;
+  const weights = (tier: Difficulty) => ({ easy: 0, medium: 0, hard: 0, [tier]: 1 });
+  const all = (pool: Word[]): BagState => ({ remaining: pool.map((w) => w.id) });
+
+  it('never draws the previous category while another has an unused word, whatever the tier', () => {
+    const pool = mixed();
+    const order: Difficulty[] = ['easy', 'medium', 'hard'];
+    for (let seed = 0; seed < 40; seed += 1) {
+      const rng = seededRng(seed);
+      let bag = emptyBag();
+      let prev: CategoryId | undefined;
+      for (let i = 0; i < pool.length; i += 1) {
+        const boss = i % 7 === 6;
+        const r = drawAdventure(bag, pool, rng, { boss, weights: weights(order[i % 3]), avoid: prev });
+        const left = bag.remaining.length ? bag.remaining : pool.map((w) => w.id);
+        if (prev && left.some((id) => catOf(pool, id) !== prev)) expect(catOf(pool, r.id)).not.toBe(prev);
+        prev = catOf(pool, r.id);
+        bag = r.bag;
+      }
+    }
+  });
+
+  it('draws from the previous category when it is the only one left, with no refill and no repeat', () => {
+    const pool = mixed(['filmy', 'khana']);
+    const onlyFilmy: BagState = { remaining: pool.filter((w) => w.category === 'filmy').map((w) => w.id), last: 'khana-0' };
+    for (const boss of [false, true]) {
+      const r = drawAdventure(onlyFilmy, pool, seededRng(3), { boss, weights: weights('easy'), avoid: 'filmy' });
+      expect(catOf(pool, r.id)).toBe('filmy');
+      expect(r.bag.remaining).toHaveLength(onlyFilmy.remaining.length - 1);
+      expect(r.bag.remaining.every((id) => onlyFilmy.remaining.includes(id))).toBe(true);
+    }
+  });
+
+  it('lets the category rule outrank the tier, and the tier fall back within the other categories', () => {
+    const pool = mixed(['filmy', 'khana']);
+    // Easy is wanted, but the only easy words left are filmy: the previous category loses.
+    const bag: BagState = { remaining: ['filmy-0', 'filmy-1', 'khana-3', 'khana-5'] };
+    for (let seed = 0; seed < 20; seed += 1) {
+      const r = drawAdventure(bag, pool, seededRng(seed), { boss: false, weights: weights('easy'), avoid: 'filmy' });
+      expect(r.id).toBe('khana-3');
+    }
+    // Hard wanted and a hard filmy word waits, but khana has only medium left: medium (nearest) wins.
+    const r = drawAdventure({ remaining: ['filmy-5', 'khana-3'] }, pool, seededRng(1), { boss: false, weights: weights('hard'), avoid: 'filmy' });
+    expect(r.id).toBe('khana-3');
+  });
+
+  it('draws the picked tier, with a tie in the fallback going to the easier tier', () => {
+    const pool = mixed();
+    for (const tier of ['easy', 'medium', 'hard'] as const) {
+      for (let seed = 0; seed < 10; seed += 1) {
+        const r = drawAdventure(all(pool), pool, seededRng(seed), { boss: false, weights: weights(tier) });
+        expect(tierOf(pool, r.id)).toBe(tier);
+      }
+    }
+    const noMedium = pool.filter((w) => w.difficulty !== 'medium');
+    expect(tierOf(noMedium, drawAdventure(all(noMedium), noMedium, seededRng(1), { boss: false, weights: weights('medium') }).id)).toBe('easy');
+    const hardOnly = pool.filter((w) => w.difficulty === 'hard');
+    expect(tierOf(hardOnly, drawAdventure(all(hardOnly), hardOnly, seededRng(1), { boss: false, weights: weights('easy') }).id)).toBe('hard');
+  });
+
+  it('uses the calibration weights: easy and medium at 1:1, never hard', () => {
+    const pool = mixed();
+    const tally = { easy: 0, medium: 0, hard: 0 };
+    for (let seed = 0; seed < 400; seed += 1) {
+      tally[tierOf(pool, drawAdventure(all(pool), pool, seededRng(seed), { boss: false, weights: { easy: 1, medium: 1, hard: 0 } }).id)] += 1;
+    }
+    expect(tally.hard).toBe(0);
+    expect(tally.easy / 400).toBeGreaterThan(0.4);
+    expect(tally.easy / 400).toBeLessThan(0.6);
+  });
+
+  it('draws a boss word only from the top candidates by score among the eligible words', () => {
+    const pool = mixed();
+    for (let seed = 0; seed < 40; seed += 1) {
+      const avoid = CATS[seed % CATS.length];
+      const eligible = pool.filter((w) => w.category !== avoid);
+      const top = new Set([...eligible].sort((a, b) => bossScore(b) - bossScore(a)).slice(0, 3).map((w) => w.id));
+      const r = drawAdventure(all(pool), pool, seededRng(seed), { boss: true, candidates: 3, weights: weights('easy'), avoid });
+      expect(top.has(r.id)).toBe(true);
+      expect(catOf(pool, r.id)).not.toBe(avoid);
+    }
+  });
+
+  it('never repeats within a pool-sized run and refills only when the bag is empty', () => {
+    const pool = mixed();
+    for (let seed = 0; seed < 20; seed += 1) {
+      const rng = seededRng(seed);
+      let bag = emptyBag();
+      const seen: string[] = [];
+      let prev: CategoryId | undefined;
+      for (let i = 0; i < pool.length; i += 1) {
+        const r = drawAdventure(bag, pool, rng, { boss: i % 9 === 8, weights: weights(i % 2 ? 'hard' : 'easy'), avoid: prev });
+        if (i > 0) expect(r.bag.remaining).toHaveLength(bag.remaining.length - 1);
+        seen.push(r.id);
+        prev = catOf(pool, r.id);
+        bag = r.bag;
+      }
+      expect(new Set(seen).size).toBe(pool.length);
+      expect(bag.remaining).toEqual([]);
+    }
+  });
+
+  it('refills an empty bag without starting with the last word, in a one-word pool too', () => {
+    const pool = mixed();
+    for (let seed = 0; seed < 50; seed += 1) {
+      const r = drawAdventure({ remaining: [], last: 'filmy-0' }, pool, seededRng(seed), { boss: seed % 2 === 0, weights: weights('easy') });
+      expect(r.id).not.toBe('filmy-0');
+      expect(r.bag.remaining).toHaveLength(pool.length - 1);
+    }
+    const one = [pool[0]];
+    expect(drawAdventure({ remaining: [], last: pool[0].id }, one, seededRng(1), { boss: false, weights: weights('easy') }).id).toBe(pool[0].id);
+  });
+
+  it('drops ids that left the pool, does not mutate its input and uses one rng() per ordinary draw', () => {
+    const pool = mixed(['filmy', 'khana']);
+    const bag: BagState = { remaining: ['gone-1', 'khana-0', 'gone-2', 'filmy-1'], last: 'x' };
+    const before = JSON.stringify(bag);
+    let calls = 0;
+    const base = seededRng(5);
+    const r = drawAdventure(bag, pool, () => ((calls += 1), base()), { boss: false, weights: weights('easy'), avoid: 'khana' });
+    expect(r.id).toBe('filmy-1');
+    expect(r.bag.remaining).toEqual(['khana-0']);
+    expect(JSON.stringify(bag)).toBe(before);
+    expect(calls).toBe(1);
+  });
+
+  it('throws on an empty pool', () => {
+    expect(() => drawAdventure(emptyBag(), [], seededRng(1), { boss: false, weights: weights('easy') })).toThrow();
+  });
+
+  it('never returns the last word straight after a refill, over 200 seeds', () => {
+    const pool = Array.from({ length: 4 }, (_, i) => inCategory(`EASY ${i}`, 'easy', `e${i}`, 'filmy'));
+    for (let seed = 0; seed < 200; seed += 1) {
+      const r = drawAdventure({ remaining: [], last: 'e0' }, pool, seededRng(seed), { boss: false, weights: weights('easy') });
+      expect(r.id).not.toBe('e0');
+    }
+  });
+
+  it('treats a bag of ids that left the pool as empty, refills, and keeps every pool word', () => {
+    const pool = Array.from({ length: 3 }, (_, i) => inCategory(`EASY ${i}`, 'easy', `p${i}`, 'filmy'));
+    const poolIds = pool.map((w) => w.id).sort();
+    const r = drawAdventure({ remaining: ['gone1', 'gone2'] }, pool, seededRng(4), { boss: false, weights: weights('easy') });
+    expect(poolIds).toContain(r.id);
+    expect(r.bag.remaining).not.toContain('gone1');
+    expect(r.bag.remaining).not.toContain('gone2');
+    expect([r.id, ...r.bag.remaining].sort()).toEqual(poolIds);
+  });
+
+  it('makes exactly one rng() call on a boss draw from a bag that does not need a refill', () => {
+    const pool = mixed(['filmy', 'khana']);
+    const base = seededRng(6);
+    let calls = 0;
+    const bag: BagState = { remaining: pool.map((w) => w.id) };
+    const r = drawAdventure(bag, pool, () => ((calls += 1), base()), { boss: true, candidates: 3, weights: weights('easy') });
+    expect(pool.map((w) => w.id)).toContain(r.id);
+    expect(calls).toBe(1);
   });
 });

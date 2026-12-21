@@ -50,6 +50,26 @@ export const CLASSIC_RULES: { rules: Difficulty; schedule: readonly TierStep[] }
   ],
 };
 
+/**
+ * Adventure: one run mode over every category. It plays `rules`' lives and clues (today Medium's). Levels
+ * 1 to `calibration.levels` pick a tier at random by `calibration.weights` (easy or medium at 1:1 by tier,
+ * not by word count). Later levels follow `schedule`, which is Classic's: medium from level 6, hard from 16.
+ * The schedule covers every level, so lowering `calibration.levels` never leaves one uncovered. `keep` caps
+ * the per-word records a run holds. A run freezes all of this in its saved rules. The adaptive engine (#31)
+ * replaces `schedule` with its own rule and nothing else here.
+ */
+export const ADVENTURE_RULES: {
+  rules: Difficulty;
+  calibration: { levels: number; weights: Record<Difficulty, number> };
+  schedule: readonly TierStep[];
+  keep: number;
+} = {
+  rules: 'medium',
+  calibration: { levels: 5, weights: { easy: 1, medium: 1, hard: 0 } },
+  schedule: CLASSIC_RULES.schedule,
+  keep: 20,
+};
+
 /** Power-up slots: 0 reveal a letter, 1 extra clue, 2 undo a wrong guess, 3 remove wrong letters. */
 export const POWER_UP_SLOTS = 4;
 export const START_POWER_UPS: readonly number[] = [2, 1, 1, 1];
