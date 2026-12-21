@@ -4,7 +4,7 @@
  * waiting on a review by real fans, so edit freely here.
  */
 import game from '@/config/game.json';
-import type { CategoryId, Difficulty, ThemeId } from '@/game/types';
+import type { CategoryId, Difficulty, RunMode, ThemeId } from '@/game/types';
 
 /** The game name (Desi Hangman); change it in src/config/game.json. */
 export const GAME_NAME: string = game.name;
@@ -52,6 +52,39 @@ export const ui = {
   powerUpA11y: (name: string, does: string, n: number) => `${name}: ${does}, ${n} left`,
   keyA11y: (l: string, state: 'right' | 'wrong' | 'removed' | 'open') =>
     state === 'open' ? l : `${l}, ${state === 'right' ? 'in the answer' : state === 'wrong' ? 'not in the answer' : 'removed'}`,
+};
+
+/** The two modes that count levels; a difficulty run keeps the hits copy above. */
+export type LevelMode = Extract<RunMode, 'classic' | 'adventure'>;
+
+/**
+ * Level copy for Classic and Adventure runs (#166). `category` is the category label ("FILMY") or name
+ * ("Filmy"); in Adventure it is the category of the word on screen. The `*A11y` lines read the same text
+ * without the middle dots, which a screen reader would announce.
+ */
+export const level = {
+  /** Game header title. */
+  title: (n: number) => `Level ${n}`,
+  /** Win header title. */
+  cleared: (n: number) => `Level ${n} cleared`,
+  /** Win button, which replaces "Keep playing". */
+  playNext: (n: number) => `Play Level ${n}`,
+  /** Flop header title. */
+  runOver: (n: number) => `Run over · Level ${n}`,
+  /** Flop restart button's second line. */
+  freshRun: 'Fresh run from Level 1',
+  /** The label above the header title. */
+  headerLabel: (mode: LevelMode, categoryLabel: string) => (mode === 'adventure' ? `ADVENTURE · ${categoryLabel}` : categoryLabel),
+  headerLabelA11y: (mode: LevelMode, categoryName: string) => (mode === 'adventure' ? `Adventure, ${categoryName}` : categoryName),
+  /** Share card footer, after the game name: "Adventure · Level 20" or "Filmy · Level 20". */
+  shareFooter: (mode: LevelMode, categoryName: string, n: number) => `${mode === 'adventure' ? 'Adventure' : categoryName} · Level ${n}`,
+  shareFooterA11y: (mode: LevelMode, categoryName: string, n: number) =>
+    `${GAME_NAME}, ${mode === 'adventure' ? 'Adventure' : categoryName}, Level ${n}`,
+  /** A level as a stat value on the flop screen (Adventure's This run and best). */
+  stat: (n: number) => `Level ${n}`,
+  /** The best's label: the mode's name in Adventure, the category in Classic. */
+  yourBest: (mode: LevelMode, categoryLabel: string) => `YOUR BEST · ${mode === 'adventure' ? 'ADVENTURE' : categoryLabel}`,
+  yourBestA11y: (mode: LevelMode, categoryName: string) => `Your best, ${mode === 'adventure' ? 'Adventure' : categoryName}`,
 };
 
 /** What each power-up slot does (same in every theme). */
