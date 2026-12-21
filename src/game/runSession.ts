@@ -9,12 +9,14 @@
  *
  * Pure TypeScript: randomness, ids and the word bank are injected.
  */
-import { CLASSIC_RULES } from './config';
+import { noteCompleted, previousCategory, recordOf, tierWeights, type WordRecord } from './adventure';
+import { ADVENTURE_RULES, CLASSIC_RULES } from './config';
 import { tierForLevel } from './difficulty';
 import { applyPowerUp, EXTRA_CLUE, REMOVE, REVEAL, type PowerUpEffect, type PowerUpSlot } from './powerUps';
 import {
   RULES_VERSION,
   SCHEMA_VERSION,
+  adventureRules,
   classicRules,
   currentRules,
   isSlot,
@@ -25,7 +27,7 @@ import {
   type TerminalInfo,
 } from './runSnapshot';
 import { beginWord, continueRun, guess, startRun, type GuessResult, type RunState } from './run';
-import { drawBoss, drawNext, drawScheduled, startingBag, type BagState } from './shuffleBag';
+import { drawAdventure, drawBoss, drawNext, drawScheduled, emptyBag, startingBag, type BagState } from './shuffleBag';
 import type { Difficulty, Rng, RunMode, RunScope, Word } from './types';
 
 /** The word bank, as the session needs it. `data/words` provides the real one. */
@@ -73,31 +75,53 @@ export function isNewBest(doc: Pick<SlotDoc, 'run' | 'bestAtStart'>): boolean {
   return doc.run.hits > 0 && doc.run.hits > (doc.bestAtStart?.hits ?? 0);
 }
 
-/** Draws the next word under the saved rules and starts it. Null when the pool is empty. */
+/**
+ * Draws the next word under the saved rules and starts it. Null when the pool is empty. `history` is an
+ * Adventure run's finished words (empty for the other modes), whose last record names the category to avoid.
+ */
 function drawInto(
   run: RunState,
   bag: BagState,
   rules: SlotDoc['rules'],
   env: SessionEnv,
   boss: boolean,
+  history: readonly WordRecord[],
 ): { run: RunState; bag: BagState } | null {
   const pool = env.content.pool(run.theme, run.difficulty, rules.pool);
   if (!pool.length) return null;
   // The level is the hits so far plus one. Keep `drawWord` in scripts/simulate/rules.ts in step with this.
-  const drawn = boss
-    ? drawBoss(bag, pool, env.rng, rules.config.bossCandidates)
-    : rules.draw.kind === 'schedule'
-      ? drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1))
-      : drawNext(bag, pool.map((w) => w.id), env.rng);
+  let drawn: { id: string; bag: BagState };
+  switch (rules.draw.kind) {
+    case 'bag':
+      drawn = boss ? drawBoss(bag, pool, env.rng, rules.config.bossCandidates) : drawNext(bag, pool.map((w) => w.id), env.rng);
+      break;
+    case 'schedule':
+      drawn = boss
+        ? drawBoss(bag, pool, env.rng, rules.config.bossCandidates)
+        : drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1));
+      break;
+    case 'adventure':
+      drawn = drawAdventure(bag, pool, env.rng, {
+        boss,
+        candidates: rules.config.bossCandidates,
+        weights: tierWeights(rules.draw, run.hits + 1, history),
+        avoid: previousCategory(history),
+      });
+      break;
+    default: {
+      const other: never = rules.draw;
+      throw new Error(`Unknown draw rule: ${JSON.stringify(other)}`);
+    }
+  }
   const word = pool.find((w) => w.id === drawn.id)!;
   return { run: beginWord(run, word, boss), bag: drawn.bag };
 }
 
 /**
  * A new document with a freshly drawn first word, under the live rules.
- * `mode` is a difficulty or Classic. `bag` and `best` are what
- * carries between runs. Null when the pool is empty, for a pair that is no slot, and for
- * Adventure (its slot exists, but nothing can start a run in it yet).
+ * `mode` is a difficulty, Classic or Adventure. `bag` and `best` are what carries between runs; an
+ * Adventure run carries only its best, so it starts from an empty bag and an empty history. Null when the
+ * pool is empty and for a pair that is no slot.
  */
 export function startDoc(
   theme: RunScope,
@@ -105,13 +129,13 @@ export function startDoc(
   seed: { bag: BagState; best: BestScore | null; revision?: number },
   env: SessionEnv,
 ): SlotDoc | null {
-  if (!isSlot(theme, mode) || theme === 'adventure' || mode === 'adventure') return null;
-  const rules = mode === 'classic' ? classicRules() : currentRules(mode);
-  const difficulty = mode === 'classic' ? CLASSIC_RULES.rules : mode;
+  if (!isSlot(theme, mode)) return null;
+  const rules = mode === 'adventure' ? adventureRules() : mode === 'classic' ? classicRules() : currentRules(mode);
+  const difficulty = mode === 'adventure' ? ADVENTURE_RULES.rules : mode === 'classic' ? CLASSIC_RULES.rules : mode;
   const run = startRun(theme, difficulty, rules.config.startPowerUps);
-  let bag = seed.bag;
+  let bag = mode === 'adventure' ? emptyBag() : seed.bag;
   if (rules.draw.kind === 'schedule') bag = startingBag(bag, env.content.pool(theme, difficulty, rules.pool), rules.draw.steps);
-  const drawn = drawInto(run, bag, rules, env, ladderOf(rules).isBossWord(0));
+  const drawn = drawInto(run, bag, rules, env, ladderOf(rules).isBossWord(0), []);
   if (!drawn) return null;
   return {
     schema: SCHEMA_VERSION,
@@ -127,7 +151,20 @@ export function startDoc(
     best: seed.best,
     bestAtStart: seed.best,
     terminal: null,
+    ...(mode === 'adventure' ? { assessment: { history: [] } } : {}),
   };
+}
+
+/**
+ * The assessment change for an action that took `doc.run` to `next`: one record when that finished the word
+ * (a guess or a reveal that solved it, a boss win, a loss), and nothing for every other action. An
+ * Adventure run keeps it in the same document as the transition, so a word is counted by one write.
+ */
+function recorded(doc: SlotDoc, next: RunState): Partial<Pick<SlotDoc, 'assessment'>> {
+  const rule = doc.rules.draw;
+  if (!doc.assessment || rule.kind !== 'adventure') return {};
+  const record = recordOf(doc.run, next, doc.rules.config);
+  return record ? { assessment: noteCompleted(doc.assessment, record, rule.keep) } : {};
 }
 
 function end(doc: SlotDoc, reason: TerminalInfo['reason'], run: RunState): SlotDoc {
@@ -138,6 +175,7 @@ function end(doc: SlotDoc, reason: TerminalInfo['reason'], run: RunState): SlotD
     run,
     best: settleBest(doc.best, run.hits, club),
     terminal: { reason, hits: run.hits, club },
+    ...recorded(doc, run),
   };
 }
 
@@ -159,17 +197,17 @@ export function reduce(doc: SlotDoc, action: SessionAction, env: SessionEnv): Re
       const r = guess(run, action.letter, ladder, rules.config);
       if (r.result === 'ignored') return ignored;
       if (r.run.status === 'over') return { kind: 'changed', doc: end(doc, 'lost', r.run), guess: r.result };
-      return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: r.run }, guess: r.result };
+      return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: r.run, ...recorded(doc, r.run) }, guess: r.result };
     }
     case 'power': {
       const r = applyPowerUp(run, action.slot, env.rng, ladder, rules.config, rules.clues);
       if (!r.effect) return ignored;
-      return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: r.run }, effect: r.effect };
+      return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: r.run, ...recorded(doc, r.run) }, effect: r.effect };
     }
     case 'continue': {
       if (run.status !== 'solved' && run.status !== 'milestone') return ignored;
       const ready = continueRun(run);
-      const drawn = drawInto(ready, doc.bag, rules, env, ladder.isBossWord(ready.hits));
+      const drawn = drawInto(ready, doc.bag, rules, env, ladder.isBossWord(ready.hits), doc.assessment?.history ?? []);
       if (!drawn) return { kind: 'empty', doc };
       return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: drawn.run, bag: drawn.bag } };
     }
@@ -210,7 +248,7 @@ export function reconcileContent(
     // Same word: pick up edited clue text, keep every effect.
     return { kind: 'same', doc: { ...doc, run: { ...doc.run, current: { ...play, word: fresh! } } } };
   }
-  const drawn = drawInto(doc.run, doc.bag, doc.rules, env, play.isBoss);
+  const drawn = drawInto(doc.run, doc.bag, doc.rules, env, play.isBoss, doc.assessment?.history ?? []);
   if (!drawn) return { kind: 'empty', doc };
   const refunds = {
     reveal: play.revealed.length,
