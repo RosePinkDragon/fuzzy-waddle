@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as fs from 'fs';
 import * as path from 'path';
+import { StyleSheet } from 'react-native';
 
 import AdventureRoute from '@/app/play/adventure';
 import ClassicRoute from '@/app/play/[theme]/classic';
@@ -94,6 +95,14 @@ async function stored(scope: RunScope, mode: RunMode) {
   return view.doc;
 }
 
+const bgOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)?.backgroundColor;
+/** The Modal around a sheet's content: the element that owns Android back (`onRequestClose`). */
+function modalOf(el: { parent: unknown; props: Record<string, unknown> }) {
+  let node = el;
+  while (node && typeof node.props.onRequestClose !== 'function') node = node.parent as typeof el;
+  if (!node) throw new Error('no Modal around the sheet');
+  return node;
+}
 const press = (letter: string) => fireEvent.press(screen.getByTestId(`key-${letter}`));
 async function solve(scope: RunScope, mode: RunMode) {
   for (const l of lettersOf((await stored(scope, mode)).run.current!.word.answer)) await press(l);
@@ -123,6 +132,8 @@ describe('/play/adventure', () => {
       seen.add(word.category);
       expect(screen.getByText(`ADVENTURE · ${THEMES[word.category].copy.label}`)).toBeTruthy();
       expect(screen.getByText(`Level ${level}`)).toBeTruthy();
+      // Only the theme paints this: the screen wears the word's category, not Filmy or a fixed theme.
+      expect(bgOf(screen.getByTestId('game-screen'))).toBe(THEMES[word.category].colors.bg);
       await solve('adventure', 'adventure');
       await waitFor(
         async () => expect((await stored('adventure', 'adventure')).run.current!.word.id).not.toBe(word.id),
@@ -210,6 +221,33 @@ describe('bad data and an empty pool', () => {
     await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
     expect(screen.queryByTestId('recovery-sheet')).toBeNull();
     expect(mockRedirects).toEqual([]);
+  });
+
+  it('Android back on the recovery sheet acknowledges it like the button', async () => {
+    storage.data.set(keys.run('cricket', 'classic'), '{"schema":999}');
+    mockParams = { theme: 'cricket' };
+    await render(<ClassicRoute />);
+    await waitFor(() => expect(screen.getByTestId('recovery-sheet')).toBeTruthy());
+    await fireEvent(modalOf(screen.getByTestId('recovery-sheet')), 'requestClose');
+    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+    expect(screen.queryByTestId('recovery-sheet')).toBeNull();
+    expect(mockRedirects).toEqual([]);
+  });
+
+  it('says the bests stay when one survived, and leaves that line out when none did', async () => {
+    storage.data.set(keys.run('khana', 'classic'), '{"schema":999,"best":{"hits":12,"club":null}}');
+    mockParams = { theme: 'khana' };
+    await render(<ClassicRoute />);
+    await waitFor(() => expect(screen.getByText(recovery.body(true))).toBeTruthy());
+    expect(screen.getByText(/Your bests stay as they were\./)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('recovery-ok'));
+    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+
+    storage.data.set(keys.run('safar', 'classic'), '{"schema":999}');
+    mockParams = { theme: 'safar' };
+    await render(<ClassicRoute />);
+    await waitFor(() => expect(screen.getByText(recovery.body(false))).toBeTruthy());
+    expect(screen.queryByText(/bests stay/)).toBeNull();
   });
 
   it('shows the same sheet for Adventure', async () => {
