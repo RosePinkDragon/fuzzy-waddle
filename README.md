@@ -124,9 +124,8 @@ No new screens are needed.
 
 ## Flagged for design review
 
-These two screens have no mockups. They are built in the same visual language and need a designer's eye. (The difficulty picker, designed in `design/screens/Resume-*.png` (#57), was removed in #169: a category card opens the Classic run.)
+This screen has no mockup. It is built in the same visual language and needs a designer's eye. (The difficulty picker, designed in `design/screens/Resume-*.png` (#57), was removed in #169, and the home is now the mode-select home designed in `design/screens/Modes-Home*.png` (#162): a category card starts or resumes Classic, and the Adventure card the Adventure run.)
 
-- **Home** (category picker): 2×3 grid of themed cards with each category's glyph and your best score.
 - **Challenge landing** (`/c/<wordId>?from=<name>`): "<name> ne challenge kiya!", then a one-word game, then a result screen with "Challenge back" and "Play a full run".
 
 ## Decisions made while building (please check)
