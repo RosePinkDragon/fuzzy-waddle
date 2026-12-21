@@ -13,7 +13,7 @@ import type { PowerUpSlot } from '@/game/powerUps';
 import { canUse } from '@/game/powerUps';
 import type { RunMode, RunScope } from '@/game/types';
 import { exposeRunForTests, subscribeLifecycle, wrongHaptic } from '@/lib/device';
-import { createRunController, recoveryShown, type RunControllerOptions } from '@/lib/runController';
+import { createRunController, markRecoveryShown, recoveryEntry, recoveryShown, type RunControllerOptions } from '@/lib/runController';
 
 const SLOTS: PowerUpSlot[] = [0, 1, 2, 3];
 
@@ -66,6 +66,12 @@ export function useRun(scope: RunScope, mode: RunMode, options: RunControllerOpt
   const restart = useCallback(() => controller.restart(), [controller]);
   const dismissNotice = useCallback(() => controller.dismissNotice(), [controller]);
 
+  /** The recovery notice has been shown: mark it seen and open the slot (the next run) with a new controller. */
+  const acknowledgeRecovery = useCallback(() => {
+    markRecoveryShown(scope, mode);
+    setController(createRunController(scope, mode, options));
+  }, [scope, mode, options]);
+
   const powerEnabled = SLOTS.map((s) => !!run && canUse(run, s, doc?.rules.clues));
 
   return {
@@ -86,5 +92,8 @@ export function useRun(scope: RunScope, mode: RunMode, options: RunControllerOpt
     keepPlaying,
     restart,
     dismissNotice,
+    /** While `phase` is `recoveryPending`: what was lost (its surviving best), for the notice sheet. */
+    recovery: snapshot.phase === 'recoveryPending' ? recoveryEntry(scope, mode) : null,
+    acknowledgeRecovery,
   };
 }

@@ -1,0 +1,154 @@
+/**
+ * The one run screen: plays the saved run of a slot (`scope`, `mode`). The routes (`/play/adventure`,
+ * `/play/<theme>/classic` and the difficulty route) only choose the slot; none of them can start a run.
+ * A run only ever begins from the home (`startNewRun`), so this screen opens what is saved, or makes the
+ * first run of an empty slot, and never ends one.
+ *
+ * The theme comes from the slot's scope, or from the word on screen in Adventure. Keep the component's
+ * `key` at `scope:mode` (never the theme) so the controller doesn't remount for each Adventure word.
+ */
+import { Redirect, useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
+import { Txt } from '@/components/Txt';
+import { recovery, wordReplaced } from '@/copy/strings';
+import { isLevelMode, livesLeft } from '@/game/run';
+import { ladderOf } from '@/game/runSnapshot';
+import type { RunMode, RunScope } from '@/game/types';
+import { useChallengeShare } from '@/hooks/useChallengeShare';
+import { useFlopDelay } from '@/hooks/useFlopDelay';
+import { useRun } from '@/hooks/useRun';
+import { themeFor } from '@/themes/themes';
+
+import { FlopView } from './FlopView';
+import { GameView } from './GameView';
+import { MilestoneView } from './MilestoneView';
+
+export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
+  const router = useRouter();
+  const game = useRun(scope, mode);
+  const { run, doc } = game;
+  // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads).
+  const theme = themeFor(scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope);
+  const { share, prompt } = useChallengeShare(theme);
+
+  // Hold the game screen briefly when the last life goes, then show the flop.
+  const showFlop = useFlopDelay(run?.status === 'over');
+
+  const home = () => router.replace('/');
+
+  // With no word to play there is nothing to open.
+  if (game.phase === 'empty') return <Redirect href="/" />;
+
+  // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
+  if (game.phase === 'recoveryPending') {
+    return (
+      <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-recovery">
+        <NoticeSheet
+          theme={theme}
+          visible
+          onRequestClose={game.acknowledgeRecovery}
+          title={recovery.title(mode)}
+          icon="warning"
+          testID="recovery-sheet"
+        >
+          <SheetLine text={recovery.body(!!game.recovery?.best)} />
+          <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
+        </NoticeSheet>
+      </View>
+    );
+  }
+  // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
+  if (game.phase === 'loading' || !run?.current || !doc) {
+    return <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading" />;
+  }
+
+  const runMode = isLevelMode(mode) ? mode : undefined;
+
+  if (run.status === 'milestone') {
+    return (
+      <>
+        <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={runMode} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
+        {prompt}
+      </>
+    );
+  }
+
+  if (run.status === 'over' && showFlop) {
+    return (
+      <>
+        <FlopView
+          theme={theme}
+          run={run}
+          rules={doc.rules}
+          runMode={runMode}
+          best={game.best}
+          isNewBest={game.isNewBest}
+          onRestart={game.restart}
+          // Classic and Adventure have no difficulty to change, so the third link goes home; a difficulty run goes to its picker.
+          onChangeDifficulty={() => (runMode ? home() : router.replace(`/play/${scope}`))}
+          onBack={home}
+          share={share}
+        />
+        {prompt}
+      </>
+    );
+  }
+
+  const migration = game.notice?.migration;
+  const club = ladderOf(doc.rules).reached(run.hits);
+  return (
+    <>
+      <GameView
+        theme={theme}
+        run={run}
+        rules={doc.rules}
+        runMode={runMode}
+        mode="run"
+        onPress={game.press}
+        onPower={game.usePower}
+        powerEnabled={game.powerEnabled}
+        onBack={home}
+        saved={game.saved}
+      />
+      <NoticeSheet
+        theme={theme}
+        visible={!!migration}
+        onRequestClose={game.dismissNotice}
+        title={wordReplaced.title}
+        icon="swap"
+        testID="word-replaced"
+      >
+        <View style={styles.lines}>
+          <SheetLine text={wordReplaced.body1} />
+          <SheetLine text={wordReplaced.body2(run.hits, livesLeft(run, doc.rules.config), club?.crore ?? null)} />
+        </View>
+        <View style={styles.chips}>
+          {migration &&
+            wordReplaced.refunds(migration.refunds, theme.copy.powerUps).map((text) => (
+              <View key={text} style={[styles.chip, { backgroundColor: theme.colors.chip.bg }]}>
+                <Txt size={12} weight={800} em={0.08} lh={1.3} color={theme.colors.chip.text}>
+                  {text}
+                </Txt>
+              </View>
+            ))}
+        </View>
+        <ChoiceButton
+          label={wordReplaced.cta}
+          variant="primary"
+          height={52}
+          onPress={game.dismissNotice}
+          testID="word-replaced-ok"
+        />
+      </NoticeSheet>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1 },
+  lines: { gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+});
