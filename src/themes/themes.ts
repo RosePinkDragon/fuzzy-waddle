@@ -40,6 +40,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     lives: {
       kind: 'letters',
       groups: ['BOLLYWOOD'],
+      runGroups: ['PICTURE'],
       fontSize: 17,
       live: '#F28C28',
       used: '#B07F86',

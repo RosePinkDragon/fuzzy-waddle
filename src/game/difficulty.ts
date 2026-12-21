@@ -1,4 +1,4 @@
-import { DIFFICULTY_RULES, LIVES_MARKS } from './config';
+import { DIFFICULTY_RULES, LIVES_MARKS, RUN_LIVES_MARKS } from './config';
 import type { ClueLevel, Difficulty, DifficultyRules, TierStep } from './types';
 
 export function rulesFor(difficulty: Difficulty): DifficultyRules {
@@ -8,17 +8,25 @@ export function rulesFor(difficulty: Difficulty): DifficultyRules {
 export type LifeMark = 'locked' | 'used' | 'live';
 
 /**
- * The nine marks on the lives sign, left to right: pre-locked marks first,
- * then lives lost, then lives left. A saved run passes the lives it started with
- * (`SavedRules.config.lives[difficulty]`), and the rest are locked; everything
- * else reads the live rules.
+ * How many marks the sign shows for a run that started with `savedLives` lives: `RUN_LIVES_MARKS` for
+ * a 7-life run (Classic and Adventure), none locked, otherwise `LIVES_MARKS`. Without saved lives
+ * (a challenge, which plays its word tier's lives) it is always `LIVES_MARKS`.
  */
-export function lifeMarks(difficulty: Difficulty, livesLost: number, savedLives?: number): LifeMark[] {
-  const live = rulesFor(difficulty);
-  const lives = savedLives ?? live.lives;
-  const locked = savedLives === undefined ? live.locked : LIVES_MARKS - savedLives;
+export function signMarkCount(savedLives?: number): number {
+  return savedLives === RUN_LIVES_MARKS ? RUN_LIVES_MARKS : LIVES_MARKS;
+}
+
+/**
+ * The marks on the lives sign, left to right: pre-locked marks first, then lives lost, then lives left.
+ * `markCount` is how many marks the sign has (the lives plus the locked marks). A saved run passes the
+ * lives it started with (`SavedRules.config.lives[difficulty]`); everything else reads the live rules.
+ * By default the sign has `signMarkCount(savedLives)` marks.
+ */
+export function lifeMarks(difficulty: Difficulty, livesLost: number, savedLives?: number, markCount = signMarkCount(savedLives)): LifeMark[] {
+  const lives = savedLives ?? rulesFor(difficulty).lives;
+  const locked = Math.max(0, markCount - lives);
   const used = Math.min(Math.max(livesLost, 0), lives);
-  return Array.from({ length: LIVES_MARKS }, (_, i) => {
+  return Array.from({ length: markCount }, (_, i) => {
     if (i < locked) return 'locked';
     if (i < locked + used) return 'used';
     return 'live';

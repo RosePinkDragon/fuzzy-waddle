@@ -4,8 +4,11 @@
  */
 import type { Difficulty, DifficultyRules, TierStep } from './types';
 
-/** The lives sign always shows this many marks; pre-locked ones are drawn faint. */
+/** The lives sign shows this many marks unless the run has `RUN_LIVES_MARKS` lives; pre-locked ones are drawn faint. */
 export const LIVES_MARKS = 9;
+
+/** A run of this many lives (Classic and Adventure) shows this many marks, none locked. Challenges keep `LIVES_MARKS`. */
+export const RUN_LIVES_MARKS = 7;
 
 export const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard'];
 

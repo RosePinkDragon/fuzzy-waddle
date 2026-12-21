@@ -87,6 +87,17 @@ describe('the game screen under saved rules', () => {
     expect(screen.getByLabelText(ui.clueLocked(theme.copy.powerUps[1]))).toBeTruthy();
   });
 
+  it('shows a 7-mark sign with none locked for a saved 7-life run, and nine marks for other lives', async () => {
+    const sevenRules = { ...SAVED, config: mergeGameConfig(SAVED.config, { lives: { easy: 7 } }) };
+    const doc = { ...savedDoc(), rules: sevenRules };
+    await ui2(game(doc, sevenRules));
+    expect(screen.getAllByTestId('life-mark')).toHaveLength(7);
+    expect(screen.getByLabelText(ui.livesLeft(5))).toBeTruthy();
+    await screen.unmount();
+    await ui2(game(savedDoc(), SAVED));
+    expect(screen.getAllByTestId('life-mark')).toHaveLength(9);
+  });
+
   it('names the boss round and the club it enters from the saved ladder', async () => {
     const doc = savedDoc({ hits: 2 });
     const run = { ...doc.run, current: { ...doc.run.current!, isBoss: true } };
@@ -137,6 +148,13 @@ describe('the milestone screen under saved rules', () => {
 });
 
 describe('the flop screen under saved rules', () => {
+  it('shows an empty 7-mark sign for a saved 7-life run', async () => {
+    const sevenRules = { ...SAVED, config: mergeGameConfig(SAVED.config, { lives: { easy: 7 } }) };
+    await ui2(flop({ ...savedDoc(), rules: sevenRules }, sevenRules));
+    expect(screen.getAllByTestId('life-mark')).toHaveLength(7);
+    expect(screen.getByLabelText(ui.livesLeft(0))).toBeTruthy();
+  });
+
   it('shows an empty sign with the saved locked marks and the club from the saved ladder', async () => {
     const doc = savedDoc({ hits: 4, livesLost: 6, status: 'over' });
     await ui2(flop(doc, doc.rules));
