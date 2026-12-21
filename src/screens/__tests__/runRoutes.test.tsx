@@ -2,7 +2,7 @@
  * The run routes (#168): `/play/adventure` and `/play/<theme>/classic` render one `RunScreen` over a slot.
  * These tests mount the real route components over a real run store on an in-memory storage.
  */
-import { fireEvent, render, screen, waitFor, type TestInstance } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as fs from 'fs';
 import * as path from 'path';
 import { StyleSheet } from 'react-native';
@@ -96,9 +96,10 @@ async function stored(scope: RunScope, mode: RunMode) {
 }
 
 const bgOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never)?.backgroundColor;
+type Element = ReturnType<typeof screen.getByTestId>;
 /** The Modal around a sheet's content: the element that owns Android back (`onRequestClose`). */
-function modalOf(el: TestInstance): TestInstance {
-  let node: TestInstance | null = el;
+function modalOf(el: Element): Element {
+  let node: Element | null = el;
   while (node && typeof node.props.onRequestClose !== 'function') node = node.parent;
   if (!node) throw new Error('no Modal around the sheet');
   return node;
