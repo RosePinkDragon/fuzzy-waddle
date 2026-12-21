@@ -1,14 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { poolFor } from '@/data/words';
+import { poolFor, wordById } from '@/data/words';
 import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { BANK_WORDS, word } from '@/game/__tests__/helpers';
 import { lettersOf } from '@/game/answer';
 import { defaultGameConfig, mergeGameConfig, type GameConfigOverride } from '@/game/gameConfig';
 import { REVEAL } from '@/game/powerUps';
 import { seededRng } from '@/game/rng';
-import { beginWord } from '@/game/run';
+import { noteCompleted, recordOf, type WordRecord } from '@/game/adventure';
+import { beginWord, continueRun } from '@/game/run';
+import { reduce, startDoc } from '@/game/runSession';
+import { emptyBag } from '@/game/shuffleBag';
 import type { TierStep, Word } from '@/game/types';
 
 import { letterOrder, POLICIES, presetPlayer, scriptedPlayer, type Player } from '../players';
@@ -299,7 +302,13 @@ describe('rule wiring', () => {
       'drawBoss(bag, pool, env.rng, rules.config.bossCandidates)',
       'drawNext(bag, pool.map((w) => w.id), env.rng)',
       'drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1))',
-      "rules.draw.kind === 'schedule'",
+      'drawAdventure(bag, pool, env.rng,',
+      'tierWeights(rules.draw, run.hits + 1, history)',
+      'previousCategory(history)',
+      'switch (rules.draw.kind)',
+      "case 'bag':",
+      "case 'schedule':",
+      "case 'adventure':",
       'beginWord(run, word, boss)',
     ]) {
       expect(`${call} in drawInto:${body.includes(call)}`).toBe(`${call} in drawInto:true`);
@@ -387,6 +396,47 @@ describe('drawWord', () => {
       expect(tiers).toEqual(['easy', 'easy', 'medium', 'medium', 'hard', 'hard']);
       expect(new Set(ids).size).toBe(6);
     });
+  });
+});
+
+describe('drawWord and the saved-run core on an Adventure run', () => {
+  const bank = makePool(poolFor('adventure', 'medium', DIFFICULTY_ORDER));
+
+  it.each([1, 7, 42])('draw the same words for seed %s, bosses and the category rule included', (seed) => {
+    const levels = 45;
+    const env = { rng: seededRng(seed), content: { pool: poolFor, byId: wordById }, newRunId: () => 'run' };
+    let doc = startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env)!;
+    const viaReduce: string[] = [];
+    for (let level = 1; level <= levels; level += 1) {
+      viaReduce.push(doc.run.current!.word.id);
+      for (const letter of lettersOf(doc.run.current!.word.answer)) {
+        const r = reduce(doc, { type: 'guess', letter }, env);
+        if (r.kind === 'changed') doc = r.doc;
+      }
+      const r = reduce(doc, { type: 'continue' }, env);
+      if (r.kind === 'changed') doc = r.doc;
+    }
+
+    const start = startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, { ...env, rng: seededRng(seed) })!;
+    const rules = bindRules(start.rules.config);
+    const rng = seededRng(seed);
+    const rule = start.rules.draw;
+    if (rule.kind !== 'adventure') throw new Error('not an Adventure rule');
+    let run = rules.startRun('adventure', 'medium');
+    let bag = emptyBag();
+    let history: WordRecord[] = [];
+    const viaDrawWord: string[] = [];
+    for (let level = 1; level <= levels; level += 1) {
+      const drawn = drawWord(rules, run, bag, bank, rng, null, { rule, history });
+      bag = drawn.bag;
+      viaDrawWord.push(drawn.run.current!.word.id);
+      let solved = drawn.run;
+      for (const letter of lettersOf(solved.current!.word.answer)) solved = rules.guess(solved, letter).run;
+      history = noteCompleted({ history }, recordOf(drawn.run, solved, rules.config)!, rule.keep).history;
+      run = continueRun(solved);
+    }
+    expect(viaDrawWord).toEqual(viaReduce);
+    expect(new Set(viaReduce).size).toBe(levels);
   });
 });
 
