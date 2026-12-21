@@ -419,4 +419,32 @@ describe('adventure draw', () => {
   it('throws on an empty pool', () => {
     expect(() => drawAdventure(emptyBag(), [], seededRng(1), { boss: false, weights: weights('easy') })).toThrow();
   });
+
+  it('never returns the last word straight after a refill, over 200 seeds', () => {
+    const pool = Array.from({ length: 4 }, (_, i) => inCategory(`EASY ${i}`, 'easy', `e${i}`, 'filmy'));
+    for (let seed = 0; seed < 200; seed += 1) {
+      const r = drawAdventure({ remaining: [], last: 'e0' }, pool, seededRng(seed), { boss: false, weights: weights('easy') });
+      expect(r.id).not.toBe('e0');
+    }
+  });
+
+  it('treats a bag of ids that left the pool as empty, refills, and keeps every pool word', () => {
+    const pool = Array.from({ length: 3 }, (_, i) => inCategory(`EASY ${i}`, 'easy', `p${i}`, 'filmy'));
+    const poolIds = pool.map((w) => w.id).sort();
+    const r = drawAdventure({ remaining: ['gone1', 'gone2'] }, pool, seededRng(4), { boss: false, weights: weights('easy') });
+    expect(poolIds).toContain(r.id);
+    expect(r.bag.remaining).not.toContain('gone1');
+    expect(r.bag.remaining).not.toContain('gone2');
+    expect([r.id, ...r.bag.remaining].sort()).toEqual(poolIds);
+  });
+
+  it('makes exactly one rng() call on a boss draw from a bag that does not need a refill', () => {
+    const pool = mixed(['filmy', 'khana']);
+    const base = seededRng(6);
+    let calls = 0;
+    const bag: BagState = { remaining: pool.map((w) => w.id) };
+    const r = drawAdventure(bag, pool, () => ((calls += 1), base()), { boss: true, candidates: 3, weights: weights('easy') });
+    expect(pool.map((w) => w.id)).toContain(r.id);
+    expect(calls).toBe(1);
+  });
 });

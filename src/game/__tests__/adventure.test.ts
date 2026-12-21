@@ -79,6 +79,11 @@ describe('pickTier', () => {
     for (let seed = 0; seed < 200; seed += 1) expect(pickTier({ easy: 1, medium: 0, hard: 1 }, seededRng(seed))).not.toBe('medium');
   });
 
+  it('takes the lower tier on the exact boundary of two equal weights', () => {
+    // r = 0.5 * 2 = 1, which is the edge between easy (up to 1) and medium: the code moves on to medium.
+    expect(pickTier({ easy: 1, medium: 1, hard: 0 }, () => 0.5)).toBe('medium');
+  });
+
   it('follows the weights over 10,000 seeds', () => {
     const tally = { easy: 0, medium: 0, hard: 0 };
     for (let seed = 0; seed < 10000; seed += 1) tally[pickTier({ easy: 1, medium: 2, hard: 1 }, seededRng(seed))] += 1;
@@ -153,6 +158,14 @@ describe('recordOf', () => {
     // The count is whole uses: the letters taken off divided by what one use takes off.
     const taken = next.current!.removed.length;
     expect(recordOf(prev, next, 1, lives)!.removes).toBe(taken);
+  });
+
+  it('counts a partial remove as a whole use, rounding up', () => {
+    const prev = spell(start('DON'), 'X');
+    const won = spell(prev, 'DON');
+    // Three letters taken off at two per use is two uses, rounded up.
+    const next = { ...won, current: { ...won.current!, removed: ['Q', 'Z', 'J'] } };
+    expect(recordOf(prev, next, 2, lives)).toMatchObject({ outcome: 'solved', removes: 2 });
   });
 
   it('records a boss win, with the lives it ended with, not the refilled ones', () => {
