@@ -1,0 +1,127 @@
+/**
+ * Adventure's pure helpers: the tier hook that decides which tier a level draws from, and the per-word
+ * records a run keeps. Nothing here reads storage, the clock or a random source of its own. The draw
+ * itself is `drawAdventure` in `shuffleBag.ts`.
+ */
+import { DIFFICULTY_ORDER } from './config';
+import { tierForLevel } from './difficulty';
+import type { RunState } from './run';
+import type { CategoryId, Difficulty, Rng, TierStep } from './types';
+
+/** How likely each tier is for a draw. Weights are relative, not probabilities, so they need not sum to 1. */
+export type TierWeights = Readonly<Record<Difficulty, number>>;
+
+/**
+ * The rule an Adventure run draws its tiers by (frozen in the run's saved rules; copied from `ADVENTURE_RULES`).
+ * Levels up to `calibration.levels` use `calibration.weights`; later levels follow `after`.
+ * The adaptive engine (#31) adds a variant to `after`, a branch in `tierWeights`, and nothing else.
+ */
+export interface AdventureDraw {
+  kind: 'adventure';
+  calibration: { levels: number; weights: TierWeights };
+  after: { kind: 'schedule'; steps: TierStep[] };
+  /** How many word records the run keeps, newest last. */
+  keep: number;
+}
+
+/** One finished word, as the adaptive engine sees it. */
+export interface WordRecord {
+  level: number;
+  tier: Difficulty;
+  category: CategoryId;
+  boss: boolean;
+  /** `lost` can only be a run's last record, because a lost word ends the run. */
+  outcome: 'solved' | 'lost';
+  /** Wrong guesses on the word, including ones an undo gave back. */
+  wrong: number;
+  /** Wrong guesses given back by the undo power-up. */
+  undone: number;
+  /** Letters revealed by the reveal power-up. */
+  reveals: number;
+  /** Uses of the extra-clue power-up. */
+  clues: number;
+  /** Uses of the remove-wrong-letters power-up. */
+  removes: number;
+  /** Lives left when the word finished (0 on a loss). */
+  livesLeft: number;
+}
+
+/** What an Adventure run keeps about itself: its finished words, oldest first. */
+export interface Assessment {
+  history: WordRecord[];
+}
+
+/**
+ * The tier weights for a level, from the run's frozen rule and this run's history only.
+ * The `schedule` rule ignores the history; the adaptive engine will read it. Throws on a level that is
+ * not a whole number from 1.
+ */
+export function tierWeights(rule: AdventureDraw, level: number, _history: readonly WordRecord[]): TierWeights {
+  if (!Number.isSafeInteger(level) || level < 1) throw new Error(`Not a level: ${level}`);
+  if (level <= rule.calibration.levels) return { ...rule.calibration.weights };
+  const tier = tierForLevel(rule.after.steps, level);
+  return { easy: 0, medium: 0, hard: 0, [tier]: 1 };
+}
+
+/**
+ * Picks a tier at random in proportion to its weight, with exactly one `rng()` call. A tier with weight 0
+ * is never picked. Throws on a weight that is negative or not finite, and on weights that are all zero.
+ */
+export function pickTier(weights: TierWeights, rng: Rng): Difficulty {
+  let total = 0;
+  for (const tier of DIFFICULTY_ORDER) {
+    const w = weights[tier];
+    if (!Number.isFinite(w) || w < 0) throw new Error(`Bad tier weight for ${tier}: ${w}`);
+    total += w;
+  }
+  if (!(total > 0)) throw new Error('Tier weights are all zero');
+  const r = rng() * total;
+  let upTo = 0;
+  let last: Difficulty = DIFFICULTY_ORDER[0];
+  for (const tier of DIFFICULTY_ORDER) {
+    if (weights[tier] <= 0) continue;
+    upTo += weights[tier];
+    last = tier;
+    if (r < upTo) return tier;
+  }
+  return last; // rounding at the very top of the range
+}
+
+/**
+ * The record for the word that finished between two states of one run, or null when no word finished
+ * (a guess that doesn't end the word, a power-up, a continue, an abandon). `prev` is the state before the
+ * action and `next` the state after it. The facts come from the word's own play, so a boss win (which resets
+ * lives for the next word) still records the lives it ended with. `removeCount` is how many letters one
+ * remove power-up takes off, and `maxLives` the lives the run started each word with: both from its frozen config.
+ */
+export function recordOf(prev: RunState, next: RunState, removeCount: number, maxLives: number): WordRecord | null {
+  if (prev.status !== 'playing' || !prev.current) return null;
+  if (next.status !== 'solved' && next.status !== 'milestone' && next.status !== 'over') return null;
+  const play = next.current;
+  if (!play || play.word.id !== prev.current.word.id) return null;
+  const lost = next.status === 'over';
+  return {
+    level: prev.hits + 1,
+    tier: play.word.difficulty,
+    category: play.word.category,
+    boss: play.isBoss,
+    outcome: lost ? 'lost' : 'solved',
+    wrong: play.wrong.length,
+    undone: play.undone.length,
+    reveals: play.revealed.length,
+    clues: play.cluesRevealed,
+    removes: Math.ceil(play.removed.length / removeCount),
+    livesLeft: lost ? 0 : Math.max(0, maxLives - prev.livesLost),
+  };
+}
+
+/** The assessment with `record` added at the end, keeping only the newest `keep`. Doesn't change its input. */
+export function noteCompleted(assessment: Assessment, record: WordRecord, keep: number): Assessment {
+  if (!Number.isSafeInteger(keep) || keep < 1) throw new Error(`Not a history size: ${keep}`);
+  return { history: [...assessment.history, record].slice(-keep) };
+}
+
+/** The category of the last finished word, which the next draw avoids. Undefined before the first word ends. */
+export function previousCategory(history: readonly WordRecord[]): CategoryId | undefined {
+  return history.length ? history[history.length - 1].category : undefined;
+}
