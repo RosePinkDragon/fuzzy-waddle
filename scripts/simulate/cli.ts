@@ -5,7 +5,7 @@
 import { CATEGORY_IDS, poolFor } from '@/data/words';
 import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { defaultGameConfig } from '@/game/gameConfig';
-import type { Difficulty, RunMode, ThemeId } from '@/game/types';
+import type { Difficulty, ThemeId } from '@/game/types';
 
 import { letterOrder, POLICIES, POLICY_NAMES, PRESET_NAMES, presetPlayer, type Policy, type PresetName } from './players';
 import { compare, deepestClub, renderCompare, renderJson, renderText, summarize, type ReportContext } from './report';
@@ -23,13 +23,15 @@ export interface Io {
 
 const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
-const MODES: readonly RunMode[] = [...DIFFICULTY_ORDER, 'classic'];
+/** The simulator plays the difficulties and Classic; Adventure has no simulator mode yet. */
+type SimMode = Difficulty | 'classic';
+const MODES: readonly SimMode[] = [...DIFFICULTY_ORDER, 'classic'];
 
 export interface CliOptions {
   runs: number;
   seed: number;
   theme: ThemeId;
-  difficulty: RunMode;
+  difficulty: SimMode;
   preset: PresetName;
   powerUps: Policy['name'];
   bags: BagMode;
