@@ -1,9 +1,12 @@
 import { answerProblem, lettersOf } from '@/game/answer';
-import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
+import { CLASSIC_RULES, DIFFICULTY_ORDER, INCLUDE_DRAFT_WORDS } from '@/game/config';
+import { poolDifficulties } from '@/game/difficulty';
 import { layoutTiles } from '@/game/tileLayout';
 import type { ThemeId } from '@/game/types';
 
 import { ALL_WORDS, CATEGORY_IDS, RAW_BANKS, poolFor, wordById } from '..';
+
+const playable = (w: { status: string }) => w.status === 'approved' || (INCLUDE_DRAFT_WORDS && w.status === 'draft');
 
 const MAX_CLUE = 90;
 // Longest single word that still fits at the 26px minimum on a 360px-wide phone.
@@ -87,6 +90,24 @@ describe('word bank', () => {
       const [first, second] = CLASSIC_RULES.schedule;
       expect(pool.filter((w) => w.difficulty === first.tier).length).toBeGreaterThanOrEqual(second.from - first.from);
     }
+  });
+
+  it('gives the adventure scope every category, and leaves each category pool as the direct filter has it', () => {
+    for (const d of DIFFICULTY_ORDER) {
+      const all = poolFor('adventure', d);
+      expect(new Set(all.map((w) => w.category))).toEqual(new Set(CATEGORY_IDS));
+      expect(all.map((w) => w.id).sort()).toEqual(
+        CATEGORY_IDS.flatMap((c) => poolFor(c, d)).map((w) => w.id).sort(),
+      );
+      for (const c of CATEGORY_IDS) {
+        const direct = ALL_WORDS.filter((w) => w.category === c && poolDifficulties(d).includes(w.difficulty) && playable(w));
+        expect(poolFor(c, d).map((w) => w.id)).toEqual(direct.map((w) => w.id));
+      }
+    }
+  });
+
+  it('honours the tiers a saved run was started with, for the adventure scope too', () => {
+    expect(new Set(poolFor('adventure', 'medium', ['hard']).map((w) => w.difficulty))).toEqual(new Set(['hard']));
   });
 
   it('draws each theme only from its own category', () => {
