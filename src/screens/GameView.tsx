@@ -83,7 +83,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           status={!saved && compact ? { text: unsaved.gameChip, a11yLabel: unsaved.gameStrip } : undefined}
         />
       ) : (
-        <Header label={challenge.label} title={`${theme.copy.name} · ${challenge.oneWord}`} onBack={onBack} backLabel={challenge.home} />
+        <Header mark label={challenge.label} title={`${theme.copy.name} · ${challenge.oneWord}`} onBack={onBack} backLabel={challenge.home} />
       )}
       {mode === 'run' && <ProgressRow progress={rungs.progress(run.hits)} label={progressLabel(run, rungs)} />}
       {mode === 'run' && !saved && !compact && (
