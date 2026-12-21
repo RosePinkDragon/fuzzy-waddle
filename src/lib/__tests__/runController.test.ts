@@ -1,20 +1,28 @@
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
-import { parseDoc, type SlotDoc } from '@/game/runSnapshot';
-import type { Difficulty, ThemeId, Word } from '@/game/types';
-import { bankContent, BANK_WORDS } from '@/game/__tests__/helpers';
+import { CATEGORIES, parseDoc, type SlotDoc } from '@/game/runSnapshot';
+import type { Difficulty, RunMode, RunScope, ThemeId, Word } from '@/game/types';
+import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
+import { THEME_ORDER } from '@/themes/themes';
 
 import { subscribeLifecycle, type LifecycleEnv } from '../device';
 import {
   bestForTheme,
   bestOf,
+  chooseSlot,
   createRunController,
+  enterSlot,
+  inspectHome,
   inspectSlots,
   markRecoveryShown,
+  noteRecovery,
   pendingRecoveries,
+  recoveryShown,
   resetRecoveryRegistry,
+  startFresh,
   startNewRun,
   tapRecoveryCard,
+  type SlotCard,
   type RunController,
 } from '../runController';
 import { createRunStore, type RawStorage, type RunStore } from '../runStore';
@@ -686,7 +694,7 @@ describe('recovery', () => {
     expect(a.controller.getSnapshot()).toMatchObject({ phase: 'recoveryPending', doc: null });
     expect(a.calls.open).toBe(0);
     expect(storage.data.get(keys.run('filmy', 'easy'))).toBe(unsupported);
-    expect(pendingRecoveries('filmy')).toEqual([{ theme: 'filmy', difficulty: 'easy', reason: 'unsupported', best: null }]);
+    expect(pendingRecoveries('filmy')).toEqual([{ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null }]);
     a.controller.leave();
     await a.controller.return();
     expect(a.calls.open).toBe(0);
@@ -835,7 +843,7 @@ describe('picker helpers', () => {
     const { store, calls } = spied(makeStore(storage));
     expect(await startNewRun('filmy', 'easy', 'seen-before', store)).toBe('changed');
     expect(calls.act).toEqual([]);
-    expect(pendingRecoveries('filmy')).toEqual([{ theme: 'filmy', difficulty: 'easy', reason: 'unsupported', best: null }]);
+    expect(pendingRecoveries('filmy')).toEqual([{ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null }]);
     expect(stored(storage).revision).toBe(0);
   });
 
@@ -1042,5 +1050,327 @@ describe('the store reports unsaved on inspect', () => {
     const ended = await store.act('filmy', 'easy', out.doc, { type: 'abandon' });
     if (ended.kind !== 'saved') throw new Error('not saved');
     expect(await store.inspect('filmy', 'easy')).toEqual({ kind: 'terminal', doc: ended.doc, unsaved: null });
+  });
+});
+
+// ---------- any slot (#165) ----------
+
+describe('a controller on any slot', () => {
+  /** Records every key read or written, so a test can say a difficulty slot was never touched. */
+  class SpyStorage extends FakeStorage {
+    reads: string[] = [];
+    async read(key: string): Promise<RawRead> {
+      this.reads.push(key);
+      return super.read(key);
+    }
+  }
+  const SLOTS: [RunScope, RunMode][] = [
+    ['filmy', 'classic'],
+    ['adventure', 'adventure'],
+  ];
+  const DIFFICULTY_KEYS = (scope: RunScope) => (['easy', 'medium', 'hard'] as const).map((d) => keys.run(scope, d));
+
+  let seq = 0;
+  const scoped = (storage: FakeStorage, seed = 1): RunStore =>
+    createRunStore({ storage, rng: seededRng(seed), content: scopedContent(MIXED_WORDS), newRunId: () => `slot-${seed}-${(seq += 1)}` });
+  const storedAt = (storage: FakeStorage, scope: RunScope, mode: RunMode): SlotDoc => {
+    const r = parseDoc(storage.data.get(keys.run(scope, mode))!, scope, mode);
+    if (!r.ok) throw new Error(`stored doc invalid: ${r.detail}`);
+    return r.doc;
+  };
+  const makeAt = (storage: FakeStorage, scope: RunScope, mode: RunMode, seed = 1) => {
+    const { store, calls } = spied(scoped(storage, seed));
+    return { controller: createRunController(scope, mode, { store, pauseMs: PAUSE }), calls, store };
+  };
+
+  it.each(SLOTS)('opens, plays, saves and restarts %s:%s under its own key only', async (scope, mode) => {
+    const storage = new SpyStorage();
+    const { controller } = makeAt(storage, scope, mode);
+    await controller.start();
+    expect(controller.getSnapshot()).toMatchObject({ phase: 'ready', saved: true });
+    expect(docOf(controller)).toMatchObject({ theme: scope, mode });
+
+    await solve(controller);
+    expect(docOf(controller).run.status).toBe('solved');
+    await wait(PAUSE);
+    expect(docOf(controller).run.hits).toBe(1);
+    expect(storedAt(storage, scope, mode)).toEqual(docOf(controller));
+
+    await lose(controller);
+    expect(docOf(controller).terminal).toBeTruthy();
+    await controller.restart();
+    expect(docOf(controller)).toMatchObject({ terminal: null, run: { hits: 0 } });
+    expect(docOf(controller).best).toEqual({ hits: 1, club: null });
+
+    // Nothing in this slot's life read, wrote or opened a difficulty slot.
+    expect([...storage.reads, ...storage.writes].filter((k) => k.startsWith('run:') && k !== keys.run(scope, mode))).toEqual([]);
+    for (const k of DIFFICULTY_KEYS(scope)) expect(storage.data.has(k)).toBe(false);
+  });
+
+  it.each(SLOTS)('resumes %s:%s after a restart of the app', async (scope, mode) => {
+    const storage = new FakeStorage();
+    const first = makeAt(storage, scope, mode, 1);
+    await first.controller.start();
+    await first.controller.press(wrongLetters(first.controller)[0]);
+    const saved = docOf(first.controller);
+    first.controller.dispose();
+
+    const second = makeAt(storage, scope, mode, 2);
+    await second.controller.start();
+    expect(docOf(second.controller)).toEqual(saved);
+  });
+
+  it.each(SLOTS)('recovers bad data in %s:%s with a notice first, keyed by scope and mode', async (scope, mode) => {
+    const storage = new FakeStorage();
+    storage.data.set(keys.run(scope, mode), JSON.stringify({ schema: 999 }));
+    const { controller } = makeAt(storage, scope, mode);
+    await controller.start();
+    expect(controller.getSnapshot().phase).toBe('recoveryPending');
+    expect(pendingRecoveries('filmy')).toEqual([]);
+    expect(recoveryShown(scope, mode)).toBe(false);
+
+    expect(tapRecoveryCard(scope, mode)).toBe('show notice');
+    expect(recoveryShown(scope, mode)).toBe(true);
+    // The same scope in a difficulty, or the other slot, is untouched.
+    expect(recoveryShown(scope, 'easy')).toBe(false);
+    expect(tapRecoveryCard(scope, mode)).toBe('navigate');
+
+    const again = makeAt(storage, scope, mode, 3);
+    await again.controller.start();
+    expect(again.controller.getSnapshot()).toMatchObject({ phase: 'ready', doc: { theme: scope, mode } });
+  });
+
+  it('keeps a Classic notice apart from the same theme\'s difficulty notice', () => {
+    noteRecovery({ scope: 'filmy', mode: 'classic', reason: 'corrupt', best: null });
+    noteRecovery({ scope: 'filmy', mode: 'easy', reason: 'corrupt', best: null });
+    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['easy']);
+    markRecoveryShown('filmy', 'easy');
+    expect(recoveryShown('filmy', 'classic')).toBe(false);
+    expect(recoveryShown('adventure', 'adventure')).toBe(false);
+  });
+
+  it('keeps one category\'s Classic notice apart from another category\'s', () => {
+    noteRecovery({ scope: 'filmy', mode: 'classic', reason: 'corrupt', best: null });
+    noteRecovery({ scope: 'khana', mode: 'classic', reason: 'corrupt', best: null });
+    markRecoveryShown('filmy', 'classic');
+    expect(recoveryShown('filmy', 'classic')).toBe(true);
+    expect(recoveryShown('khana', 'classic')).toBe(false);
+    expect(recoveryShown('adventure', 'adventure')).toBe(false);
+  });
+});
+
+describe('the home slots', () => {
+  let seq = 0;
+  const homeStore = (storage: FakeStorage, seed = 1): RunStore =>
+    createRunStore({ storage, rng: seededRng(seed), content: scopedContent(MIXED_WORDS), newRunId: () => `home-${seed}-${(seq += 1)}` });
+  const saved = (doc: SlotDoc): SlotCard => ({ kind: 'saved', doc, unsaved: null });
+  const aDoc = async (storage: FakeStorage, scope: RunScope, mode: RunMode): Promise<SlotDoc> => {
+    const out = await homeStore(storage).open(scope, mode);
+    if (out.kind === 'empty') throw new Error('empty');
+    return out.doc;
+  };
+
+  /** Opens a slot on a store and ends its run, so its card is `fresh` with a terminal run id. */
+  const endRun = async (storage: FakeStorage, scope: RunScope, mode: RunMode, seed = 1): Promise<SlotDoc> => {
+    const store = homeStore(storage, seed);
+    const out = await store.open(scope, mode);
+    if (out.kind === 'empty') throw new Error('empty');
+    const ended = await store.act(scope, mode, out.doc, { type: 'abandon' });
+    if (ended.kind !== 'saved') throw new Error('not saved');
+    return out.doc;
+  };
+
+  it('inspectHome returns six cards: five categories in Classic, then Adventure, and writes nothing', async () => {
+    const storage = new FakeStorage();
+    const home = await inspectHome(homeStore(storage));
+    expect(home.map((c) => `${c.scope}:${c.mode}`)).toEqual([
+      'filmy:classic',
+      'khana:classic',
+      'safar:classic',
+      'cricket:classic',
+      'tyohar:classic',
+      'adventure:adventure',
+    ]);
+    for (const c of home) expect(c).toMatchObject({ card: { kind: 'fresh', best: null, terminalRunId: null }, best: null });
+    expect(storage.writes).toEqual([]);
+  });
+
+  it('inspectHome shows a saved run, a finished run, bad data and unreadable data per card', async () => {
+    const storage = new FakeStorage();
+    const filmy = await aDoc(storage, 'filmy', 'classic');
+    const khana = await endRun(storage, 'khana', 'classic');
+    storage.data.set(keys.run('safar', 'classic'), JSON.stringify({ schema: 999 }));
+    storage.unreadable.add(keys.run('adventure', 'adventure'));
+
+    const [f, k, s, c, , a] = await inspectHome(homeStore(storage, 2));
+    expect(f.card).toEqual(saved(filmy));
+    expect(k.card).toEqual({ kind: 'fresh', best: null, terminalRunId: khana.runId });
+    expect(s.card).toEqual({ kind: 'recovery', reason: 'unsupported', best: null });
+    expect(c.card.kind).toBe('fresh');
+    expect(a.card).toEqual({ kind: 'unavailable', best: null });
+  });
+
+  it('a stored run:filmy:hard best with no Classic document gives a null Classic best', async () => {
+    const storage = new FakeStorage();
+    const hard = makeSlot(storage, 'filmy', 'hard');
+    await hard.start();
+    await solve(hard);
+    hard.dispose();
+    const store = homeStore(storage, 2);
+    const open = await store.open('filmy', 'hard');
+    if (open.kind === 'empty') throw new Error('empty');
+    await store.act('filmy', 'hard', open.doc, { type: 'abandon' });
+    expect(stored(storage, 'filmy', 'hard').best).toEqual({ hits: 1, club: null });
+    storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 9, club: null }));
+
+    const [filmy] = await inspectHome(homeStore(storage, 2));
+    expect(filmy.best).toBeNull();
+    expect(filmy.card).toEqual({ kind: 'fresh', best: null, terminalRunId: null });
+  });
+
+  it('the Classic best reads only run:<theme>:classic, and the Adventure best only run:adventure:adventure', async () => {
+    const storage = new FakeStorage();
+    const a = makeSlot(storage, 'filmy', 'classic');
+    await a.start();
+    await solve(a);
+    a.dispose();
+    const store = homeStore(storage);
+    const open = await store.open('filmy', 'classic');
+    if (open.kind === 'empty') throw new Error('empty');
+    await store.act('filmy', 'classic', open.doc, { type: 'abandon' });
+    const adventure = await aDoc(storage, 'adventure', 'adventure');
+
+    const home = await inspectHome(homeStore(storage, 3));
+    expect(home[0].best).toEqual({ hits: 1, club: null });
+    expect(home[5].best).toBeNull();
+    expect(home[5].card).toEqual(saved(adventure));
+    expect(home.slice(1, 5).map((c) => c.best)).toEqual([null, null, null, null]);
+  });
+
+  it('opening the home and entering Classic leave old difficulty slot bytes unchanged', async () => {
+    const storage = new FakeStorage();
+    const medium = makeSlot(storage, 'filmy', 'medium');
+    await medium.start();
+    await solve(medium);
+    medium.dispose();
+    storage.data.set(keys.run('khana', 'hard'), JSON.stringify({ schema: 999 }));
+    storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 8, club: 50 }));
+    storage.data.set(keys.bag('filmy', 'easy'), JSON.stringify({ remaining: ['lagaan'], last: 'pk' }));
+    const oldKeys = [keys.run('filmy', 'medium'), keys.run('khana', 'hard'), keys.best('filmy', 'easy'), keys.bag('filmy', 'easy')];
+    const before = oldKeys.map((k) => storage.data.get(k));
+    expect(before.every((v) => typeof v === 'string')).toBe(true);
+    const writesBefore = storage.writes.length;
+
+    const store = homeStore(storage, 2);
+    const cards = await inspectHome(store);
+    expect(await enterSlot('filmy', 'classic', cards[0].card, store)).toBe('navigate');
+    expect(await enterSlot('khana', 'classic', cards[1].card, store)).toBe('navigate');
+    const opened = await store.open('filmy', 'classic');
+    if (opened.kind === 'empty') throw new Error('empty');
+    expect(await startFresh('filmy', 'classic', opened.doc.runId, store)).toBe('navigate');
+
+    expect(oldKeys.map((k) => storage.data.get(k))).toEqual(before);
+    expect(new Set(storage.writes.slice(writesBefore))).toEqual(new Set([keys.run('filmy', 'classic')]));
+  });
+
+  describe('chooseSlot', () => {
+    const doc = { runId: 'r1' } as SlotDoc;
+    it.each<[string, SlotCard, ReturnType<typeof chooseSlot>]>([
+      ['a saved run', { kind: 'saved', doc, unsaved: null }, { kind: 'prompt' }],
+      ['a run only in memory', { kind: 'saved', doc, unsaved: 'write-failed' }, { kind: 'prompt' }],
+      ['a finished run', { kind: 'fresh', best: { hits: 3, club: null }, terminalRunId: 'r9' }, { kind: 'start', seenRunId: 'r9' }],
+      ['a never-played slot', { kind: 'fresh', best: null, terminalRunId: null }, { kind: 'navigate' }],
+      ['a slot with only a best', { kind: 'fresh', best: { hits: 3, club: null }, terminalRunId: null }, { kind: 'navigate' }],
+      ['bad data', { kind: 'recovery', reason: 'corrupt', best: null }, { kind: 'navigate' }],
+      ['unreadable storage', { kind: 'unavailable', best: null }, { kind: 'navigate' }],
+    ])('%s', (_name, card, choice) => {
+      expect(chooseSlot(card)).toEqual(choice);
+    });
+  });
+
+  describe('entering and starting fresh', () => {
+    it('a saved run asks and writes nothing; Resume is just navigating', async () => {
+      const storage = new FakeStorage();
+      const doc = await aDoc(storage, 'filmy', 'classic');
+      const writes = storage.writes.length;
+      expect(await enterSlot('filmy', 'classic', saved(doc), homeStore(storage, 2))).toBe('prompt');
+      expect(storage.writes).toHaveLength(writes);
+    });
+
+    it('a finished run starts a new run from its own run id, then navigates', async () => {
+      const storage = new FakeStorage();
+      const doc = await endRun(storage, 'adventure', 'adventure');
+      const store = homeStore(storage, 2);
+      const [, , , , , card] = await inspectHome(store);
+      expect(card.card).toEqual({ kind: 'fresh', best: null, terminalRunId: doc.runId });
+      expect(await enterSlot('adventure', 'adventure', card.card, store)).toBe('navigate');
+      const fresh = parseDoc(storage.data.get(keys.run('adventure', 'adventure'))!, 'adventure', 'adventure');
+      if (!fresh.ok) throw new Error('invalid');
+      expect(fresh.doc).toMatchObject({ terminal: null, run: { hits: 0 } });
+      expect(fresh.doc.runId).not.toBe(doc.runId);
+    });
+
+    it('a never-played slot, bad data and unreadable data navigate without writing', async () => {
+      const storage = new FakeStorage();
+      const store = homeStore(storage);
+      expect(await enterSlot('khana', 'classic', { kind: 'fresh', best: null, terminalRunId: null }, store)).toBe('navigate');
+      expect(await enterSlot('khana', 'classic', { kind: 'recovery', reason: 'corrupt', best: null }, store)).toBe('navigate');
+      expect(await enterSlot('khana', 'classic', { kind: 'unavailable', best: null }, store)).toBe('navigate');
+      expect(storage.writes).toEqual([]);
+    });
+
+    it("a 'changed' result does not navigate and writes nothing on a run id mismatch", async () => {
+      const storage = new FakeStorage();
+      const doc = await aDoc(storage, 'filmy', 'classic');
+      const writes = storage.writes.length;
+      const store = homeStore(storage, 2);
+      expect(await startFresh('filmy', 'classic', 'a-run-the-player-never-saw', store)).toBe('changed');
+      expect(await enterSlot('filmy', 'classic', { kind: 'fresh', best: null, terminalRunId: 'an-old-run' }, store)).toBe('changed');
+      expect(storage.writes).toHaveLength(writes);
+      expect(storage.data.get(keys.run('filmy', 'classic'))).toContain(doc.runId);
+
+      // A slot whose data turned out bad records its notice and doesn't navigate either.
+      storage.data.set(keys.run('khana', 'classic'), JSON.stringify({ schema: 999 }));
+      expect(await startFresh('khana', 'classic', 'x', store)).toBe('changed');
+      expect(recoveryShown('khana', 'classic')).toBe(false);
+    });
+
+    it('Start fresh settles the in-progress hits into the best without ever lowering it', async () => {
+      const storage = new FakeStorage();
+      const solveOne = async (seed: number) => {
+        const c = makeSlot(storage, 'filmy', 'classic', seed);
+        await c.start();
+        await solve(c);
+        c.dispose();
+        return docOf(c);
+      };
+      // 1 hit in progress: Start fresh makes it the best.
+      const first = await solveOne(1);
+      const store = homeStore(storage, 5);
+      expect(await startFresh('filmy', 'classic', first.runId, store)).toBe('navigate');
+      let now = parseDoc(storage.data.get(keys.run('filmy', 'classic'))!, 'filmy', 'classic');
+      if (!now.ok) throw new Error('invalid');
+      expect(now.doc).toMatchObject({ best: { hits: 1, club: null }, run: { hits: 0, status: 'playing' } });
+      expect(now.doc.runId).not.toBe(first.runId);
+
+      // 0 hits in progress: Start fresh again keeps the best at 1.
+      const [card] = await inspectHome(store);
+      if (card.card.kind !== 'saved') throw new Error('not saved');
+      expect(await startFresh('filmy', 'classic', card.card.doc.runId, store)).toBe('navigate');
+      now = parseDoc(storage.data.get(keys.run('filmy', 'classic'))!, 'filmy', 'classic');
+      if (!now.ok) throw new Error('invalid');
+      expect(now.doc.best).toEqual({ hits: 1, club: null });
+    });
+  });
+
+  /** A controller over the scoped bank; it plays with the helpers above. */
+  function makeSlot(storage: FakeStorage, scope: RunScope, mode: RunMode, seed = 1): RunController {
+    return createRunController(scope, mode, { store: homeStore(storage, seed), pauseMs: PAUSE });
+  }
+});
+
+describe('the home order', () => {
+  it('lists the categories in the same order the themes do', () => {
+    expect([...CATEGORIES]).toEqual(THEME_ORDER);
   });
 });

@@ -17,51 +17,55 @@
  *   (extra return events are merged into it), which picks up a run another tab
  *   moved on, then re-arms the timer.
  *
+ * Works on any slot: a `(scope, mode)` pair is a category with a difficulty or `classic`, or `adventure`
+ * with `adventure` (see `isSlot`).
+ *
  * Challenges never come here (see `hooks/useChallenge`).
  */
 import { DIFFICULTY_ORDER, SOLVED_PAUSE_MS } from '@/game/config';
 import type { PowerUpEffect, PowerUpSlot } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
-import { betterBest, type BestScore, type SlotDoc } from '@/game/runSnapshot';
+import { betterBest, CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type MigrationInfo, type SessionAction } from '@/game/runSession';
-import type { Difficulty, ThemeId } from '@/game/types';
+import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
 
 import { runStore, type ActResult, type OpenOutcome, type RecoveryReason, type RunStore, type SlotView, type UnsavedCause } from './runStore';
 
 // ---------- recovery registry ----------
 
 /** Corrupt or unsupported data the player hasn't been told about yet. */
-export interface RecoveryEntry {
-  theme: ThemeId;
-  difficulty: Difficulty;
+export interface RecoveryEntry<M extends RunMode = RunMode> {
+  scope: RunScope;
+  mode: M;
   reason: RecoveryReason;
   /** The best that survived, if any. */
   best: BestScore | null;
 }
 
-const slotKey = (theme: ThemeId, difficulty: Difficulty) => `${theme}:${difficulty}`;
+/** The registry is keyed by scope and mode, so Classic and Adventure slots have their own notices. */
+const slotKey = (scope: RunScope, mode: RunMode) => `${scope}:${mode}`;
 const pending = new Map<string, RecoveryEntry>();
 const shown = new Set<string>();
 
 /** Remembers that a slot's data was replaced, unless its notice was already shown this session. */
 export function noteRecovery(entry: RecoveryEntry): void {
-  const key = slotKey(entry.theme, entry.difficulty);
+  const key = slotKey(entry.scope, entry.mode);
   if (!shown.has(key)) pending.set(key, entry);
 }
 
 /** True while a slot's recovery notice is waiting to be shown. */
-function recoveryPending(theme: ThemeId, difficulty: Difficulty): boolean {
-  return pending.has(slotKey(theme, difficulty));
+function recoveryPending(scope: RunScope, mode: RunMode): boolean {
+  return pending.has(slotKey(scope, mode));
 }
 
 /** True once the recovery notice for a slot has been shown this session. */
-export function recoveryShown(theme: ThemeId, difficulty: Difficulty): boolean {
-  return shown.has(slotKey(theme, difficulty));
+export function recoveryShown(scope: RunScope, mode: RunMode): boolean {
+  return shown.has(slotKey(scope, mode));
 }
 
 /** Records that the player has seen (or dismissed) the notice for a slot. */
-export function markRecoveryShown(theme: ThemeId, difficulty: Difficulty): void {
-  const key = slotKey(theme, difficulty);
+export function markRecoveryShown(scope: RunScope, mode: RunMode): void {
+  const key = slotKey(scope, mode);
   shown.add(key);
   pending.delete(key);
 }
@@ -75,15 +79,18 @@ export type RecoveryTap = 'show notice' | 'navigate';
  * card whose notice was already shown, says `'navigate'`: the route then opens the slot as `recovered`
  * and goes straight to the game, with no redirect back to the picker.
  */
-export function tapRecoveryCard(theme: ThemeId, difficulty: Difficulty): RecoveryTap {
-  if (recoveryShown(theme, difficulty)) return 'navigate';
-  markRecoveryShown(theme, difficulty);
+export function tapRecoveryCard(scope: RunScope, mode: RunMode): RecoveryTap {
+  if (recoveryShown(scope, mode)) return 'navigate';
+  markRecoveryShown(scope, mode);
   return 'show notice';
 }
 
 /** Notices still waiting for a theme, in difficulty order. */
-export function pendingRecoveries(theme: ThemeId): RecoveryEntry[] {
-  return DIFFICULTY_ORDER.flatMap((d) => pending.get(slotKey(theme, d)) ?? []);
+export function pendingRecoveries(theme: ThemeId): RecoveryEntry<Difficulty>[] {
+  return DIFFICULTY_ORDER.flatMap((d) => {
+    const entry = pending.get(slotKey(theme, d));
+    return entry ? [entry as RecoveryEntry<Difficulty>] : [];
+  });
 }
 
 /** Forgets every notice and what was shown. For tests. */
@@ -140,8 +147,8 @@ export interface RunController {
 const INITIAL: RunSnapshot = { phase: 'loading', doc: null, saved: true, notice: null, isNewBest: false };
 
 export function createRunController(
-  theme: ThemeId,
-  difficulty: Difficulty,
+  scope: RunScope,
+  mode: RunMode,
   { store = runStore, pauseMs = SOLVED_PAUSE_MS }: RunControllerOptions = {},
 ): RunController {
   let snapshot: RunSnapshot = INITIAL;
@@ -211,11 +218,11 @@ export function createRunController(
       migration = out.migration;
       recovery = out.recovery;
     } else saved = out.saved;
-    if (recovery && !recoveryShown(theme, difficulty)) {
-      noteRecovery({ theme, difficulty, reason: recovery, best: out.doc.best });
+    if (recovery && !recoveryShown(scope, mode)) {
+      noteRecovery({ scope, mode, reason: recovery, best: out.doc.best });
     }
     // The notice comes first: a later open (a return, a stale) must not hide a notice nobody has seen.
-    if (recoveryPending(theme, difficulty)) phase = 'recoveryPending';
+    if (recoveryPending(scope, mode)) phase = 'recoveryPending';
     // A notice explains one run's word swap; it doesn't follow the player into a different run.
     const notice: RunNotice | null = migration
       ? { kind: 'wordReplaced', migration }
@@ -228,7 +235,7 @@ export function createRunController(
 
   /** Opens the slot and adopts the result. Call it from inside a queued job. */
   async function openAndAdopt(): Promise<void> {
-    adopt(await store.open(theme, difficulty));
+    adopt(await store.open(scope, mode));
   }
 
   /**
@@ -245,7 +252,7 @@ export function createRunController(
     return enqueue(async (): Promise<R | null> => {
       const doc = snapshot.doc;
       if (forEpoch !== epoch || snapshot.phase !== 'ready' || !doc || doc.runId !== forRun || !allowed(doc)) return null;
-      const result = await store.act(theme, difficulty, { runId: doc.runId, revision: doc.revision }, action);
+      const result = await store.act(scope, mode, { runId: doc.runId, revision: doc.revision }, action);
       if (result.kind === 'saved' || result.kind === 'unsaved') {
         // A notice explains one run's word swap: an action that moved to a different run (a new run) ends it.
         update({
@@ -289,10 +296,10 @@ export function createRunController(
         return startPromise;
       }
       startPromise = enqueue(async () => {
-        const view = await store.inspect(theme, difficulty);
-        if (view.kind === 'unreadable' && view.reason !== 'unavailable' && !recoveryShown(theme, difficulty)) {
+        const view = await store.inspect(scope, mode);
+        if (view.kind === 'unreadable' && view.reason !== 'unavailable' && !recoveryShown(scope, mode)) {
           // Replacing bad data silently would hide that a run ended: show the notice first.
-          noteRecovery({ theme, difficulty, reason: view.reason, best: view.best });
+          noteRecovery({ scope, mode, reason: view.reason, best: view.best });
           update({ phase: 'recoveryPending', doc: null, saved: true });
           return;
         }
@@ -386,7 +393,10 @@ export function bestOf(view: SlotView): BestScore | null {
   return view.kind === 'resumable' || view.kind === 'terminal' ? view.doc.best : view.best;
 }
 
-/** The best across all difficulties of a theme (for home). */
+/**
+ * The best across all difficulties of a theme. Only the current home and difficulty picker use it, and
+ * #170 (the new home) deletes it: Classic reads `run:<theme>:classic` alone (see `inspectHome`).
+ */
 export async function bestForTheme(theme: ThemeId, store: RunStore = runStore): Promise<BestScore | null> {
   const views = await Promise.all(DIFFICULTY_ORDER.map((d) => store.inspect(theme, d)));
   return views.reduce<BestScore | null>((a, v) => betterBest(a, bestOf(v)), null);
@@ -400,19 +410,86 @@ export async function bestForTheme(theme: ThemeId, store: RunStore = runStore): 
  * recovery notice is recorded so the picker still shows it.
  */
 export async function startNewRun(
-  theme: ThemeId,
-  difficulty: Difficulty,
+  scope: RunScope,
+  mode: RunMode,
   seenRunId: string,
   store: RunStore = runStore,
 ): Promise<'started' | 'changed'> {
-  const out = await store.open(theme, difficulty);
+  const out = await store.open(scope, mode);
   if (out.kind === 'empty') return 'changed';
   const recovery = out.kind === 'recovered' ? out.reason : out.kind === 'unsaved' ? out.recovery : undefined;
   if (recovery) {
-    noteRecovery({ theme, difficulty, reason: recovery, best: out.doc.best });
+    noteRecovery({ scope, mode, reason: recovery, best: out.doc.best });
     return 'changed';
   }
   if (out.doc.runId !== seenRunId) return 'changed';
-  const result = await store.act(theme, difficulty, { runId: out.doc.runId, revision: out.doc.revision }, { type: 'newRun' });
+  const result = await store.act(scope, mode, { runId: out.doc.runId, revision: out.doc.revision }, { type: 'newRun' });
   return result.kind === 'saved' || result.kind === 'unsaved' ? 'started' : 'changed';
+}
+
+// ---------- home ----------
+
+/** One card on the home: a Classic category or Adventure, with what its slot holds. */
+export interface HomeCard {
+  scope: RunScope;
+  mode: RunMode;
+  card: SlotCard;
+  /** This slot's own best. Classic reads `run:<theme>:classic` only, Adventure `run:adventure:adventure` only. */
+  best: BestScore | null;
+}
+
+/** The slots the home shows, in order: the five categories in Classic, then Adventure. */
+export const HOME_SLOTS: readonly { scope: RunScope; mode: RunMode }[] = [
+  ...CATEGORIES.map((t) => ({ scope: t, mode: 'classic' as const })),
+  { scope: 'adventure', mode: 'adventure' },
+];
+
+/**
+ * Reads the six home slots without drawing or writing anything. Old difficulty slots (`run:<theme>:easy`
+ * and so on) are never read, opened or deleted here, so a stored difficulty best never reaches a Classic card.
+ */
+export async function inspectHome(store: RunStore = runStore): Promise<HomeCard[]> {
+  const views = await Promise.all(HOME_SLOTS.map((s) => store.inspect(s.scope, s.mode)));
+  return HOME_SLOTS.map((s, i) => ({ ...s, card: cardOf(views[i]), best: bestOf(views[i]) }));
+}
+
+/** What a tap on a home card does first. */
+export type SlotChoice =
+  /** Ask Resume or Start fresh. */
+  | { kind: 'prompt' }
+  /** The last run ended: start a new one (from this finished run) and then go in. */
+  | { kind: 'start'; seenRunId: string }
+  /** Go straight to the run route, which opens the slot (and shows any recovery notice). */
+  | { kind: 'navigate' };
+
+/** Pure: a saved run (even one only in memory) asks; a finished run starts a new one; the rest navigate. */
+export function chooseSlot(card: SlotCard): SlotChoice {
+  switch (card.kind) {
+    case 'saved':
+      return { kind: 'prompt' };
+    case 'fresh':
+      return card.terminalRunId ? { kind: 'start', seenRunId: card.terminalRunId } : { kind: 'navigate' };
+    case 'recovery':
+    case 'unavailable':
+      return { kind: 'navigate' };
+  }
+}
+
+/** What the home does after a choice: `'changed'` means the slot moved on, so refresh and don't navigate. */
+export type SlotEntry = 'prompt' | 'navigate' | 'changed';
+
+/** Runs a card's choice. A finished run starts its new run first, and a `'changed'` result never navigates. */
+export async function enterSlot(scope: RunScope, mode: RunMode, card: SlotCard, store: RunStore = runStore): Promise<SlotEntry> {
+  const choice = chooseSlot(card);
+  if (choice.kind === 'prompt') return 'prompt';
+  if (choice.kind === 'navigate') return 'navigate';
+  return startFresh(scope, mode, choice.seenRunId, store);
+}
+
+/**
+ * Start fresh on a saved run the player saw: `startNewRun` settles its hits into the best (never lower),
+ * then the player goes in. `'changed'` doesn't navigate.
+ */
+export async function startFresh(scope: RunScope, mode: RunMode, seenRunId: string, store: RunStore = runStore): Promise<'navigate' | 'changed'> {
+  return (await startNewRun(scope, mode, seenRunId, store)) === 'started' ? 'navigate' : 'changed';
 }

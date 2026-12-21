@@ -44,14 +44,14 @@ export default function DifficultyPicker() {
 }
 
 /** The first recovery notice the player hasn't been shown, from the registry or from what inspect found. */
-function nextNotice(themeId: ThemeId, cards: Cards): RecoveryEntry | null {
+function nextNotice(themeId: ThemeId, cards: Cards): RecoveryEntry<Difficulty> | null {
   const registry = pendingRecoveries(themeId);
   for (const d of DIFFICULTY_ORDER) {
-    const entry = registry.find((e) => e.difficulty === d);
+    const entry = registry.find((e) => e.mode === d);
     if (entry) return entry;
     const card = cards[d];
     if (card.kind === 'recovery' && !recoveryShown(themeId, d)) {
-      return { theme: themeId, difficulty: d, reason: card.reason, best: card.best };
+      return { scope: themeId, mode: d, reason: card.reason, best: card.best };
     }
   }
   return null;
@@ -80,14 +80,14 @@ function Picker({ themeId }: { themeId: ThemeId }) {
   const Scene = theme.scenes.Game;
 
   const [cards, setCards] = useState<Cards | null>(null);
-  const [notice, setNotice] = useState<RecoveryEntry | null>(null);
+  const [notice, setNotice] = useState<RecoveryEntry<Difficulty> | null>(null);
   const [sheet, setSheet] = useState<{ difficulty: Difficulty; doc: SlotDoc } | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const noticeRef = useRef<RecoveryEntry | null>(null);
+  const noticeRef = useRef<RecoveryEntry<Difficulty> | null>(null);
   const loadSeq = useRef(0);
 
-  const showNotice = useCallback((entry: RecoveryEntry | null) => {
+  const showNotice = useCallback((entry: RecoveryEntry<Difficulty> | null) => {
     noticeRef.current = entry;
     setNotice(entry);
   }, []);
@@ -98,7 +98,7 @@ function Picker({ themeId }: { themeId: ThemeId }) {
       if (noticeRef.current) return;
       const entry = nextNotice(themeId, found);
       if (!entry) return;
-      markRecoveryShown(themeId, entry.difficulty);
+      markRecoveryShown(themeId, entry.mode);
       showNotice(entry);
     },
     [themeId, showNotice],
@@ -150,9 +150,9 @@ function Picker({ themeId }: { themeId: ThemeId }) {
    * means the notice was shown and nothing should start: the next tap goes on to the game.
    */
   const showWaitingNotice = (d: Difficulty, card: SlotCard | undefined): boolean => {
-    const waiting = pendingRecoveries(themeId).find((e) => e.difficulty === d);
-    const entry: RecoveryEntry | null =
-      waiting ?? (card?.kind === 'recovery' ? { theme: themeId, difficulty: d, reason: card.reason, best: card.best } : null);
+    const waiting = pendingRecoveries(themeId).find((e) => e.mode === d);
+    const entry: RecoveryEntry<Difficulty> | null =
+      waiting ?? (card?.kind === 'recovery' ? { scope: themeId, mode: d, reason: card.reason, best: card.best } : null);
     if (!entry || tapRecoveryCard(themeId, d) !== 'show notice') return false;
     showNotice(entry);
     return true;
@@ -214,7 +214,7 @@ function Picker({ themeId }: { themeId: ThemeId }) {
       {notice && (
         <Notice
           icon="warning"
-          title={recovery.title(notice.difficulty)}
+          title={recovery.title(notice.mode)}
           body={recovery.body(!!notice.best)}
           onDismiss={dismissNotice}
           compact={compact}
