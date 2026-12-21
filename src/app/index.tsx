@@ -96,10 +96,10 @@ const styles = StyleSheet.create({
   scroll: { width: '100%', maxWidth: MAX_WIDTH },
   content: { paddingHorizontal: 12, gap: 14 },
   title: { gap: 4, paddingBottom: 6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Two equal columns; a lone last card keeps the same size and sits in the middle.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   card: {
     width: '48.5%',
-    flexGrow: 1,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 12,
