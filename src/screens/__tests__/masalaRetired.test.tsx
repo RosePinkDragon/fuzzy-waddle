@@ -45,6 +45,7 @@ describe('Masala Mix is gone', () => {
     expect(Object.keys(THEMES).sort()).toEqual([...THEME_ORDER].sort());
     expect(Object.keys(themeCopy).sort()).toEqual([...THEME_ORDER].sort());
     expect(isThemeId('masala')).toBe(false);
+    expect(isThemeId('adventure')).toBe(false);
   });
 
   it('draws a theme only from its own category', () => {

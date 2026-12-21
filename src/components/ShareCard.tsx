@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { GAME_NAME, ui } from '@/copy/strings';
 
+import { BrandMark } from './BrandMark';
 import { useTheme } from './ThemeContext';
 import { Txt } from './Txt';
 
@@ -20,6 +21,7 @@ export function ShareCard({ line, footer }: { line: string; footer: string }) {
         {line}
       </Txt>
       <View style={[styles.foot, { borderTopColor: c.dash }]}>
+        <BrandMark size={18} />
         <Txt size={12} weight={600} lh={1.3} color={c.foot}>
           {`${GAME_NAME} · ${footer}`}
         </Txt>
@@ -33,5 +35,5 @@ const styles = StyleSheet.create({
   notch: { position: 'absolute', top: '50%', marginTop: -9, width: 18, height: 18, borderRadius: 9 },
   left: { left: -9 },
   right: { right: -9 },
-  foot: { borderTopWidth: 2, borderStyle: 'dashed', paddingTop: 5 },
+  foot: { borderTopWidth: 2, borderStyle: 'dashed', paddingTop: 5, flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandMark } from '@/components/BrandMark';
 import { MAX_WIDTH } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { GAME_NAME, home } from '@/copy/strings';
@@ -43,6 +44,9 @@ export default function Home() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}
       >
         <View style={styles.title}>
+          <View style={styles.mark}>
+            <BrandMark size={56} />
+          </View>
           <Txt display size={34} lh={1.15} color={SHELL.accent} align="center" accessibilityRole="header">
             {GAME_NAME}
           </Txt>
@@ -96,6 +100,7 @@ const styles = StyleSheet.create({
   scroll: { width: '100%', maxWidth: MAX_WIDTH },
   content: { paddingHorizontal: 12, gap: 14 },
   title: { gap: 4, paddingBottom: 6 },
+  mark: { alignItems: 'center', paddingBottom: 4 },
   // Two equal columns; a lone last card keeps the same size and sits in the middle.
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   card: {

@@ -4,7 +4,7 @@
  */
 import { INCLUDE_DRAFT_WORDS } from '@/game/config';
 import { poolDifficulties } from '@/game/difficulty';
-import type { CategoryId, Difficulty, ThemeId, Word, WordEntry } from '@/game/types';
+import type { CategoryId, Difficulty, RunScope, Word, WordEntry } from '@/game/types';
 
 import cricket from './cricket.json';
 import filmy from './filmy.json';
@@ -37,13 +37,13 @@ function playable(w: Word): boolean {
 }
 
 /**
- * Words a run of this theme and difficulty draws from.
+ * Words a run of this scope and difficulty draws from: one category's, or every category's for `adventure`.
  * A saved run passes the word tiers it was started with; everything else reads the live ones.
  */
-export function poolFor(theme: ThemeId, difficulty: Difficulty, poolTiers: readonly Difficulty[] = poolDifficulties(difficulty)): Word[] {
+export function poolFor(scope: RunScope, difficulty: Difficulty, poolTiers: readonly Difficulty[] = poolDifficulties(difficulty)): Word[] {
   const tiers = new Set(poolTiers);
   return ALL_WORDS.filter(
-    (w) => w.category === theme && tiers.has(w.difficulty) && playable(w),
+    (w) => (scope === 'adventure' || w.category === scope) && tiers.has(w.difficulty) && playable(w),
   );
 }
 

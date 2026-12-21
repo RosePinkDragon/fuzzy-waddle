@@ -42,6 +42,7 @@ This sheet points at values rather than copying them. List conflicts under Disag
   - Correct keys take the accent and lock.
   - Wrong keys dim, strike through and lock.
   - Removed keys dim with no strike.
+- **Brand mark** (`src/components/BrandMark.tsx`, #147): the rounded-square app icon (`assets/images/brand-mark.png`), decorative and hidden from screen readers, in brand colours rather than the category theme. It appears on Home (56px above the title), in the `Header` right slot on the challenge screens (`mark` prop, 36px, only when there is no club badge) and before the footer on the `ShareCard` (18px). It is not on the in-game screens (cramped and theme-driven) or the loading screen (which has its own splash mark).
 - **Order on screen:** power-ups sit right above the keyboard. On win and flop, the buttons sit at the bottom, and there's one clear main action within thumb reach.
 - **Progress:** shown plainly, so players never do maths ("2 hits to go", not "8/10").
 

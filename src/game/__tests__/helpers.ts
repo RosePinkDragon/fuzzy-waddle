@@ -1,6 +1,6 @@
 import { seededRng } from '../rng';
 import type { Content, SessionEnv } from '../runSession';
-import type { Difficulty, ThemeId, Word } from '../types';
+import type { Difficulty, RunScope, Word } from '../types';
 
 export function word(answer: string, difficulty: Difficulty = 'easy', id = answer.toLowerCase().replace(/\W+/g, '-')): Word {
   return {
@@ -39,7 +39,7 @@ export const BANK_WORDS: Word[] = BANK.map(([id, answer, difficulty]) => word(an
 /** A fixed word bank. `words` can be swapped to simulate word bank edits. */
 export function bankContent(words: Word[] = BANK_WORDS): Content {
   return {
-    pool: (_theme: ThemeId, _d: Difficulty, tiers) => words.filter((w) => tiers.includes(w.difficulty)),
+    pool: (_theme: RunScope, _d: Difficulty, tiers) => words.filter((w) => tiers.includes(w.difficulty)),
     byId: (id) => words.find((w) => w.id === id),
   };
 }

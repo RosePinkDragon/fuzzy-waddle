@@ -61,7 +61,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   if (!accepted) {
     return (
       <Screen theme={theme} testID="challenge-landing">
-        <Header label={GAME_NAME.toUpperCase()} title={copy.name} onBack={home} backLabel={challenge.home} />
+        <Header mark label={GAME_NAME.toUpperCase()} title={copy.name} onBack={home} backLabel={challenge.home} />
         <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} style={styles.scene}>
           <Scene marks={lifeMarks(word.difficulty, 0)} />
         </SceneBox>
@@ -110,7 +110,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   const ResultScene = won ? theme.scenes.Win : theme.scenes.Lose;
   return (
     <Screen theme={theme} testID="challenge-result">
-      <Header label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
+      <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
       <SceneBox
         artHeight={won ? 200 : 220}
         bg={won ? theme.scene.win.bg : theme.scene.lose.bg}
@@ -159,7 +159,7 @@ function BadLink() {
   const theme = THEMES.filmy;
   return (
     <Screen theme={theme} testID="challenge-bad-link">
-      <Header label={GAME_NAME.toUpperCase()} title={challenge.label} onBack={() => router.replace('/')} backLabel={challenge.home} />
+      <Header mark label={GAME_NAME.toUpperCase()} title={challenge.label} onBack={() => router.replace('/')} backLabel={challenge.home} />
       <View style={styles.badBody}>
         <Txt display size={26} lh={1.2} color={theme.colors.text} align="center">
           {challenge.badLinkTitle}

@@ -6,6 +6,8 @@ import { livesLeft } from '../run';
 import { isNewBest, reconcileContent, reduce, startDoc, type SessionAction, type SessionEnv } from '../runSession';
 import {
   currentRules,
+  isDifficulty,
+  isSlot,
   ladderOf,
   parseDoc,
   readBest,
@@ -14,7 +16,7 @@ import {
   type SlotDoc,
 } from '../runSnapshot';
 import { emptyBag } from '../shuffleBag';
-import type { RunMode, Word } from '../types';
+import type { CategoryId, RunMode, RunScope, Word } from '../types';
 import { BANK_WORDS, bankContent, testEnv, word } from './helpers';
 
 // A short ladder: the first boss round is the second word (reached at 2 hits).
@@ -739,5 +741,82 @@ describe('Classic', () => {
       // Two unused easy words are fewer than the three there are: a fresh cycle.
       expect(newRunFrom({ remaining: ['e0', 'e1', 'm0'] }, env).bag.remaining).toHaveLength(12);
     });
+  });
+});
+
+describe('slot identity', () => {
+  const CATEGORIES: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
+  const MODES: RunMode[] = ['easy', 'medium', 'hard', 'classic', 'adventure'];
+
+  it('says which scope and mode pairs are slots: a category with a difficulty or classic, adventure with adventure only', () => {
+    const slots: string[] = [];
+    for (const scope of [...CATEGORIES, 'adventure'] as RunScope[]) {
+      for (const mode of MODES) if (isSlot(scope, mode)) slots.push(`${scope}:${mode}`);
+    }
+    expect(slots).toEqual([...CATEGORIES.flatMap((c) => ['easy', 'medium', 'hard', 'classic'].map((m) => `${c}:${m}`)), 'adventure:adventure']);
+    expect(isSlot('adventure', 'easy')).toBe(false);
+    expect(isSlot('adventure', 'classic')).toBe(false);
+    expect(isSlot('filmy', 'adventure')).toBe(false);
+  });
+
+  it('knows a difficulty from the other modes', () => {
+    expect(MODES.filter(isDifficulty)).toEqual(['easy', 'medium', 'hard']);
+  });
+
+  it.each([
+    ['adventure', 'adventure'],
+    ['adventure', 'medium'],
+    ['adventure', 'classic'],
+    ['filmy', 'adventure'],
+  ] as [RunScope, RunMode][])('starts no run for %s / %s: Adventure has no document yet, and the others are no slot', (scope, mode) => {
+    expect(startDoc(scope, mode, { bag: emptyBag(), best: null }, testEnv(1))).toBeNull();
+  });
+
+  it('still starts every category slot', () => {
+    for (const scope of CATEGORIES) {
+      for (const mode of ['easy', 'medium', 'hard', 'classic'] as const) {
+        expect(startDoc(scope, mode, { bag: emptyBag(), best: null }, testEnv(1))).toMatchObject({ theme: scope, mode });
+      }
+    }
+  });
+
+  it('reads no Adventure document, and an existing document moved into the Adventure slot is corrupt', () => {
+    const raw = JSON.parse(serializeDoc(fresh(testEnv(2), 'medium')));
+    for (const [theme, mode] of [['adventure', 'adventure'], ['adventure', 'medium'], ['filmy', 'adventure']] as [RunScope, RunMode][]) {
+      for (const doc of [raw, { ...raw, theme, mode }]) {
+        const r = parseDoc(JSON.stringify(doc), theme, mode);
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.reason).toBe('corrupt');
+      }
+    }
+  });
+
+  // Serialized by `origin/main` (4177e3e) before this slice, from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`. Their bytes must not change.
+  const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":2,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":2,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+
+  it('writes a difficulty document and a Classic document byte for byte as before', () => {
+    for (const [mode, literal] of [['medium', MAIN_MEDIUM], ['classic', MAIN_CLASSIC]] as const) {
+      const doc = startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5));
+      expect(serializeDoc(doc!)).toBe(literal);
+      const parsed = parseDoc(literal, 'filmy', mode);
+      expect(parsed.ok && serializeDoc(parsed.doc)).toBe(literal);
+    }
+  });
+
+  it('keeps the theme of a category document and refuses it for another scope', () => {
+    const doc = fresh(testEnv(2), 'medium');
+    const raw = JSON.parse(serializeDoc(doc));
+    expect(parseDoc(JSON.stringify({ ...raw, theme: 'adventure' }), 'filmy', 'medium').ok).toBe(false);
+    expect(parseDoc(serializeDoc(doc), 'filmy', 'medium')).toMatchObject({ ok: true });
+  });
+
+  it('refuses a Classic document relabelled for an Adventure slot, in either direction', () => {
+    const env = testEnv(2);
+    const classic = JSON.parse(serializeDoc(startDoc('filmy', 'classic', { bag: emptyBag(), best: null }, env)!));
+    const text = JSON.stringify({ ...classic, mode: 'adventure' });
+    expect(parseDoc(text, 'filmy', 'adventure').ok).toBe(false);
+    expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure', mode: 'adventure' }), 'adventure', 'adventure').ok).toBe(false);
+    expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure' }), 'adventure', 'classic').ok).toBe(false);
   });
 });
