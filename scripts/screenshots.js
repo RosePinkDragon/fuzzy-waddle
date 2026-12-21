@@ -11,13 +11,17 @@
  *   npm run screenshots -- --out /tmp/shots               # save somewhere else
  *
  * Screens: home, game, win, flop, challenge, prompt, recovery, unsaved, replaced. Games are the
- * Classic run at /play/<theme>. "game" shoots the first word (<theme>-game) and the boss round that follows it
+ * Classic run at /play/<theme>. "home" is the mode-select home in five states, once (not per theme):
+ * home-first-visit (nothing played), home (returning: a saved Filmy run, a Khana best, a saved Adventure
+ * run), home-resume-prompt (the Resume / Start fresh sheet over the saved Filmy card),
+ * home-resume-prompt-adventure (the same over the Adventure card) and home-unsaved (storage blocked, so the
+ * saving-off notice shows). They are the design/screens/Modes-Home*.png states. "game" shoots the first word (<theme>-game) and the boss round that follows it
  * (<theme>-game-boss). "win" is the milestone screen, which shows the theme's win scene
  * (design/screens/*Win.png). "challenge" covers its landing, game, solved and failed
  * states, plus the bad-link screen. The saved-run states: "recovery" is the recovery sheet
  * over the Classic route; "unsaved" is the game with storage blocked; "replaced" is the
- * replaced-word sheet. The difficulty picker and its Resume / New run states are gone (#169);
- * the home's Resume / Start fresh prompt is added with the new home (#170). Every scenario
+ * replaced-word sheet. The difficulty picker and its Resume / New run states are gone (#169); the
+ * Resume / Start fresh prompt now lives on the home (#170). Every scenario
  * starts from empty storage, because a run is resumed on reload.
  * "prompt" opens the first-share name prompt over the win, flop and challenge
  * result screens (no saved name) and checks the sheet sits inside the viewport.
@@ -288,6 +292,56 @@ class Shooter {
     await this.settle();
   }
 
+  /** The home's cards are drawn once their slots are read; the testids exist from the first frame. */
+  async openHome() {
+    await this.open('/', 'home-screen');
+    await this.page.waitForSelector(byTestId('category-adventure'));
+    await this.settle();
+  }
+
+  /** Opens a card's prompt, checks the sheet sits inside the viewport, shoots it and closes it again. */
+  async promptOver(cardTestId, name) {
+    await this.tap(cardTestId);
+    await this.page.waitForSelector(byTestId('resume-sheet'));
+    await this.settle();
+    const fits = await this.page.evaluate(() => {
+      const r = document.querySelector('[data-testid="resume-sheet"]').getBoundingClientRect();
+      return r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
+    });
+    await this.shot(name, fits ? [] : ['the Resume sheet is clipped by the viewport']);
+    await this.tap('resume-close');
+    await this.page.waitForSelector(byTestId('resume-sheet'), { state: 'detached' });
+  }
+
+  /**
+   * The mode-select home: a first visit, then a returning player (a Khana run that ended with one hit, so
+   * it shows a best; a saved Filmy run with a hit and a life lost; a saved Adventure run), then the prompt
+   * over the saved Filmy card and over the Adventure card.
+   */
+  async home() {
+    await this.attempt('home-first-visit', async () => {
+      await this.freshStorage();
+      await this.openHome();
+      await this.shot('home-first-visit');
+    });
+    await this.attempt('home', async () => {
+      await this.freshStorage();
+      await this.open('/play/khana', 'game-screen');
+      const first = await this.currentAnswer();
+      await this.solve(first);
+      await this.lose(await this.currentAnswer(first), 'flop-screen');
+      for (const route of ['/play/filmy', '/play/adventure']) {
+        await this.open(route, 'game-screen');
+        const one = await this.currentAnswer();
+        await this.wrongOnce(await this.solveAndNext(one));
+      }
+      await this.openHome();
+      await this.shot('home');
+      await this.promptOver('category-filmy', 'home-resume-prompt');
+      await this.promptOver('category-adventure', 'home-resume-prompt-adventure');
+    });
+  }
+
   async run(theme, want) {
     if (want.has('game') || want.has('win')) {
       await this.freshStorage();
@@ -438,7 +492,7 @@ class Shooter {
 }
 
 /** The unsaved states need storage that throws, so they get their own browser context. */
-async function runUnsaved(browser, height, opts, origin, words) {
+async function runUnsaved(browser, height, opts, origin, words, want) {
   const context = await browser.newContext({ viewport: { width: WIDTH, height }, deviceScaleFactor: 1 });
   await context.addInitScript(() => {
     const blocked = (key) => String(key).startsWith('hangman:v1:');
@@ -456,7 +510,15 @@ async function runUnsaved(browser, height, opts, origin, words) {
   page.setDefaultTimeout(WAIT_MS);
   const shooter = new Shooter(page, height, opts, origin, words);
   try {
-    for (const theme of opts.themes) await shooter.attempt(`${theme}-unsaved`, () => shooter.unsaved(theme));
+    if (want.has('unsaved')) for (const theme of opts.themes) await shooter.attempt(`${theme}-unsaved`, () => shooter.unsaved(theme));
+    // The home says saving is off (its slots can't be read), whichever themes were asked for.
+    if (want.has('home')) {
+      await shooter.attempt('home-unsaved', async () => {
+        await shooter.openHome();
+        await shooter.page.waitForSelector(byTestId('saving-off-notice'));
+        await shooter.shot('home-unsaved');
+      });
+    }
   } finally {
     await context.close();
   }
@@ -485,12 +547,7 @@ async function main() {
       page.setDefaultTimeout(WAIT_MS);
       const shooter = new Shooter(page, height, opts, origin, words);
       try {
-        if (want.has('home')) {
-          await shooter.attempt('home', async () => {
-            await shooter.open('/', 'home-screen');
-            await shooter.shot('home');
-          });
-        }
+        if (want.has('home')) await shooter.home();
         for (const theme of opts.themes) await shooter.attempt(theme, () => shooter.run(theme, want));
         if (want.has('challenge')) {
           await shooter.attempt('challenge-bad-link', async () => {
@@ -502,7 +559,7 @@ async function main() {
         failed += shooter.failed;
         await context.close();
       }
-      if (want.has('unsaved')) failed += await runUnsaved(browser, height, opts, origin, words);
+      if (want.has('unsaved') || want.has('home')) failed += await runUnsaved(browser, height, opts, origin, words, want);
     }
   } finally {
     await browser.close();

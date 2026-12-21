@@ -7,13 +7,12 @@ import { THEME_ORDER } from '@/themes/themes';
 
 import { subscribeLifecycle, type LifecycleEnv } from '../device';
 import {
-  bestForTheme,
   bestOf,
+  cardOf,
   chooseSlot,
   createRunController,
   enterSlot,
   inspectHome,
-  inspectSlots,
   markRecoveryShown,
   noteRecovery,
   pendingRecoveries,
@@ -852,7 +851,7 @@ describe('picker helpers', () => {
     expect(await startNewRun('filmy', 'easy', 'x', store)).toBe('changed');
   });
 
-  it('inspectSlots maps every view, including NOT SAVED and unavailable', async () => {
+  it('cardOf maps every view, including NOT SAVED and unavailable', async () => {
     const storage = new FakeStorage();
     const { store, doc } = await opened(storage);
     const medium = await store.open('filmy', 'medium');
@@ -861,31 +860,27 @@ describe('picker helpers', () => {
     if (ended.kind !== 'saved') throw new Error('not saved');
     storage.data.set(keys.run('filmy', 'hard'), JSON.stringify({ schema: 999 }));
 
-    const cards = await inspectSlots('filmy', makeStore(storage, BANK_WORDS, 3));
-    expect(cards.easy).toEqual({ kind: 'saved', doc, unsaved: null });
-    expect(cards.medium).toEqual({ kind: 'fresh', best: null, terminalRunId: medium.doc.runId });
-    expect(cards.hard).toEqual({ kind: 'recovery', reason: 'unsupported', best: null });
-
-    const never = await inspectSlots('cricket', makeStore(storage, BANK_WORDS, 3));
-    expect(never.easy).toEqual({ kind: 'fresh', best: null, terminalRunId: null });
+    const reader = makeStore(storage, BANK_WORDS, 3);
+    const card = async (scope: ThemeId, mode: Difficulty) => cardOf(await reader.inspect(scope, mode));
+    expect(await card('filmy', 'easy')).toEqual({ kind: 'saved', doc, unsaved: null });
+    expect(await card('filmy', 'medium')).toEqual({ kind: 'fresh', best: null, terminalRunId: medium.doc.runId });
+    expect(await card('filmy', 'hard')).toEqual({ kind: 'recovery', reason: 'unsupported', best: null });
+    expect(await card('cricket', 'easy')).toEqual({ kind: 'fresh', best: null, terminalRunId: null });
 
     storage.unreadable.add(keys.run('filmy', 'hard'));
-    const blocked = await inspectSlots('filmy', makeStore(storage, BANK_WORDS, 3));
-    expect(blocked.hard).toEqual({ kind: 'unavailable', best: null });
+    expect(await card('filmy', 'hard')).toEqual({ kind: 'unavailable', best: null });
   });
 
-  it('inspectSlots reports a run that only exists in memory as unsaved, and a finished one the same way', async () => {
+  it('cardOf reports a run that only exists in memory as unsaved', async () => {
     const storage = new FakeStorage();
     storage.failWrites = true;
     const store = makeStore(storage);
     await store.open('filmy', 'easy');
-    const cards = await inspectSlots('filmy', store);
-    expect(cards.easy).toMatchObject({ kind: 'saved', unsaved: 'write-failed' });
-    const view = await store.inspect('filmy', 'easy');
-    expect(view).toMatchObject({ kind: 'resumable', unsaved: 'write-failed' });
+    expect(cardOf(await store.inspect('filmy', 'easy'))).toMatchObject({ kind: 'saved', unsaved: 'write-failed' });
+    expect(await store.inspect('filmy', 'easy')).toMatchObject({ kind: 'resumable', unsaved: 'write-failed' });
   });
 
-  it('bestOf and bestForTheme read the store: a document, a legacy best, unreadable data, and zero-only as null', async () => {
+  it('bestOf reads the store: a document, a legacy best, unreadable data, and zero-only as null', async () => {
     const storage = new FakeStorage();
     storage.data.set(keys.best('filmy', 'easy'), JSON.stringify({ hits: 8, club: 50 }));
     storage.data.set(keys.best('filmy', 'medium'), JSON.stringify({ hits: 0, club: null }));
@@ -894,8 +889,6 @@ describe('picker helpers', () => {
     expect(bestOf(await store.inspect('filmy', 'easy'))).toEqual({ hits: 8, club: 50 });
     expect(bestOf(await store.inspect('filmy', 'medium'))).toBeNull();
     expect(bestOf(await store.inspect('filmy', 'hard'))).toBeNull();
-    expect(await bestForTheme('filmy', store)).toEqual({ hits: 8, club: 50 });
-    expect(await bestForTheme('khana', store)).toBeNull();
 
     // Once a document holds the best, that is what home shows.
     const a = make(storage, { difficulty: 'medium' });
@@ -906,7 +899,6 @@ describe('picker helpers', () => {
     if (ended.kind === 'empty') throw new Error('empty');
     await store.act('filmy', 'medium', ended.doc, { type: 'abandon' });
     expect(bestOf(await store.inspect('filmy', 'medium'))).toEqual({ hits: 1, club: null });
-    expect(await bestForTheme('filmy', store)).toEqual({ hits: 8, club: 50 });
   });
 });
 

@@ -25,7 +25,7 @@
 import { DIFFICULTY_ORDER, SOLVED_PAUSE_MS } from '@/game/config';
 import type { PowerUpEffect, PowerUpSlot } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
-import { betterBest, CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
+import { CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type MigrationInfo, type SessionAction } from '@/game/runSession';
 import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
 
@@ -361,7 +361,7 @@ export function createRunController(
 
 // ---------- picker helpers ----------
 
-/** How one difficulty card on the picker should look. */
+/** How one home card should look, from what its slot holds. */
 export type SlotCard =
   /** A run in progress that can be resumed. `unsaved` is set when it only exists in memory. */
   | { kind: 'saved'; doc: SlotDoc; unsaved: UnsavedCause | null }
@@ -387,24 +387,9 @@ export function cardOf(view: SlotView): SlotCard {
   }
 }
 
-/** Reads every difficulty of a theme without drawing or writing anything. */
-export async function inspectSlots(theme: ThemeId, store: RunStore = runStore): Promise<Record<Difficulty, SlotCard>> {
-  const views = await Promise.all(DIFFICULTY_ORDER.map((d) => store.inspect(theme, d)));
-  return Object.fromEntries(DIFFICULTY_ORDER.map((d, i) => [d, cardOf(views[i])])) as Record<Difficulty, SlotCard>;
-}
-
 /** The best a slot holds. A zero-only legacy best is already null here. */
 export function bestOf(view: SlotView): BestScore | null {
   return view.kind === 'resumable' || view.kind === 'terminal' ? view.doc.best : view.best;
-}
-
-/**
- * The best across all difficulties of a theme. Only the current home and difficulty picker use it, and
- * #170 (the new home) deletes it: Classic reads `run:<theme>:classic` alone (see `inspectHome`).
- */
-export async function bestForTheme(theme: ThemeId, store: RunStore = runStore): Promise<BestScore | null> {
-  const views = await Promise.all(DIFFICULTY_ORDER.map((d) => store.inspect(theme, d)));
-  return views.reduce<BestScore | null>((a, v) => betterBest(a, bestOf(v)), null);
 }
 
 /**
@@ -456,6 +441,14 @@ export const HOME_SLOTS: readonly { scope: RunScope; mode: RunMode }[] = [
 export async function inspectHome(store: RunStore = runStore): Promise<HomeCard[]> {
   const views = await Promise.all(HOME_SLOTS.map((s) => store.inspect(s.scope, s.mode)));
   return HOME_SLOTS.map((s, i) => ({ ...s, card: cardOf(views[i]), best: bestOf(views[i]) }));
+}
+
+/**
+ * The six cards when the slots couldn't even be inspected (the store threw). Each reads as unreadable, so the
+ * home still shows the saving-off notice and every card still goes in: the run route opens the slot itself.
+ */
+export function unavailableHome(): HomeCard[] {
+  return HOME_SLOTS.map((s) => ({ ...s, card: { kind: 'unavailable', best: null }, best: null }));
 }
 
 /** What a tap on a home card does first. */
