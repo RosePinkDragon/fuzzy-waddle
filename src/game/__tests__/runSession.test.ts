@@ -1,6 +1,6 @@
 import { ALPHABET, lettersOf } from '../answer';
-import { CLASSIC_RULES, DIFFICULTY_RULES, LIVES_MARKS } from '../config';
-import { visibleClues } from '../difficulty';
+import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_RULES, LIVES_MARKS } from '../config';
+import { nearestTiers, visibleClues } from '../difficulty';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO } from '../powerUps';
 import { livesLeft } from '../run';
 import { isNewBest, reconcileContent, reduce, startDoc, type SessionAction, type SessionEnv } from '../runSession';
@@ -17,7 +17,7 @@ import {
 } from '../runSnapshot';
 import { emptyBag } from '../shuffleBag';
 import type { CategoryId, RunMode, RunScope, Word } from '../types';
-import { BANK_WORDS, bankContent, testEnv, word } from './helpers';
+import { BANK_WORDS, MIXED_WORDS, TWO_CATEGORY_WORDS, bankContent, mixedEnv, testEnv, word } from './helpers';
 
 // A short ladder: the first boss round is the second word (reached at 2 hits).
 beforeAll(() => {
@@ -744,6 +744,334 @@ describe('Classic', () => {
   });
 });
 
+describe('Adventure', () => {
+  const FAR = [
+    { crore: 50, hits: 900 },
+    { crore: 100, hits: 901 },
+  ];
+  const start = (env: SessionEnv, bag = emptyBag(), best: SlotDoc['best'] = null) => startDoc('adventure', 'adventure', { bag, best }, env)!;
+  /** The document with a ladder no run reaches, so no boss round is in play. */
+  const noBosses = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, config: { ...doc.rules.config, ladder: FAR } } });
+  const next = (doc: SlotDoc, env: SessionEnv) => act(solve(doc, env), { type: 'continue' }, env);
+  const history = (doc: SlotDoc) => doc.assessment!.history;
+  /** Plays a perfect solver through `levels` words; each step has the unused words the draw chose from. */
+  function playThrough(first: SlotDoc, env: SessionEnv, levels: number) {
+    const steps: { doc: SlotDoc; unused: string[]; level: number }[] = [{ doc: first, unused: [first.run.current!.word.id, ...first.bag.remaining], level: 1 }];
+    let doc = first;
+    for (let level = 2; level <= levels; level += 1) {
+      const solved = solve(doc, env);
+      doc = act(solved, { type: 'continue' }, env);
+      steps.push({ doc, unused: solved.bag.remaining, level });
+    }
+    return steps;
+  }
+
+  it('starts in its own slot on Medium lives and clues, with every tier in the pool and a copy of the draw rule', () => {
+    const doc = start(mixedEnv(2));
+    const medium = DIFFICULTY_RULES[ADVENTURE_RULES.rules];
+    expect(doc).toMatchObject({ theme: 'adventure', mode: 'adventure', difficulty: 'medium', terminal: null, best: null, assessment: { history: [] } });
+    expect(doc.run).toMatchObject({ theme: 'adventure', hits: 0, livesLost: 0, status: 'playing' });
+    expect(doc.rules.config.lives.medium).toBe(medium.lives);
+    expect(doc.rules.clues).toEqual({ showChips: medium.showChips, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
+    expect(doc.rules.pool).toEqual(['easy', 'medium', 'hard']);
+    expect(doc.rules.draw).toEqual({
+      kind: 'adventure',
+      calibration: ADVENTURE_RULES.calibration,
+      after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule },
+      keep: ADVENTURE_RULES.keep,
+    });
+    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { steps: unknown } };
+    expect(draw.calibration.weights).not.toBe(ADVENTURE_RULES.calibration.weights);
+    expect(draw.after.steps).not.toBe(ADVENTURE_RULES.schedule);
+    // Adventure plays Medium's rules, so retuning Medium retunes it: this pins the link.
+    expect(ADVENTURE_RULES.rules).toBe('medium');
+  });
+
+  it('ignores a carried bag: the first word and the bag are those of an empty one', () => {
+    const nearlyUsed = { remaining: ['filmy-hard-0', 'khana-hard-1'], last: 'safar-easy-0' };
+    const fresh = start(mixedEnv(5));
+    const carried = start(mixedEnv(5), nearlyUsed);
+    expect(carried.run.current!.word.id).toBe(fresh.run.current!.word.id);
+    expect(carried.bag).toEqual(fresh.bag);
+    expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
+  });
+
+  it('draws only easy or medium words in levels 1-5, then the schedule, with the nearest-tier fallback', () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const env = mixedEnv(seed);
+      const steps = playThrough(noBosses(start(env)), env, MIXED_WORDS.length);
+      steps.forEach(({ doc, unused, level }, i) => {
+        const prev = i ? steps[i - 1].doc.run.current!.word.category : undefined;
+        const others = unused.filter((id) => MIXED_WORDS.find((w) => w.id === id)!.category !== prev);
+        const eligible = prev && others.length ? others : unused;
+        const tiers = new Set(eligible.map((id) => MIXED_WORDS.find((w) => w.id === id)!.difficulty));
+        const word = doc.run.current!.word;
+        if (level <= 5) {
+          expect(`seed ${seed} level ${level}: ${word.difficulty}`).toMatch(/easy|medium|hard/);
+          if (tiers.has('easy') || tiers.has('medium')) expect(word.difficulty).not.toBe('hard');
+        } else {
+          const target = level <= 15 ? 'medium' : 'hard';
+          expect(`seed ${seed} level ${level}: ${word.difficulty}`).toBe(`seed ${seed} level ${level}: ${nearestTiers(target).find((t) => tiers.has(t))}`);
+        }
+      });
+    }
+  });
+
+  it.each([
+    ['five categories', MIXED_WORDS],
+    ['two categories', TWO_CATEGORY_WORDS],
+  ])('never repeats a word, and never a category twice in a row while another has an unused word (%s)', (_name, words) => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const env = mixedEnv(seed, words);
+      const steps = playThrough(start(env), env, words.length);
+      expect(new Set(steps.map((s) => s.doc.run.current!.word.id)).size).toBe(words.length);
+      steps.slice(1).forEach(({ doc, unused }, i) => {
+        const prev = steps[i].doc.run.current!.word.category;
+        if (unused.some((id) => words.find((w) => w.id === id)!.category !== prev)) expect(doc.run.current!.word.category).not.toBe(prev);
+      });
+    }
+  });
+
+  it('puts boss rounds where the saved ladder says, and takes them from the hardest unused words', () => {
+    const env = mixedEnv(3);
+    const first = start(env);
+    const steps = playThrough(first, env, 16);
+    const ladder = ladderOf(first.rules);
+    steps.forEach(({ doc }, i) => expect(doc.run.current!.isBoss).toBe(ladder.isBossWord(i)));
+    expect(steps.filter((s) => s.doc.run.current!.isBoss).length).toBeGreaterThanOrEqual(4);
+    expect(steps[1].doc.run.current!.isBoss).toBe(true);
+    expect(steps[1].doc.run.current!.word.difficulty).toBe('hard');
+  });
+
+  describe('records', () => {
+    it('adds one record in the same document as the solve, the boss win and the loss, and none for anything else', () => {
+      const env = mixedEnv(4);
+      let doc = start(env);
+      expect(history(doc)).toEqual([]);
+      // Ignored actions and power-ups that don't finish the word add nothing.
+      expect(reduce(doc, { type: 'guess', letter: '2' }, env).kind).toBe('ignored');
+      doc = act(doc, { type: 'power', slot: EXTRA_CLUE }, env);
+      doc = loseLives(doc, 1, env);
+      doc = act(doc, { type: 'power', slot: UNDO }, env);
+      doc = act(doc, { type: 'power', slot: REMOVE }, env);
+      expect(history(doc)).toEqual([]);
+
+      const solved = solve(doc, env);
+      expect(history(solved)).toHaveLength(1);
+      expect(history(solved)[0]).toMatchObject({ level: 1, outcome: 'solved', boss: false, wrong: 1, undone: 1, clues: 1, removes: 1, livesLeft: 7 });
+      expect(history(solved)[0].category).toBe(doc.run.current!.word.category);
+      // A continue or a guess that is ignored adds none.
+      const again = act(solved, { type: 'continue' }, env);
+      expect(history(again)).toEqual(history(solved));
+      expect(reduce(solved, { type: 'guess', letter: 'A' }, env).kind).toBe('ignored');
+
+      // The second word is a boss round: the win is one record, with the lives it ended with.
+      const boss = loseLives(again, 2, env);
+      const cleared = solve(boss, env);
+      expect(cleared.run.status).toBe('milestone');
+      expect(history(cleared)).toHaveLength(2);
+      expect(history(cleared)[1]).toMatchObject({ level: 2, boss: true, outcome: 'solved', wrong: 2, livesLeft: 5 });
+      expect(cleared.run.livesLost).toBe(0);
+      expect(history(act(cleared, { type: 'continue' }, env))).toHaveLength(2);
+    });
+
+    it('records a word solved by the reveal power-up', () => {
+      const env = mixedEnv(6);
+      let doc = start(env);
+      const letters = [...lettersOf(answerOf(doc))];
+      doc = letters.slice(0, -1).reduce((d, l) => act(d, { type: 'guess', letter: l }, env), doc);
+      expect(history(doc)).toEqual([]);
+      const solved = act(doc, { type: 'power', slot: REVEAL }, env);
+      expect(solved.run.status).toBe('solved');
+      expect(history(solved)).toHaveLength(1);
+      expect(history(solved)[0]).toMatchObject({ outcome: 'solved', reveals: 1, wrong: 0 });
+    });
+
+    it('records a loss with the run: terminal, settled best and the lost record in one document, on a boss round on the last life too', () => {
+      for (const boss of [false, true]) {
+        const env = mixedEnv(7);
+        let doc = start(env);
+        if (boss) doc = act(solve(doc, env), { type: 'continue' }, env);
+        expect(doc.run.current!.isBoss).toBe(boss);
+        doc = loseLives(doc, 6, env);
+        expect(livesLeft(doc.run, doc.rules.config)).toBe(1);
+        const before = history(doc).length;
+        expect(before).toBe(boss ? 1 : 0);
+        const wrong = wrongKeys(doc).find((l) => !doc.run.current!.wrong.includes(l))!;
+        const lost = act(doc, { type: 'guess', letter: wrong }, env);
+        expect(lost.terminal).toMatchObject({ reason: 'lost', hits: boss ? 1 : 0 });
+        expect(history(lost)).toHaveLength(before + 1);
+        expect(history(lost)[before]).toMatchObject({ outcome: 'lost', livesLeft: 0, wrong: 7, boss, level: before + 1 });
+        expect(parseDoc(serializeDoc(lost), 'adventure', 'adventure').ok).toBe(true);
+      }
+    });
+
+    it('adds none for an abandon, and keeps the newest `keep` with consecutive levels', () => {
+      const env = mixedEnv(8);
+      const keep = 5;
+      let doc = start(env);
+      doc = { ...doc, rules: { ...doc.rules, draw: { ...(doc.rules.draw as object), keep } as SlotDoc['rules']['draw'] } };
+      for (let i = 0; i < 9; i += 1) doc = next(doc, env);
+      expect(history(doc).map((r) => r.level)).toEqual([5, 6, 7, 8, 9]);
+      expect(history(act(doc, { type: 'abandon' }, env))).toEqual(history(doc));
+      expect(parseDoc(serializeDoc(doc), 'adventure', 'adventure').ok).toBe(true);
+    });
+
+    it('makes records for every word of a long run that stay valid on every write', () => {
+      const env = mixedEnv(9);
+      let doc = start(env);
+      for (let i = 0; i < 25; i += 1) {
+        doc = next(doc, env);
+        expect(roundtrip(doc)).toEqual(doc);
+      }
+      expect(history(doc)).toHaveLength(ADVENTURE_RULES.keep);
+      expect(history(doc)[history(doc).length - 1].level).toBe(25);
+    });
+  });
+
+  it('starts the next run fresh after a loss: Level 1, a full bag and no history, with the best kept', () => {
+    const env = mixedEnv(10);
+    let doc = start(env);
+    doc = next(doc, env);
+    doc = next(doc, env);
+    const lost = loseLives(doc, 7, env);
+    expect(lost.terminal?.reason).toBe('lost');
+    expect(lost.best).toEqual({ hits: 2, club: expect.anything() });
+    const fresh = act(lost, { type: 'newRun' }, env);
+    expect(fresh).toMatchObject({ mode: 'adventure', best: lost.best, bestAtStart: lost.best, terminal: null, run: { hits: 0, livesLost: 0 }, assessment: { history: [] } });
+    expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
+    expect(fresh.runId).not.toBe(lost.runId);
+    // Starting over from a run in progress does the same.
+    const restarted = act(next(start(env), env), { type: 'newRun' }, env);
+    expect(history(restarted)).toEqual([]);
+    expect(restarted.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
+  });
+
+  it('replaces a removed word without a record, away from the previous category, with the usual refunds', () => {
+    for (let seed = 1; seed <= 50; seed += 1) {
+      const env = mixedEnv(seed, TWO_CATEGORY_WORDS);
+      const doc = act(act(solve(noBosses(start(env)), env), { type: 'continue' }, env), { type: 'power', slot: REVEAL }, env);
+      const gone = doc.run.current!.word;
+      // One finished word (the previous one, whose category to avoid); the replaced word is still being played.
+      expect(history(doc)).toHaveLength(1);
+      const prev = history(doc)[0].category;
+      const rec = reconcileContent(doc, mixedEnv(seed + 100, TWO_CATEGORY_WORDS.filter((w) => w.id !== gone.id)));
+      if (rec.kind !== 'migrated') {
+        expect(`seed ${seed}: ${rec.kind}`).toBe(`seed ${seed}: migrated`);
+        continue;
+      }
+      const replacement = rec.doc.run.current!.word;
+      expect(`seed ${seed}: ${replacement.id !== gone.id}`).toBe(`seed ${seed}: true`);
+      expect(`seed ${seed}: ${replacement.category}`).not.toBe(`seed ${seed}: ${prev}`);
+      expect(`seed ${seed}: ${rec.migration.refunds.reveal}`).toBe(`seed ${seed}: 1`);
+      expect(`seed ${seed}: ${JSON.stringify(history(rec.doc))}`).toBe(`seed ${seed}: ${JSON.stringify(history(doc))}`);
+      expect(roundtrip(rec.doc)).toEqual(rec.doc);
+    }
+  });
+
+  it('draws by the rule saved with the run, not the live config', () => {
+    const env = mixedEnv(13);
+    const doc = noBosses(start(env));
+    const hardOnly = { ...(doc.rules.draw as object), calibration: { levels: 5, weights: { easy: 0, medium: 0, hard: 1 } } } as SlotDoc['rules']['draw'];
+    const edited = roundtrip({ ...doc, rules: { ...doc.rules, draw: hardOnly } });
+    let cur = edited;
+    // Levels 2 to 5 are calibration levels: all hard here, where the live weights would never draw one.
+    for (let i = 0; i < 4; i += 1) {
+      cur = next(cur, env);
+      expect(cur.run.current!.word.difficulty).toBe('hard');
+    }
+  });
+
+  describe('validation of a saved Adventure run', () => {
+    const env = mixedEnv(14);
+    let played = start(env);
+    for (let i = 0; i < 3; i += 1) played = next(played, env);
+    const lost = loseLives(played, 7, env);
+    const parseWith = (base: SlotDoc, fn: (d: any) => void, theme: RunScope = 'adventure', mode: RunMode = 'adventure') => {
+      const copy = JSON.parse(serializeDoc(base));
+      fn(copy);
+      return parseDoc(JSON.stringify(copy), theme, mode);
+    };
+    const corrupt = (r: ReturnType<typeof parseDoc>) => {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toBe('corrupt');
+    };
+
+    it('reads a run in progress, a solved pause and a lost run, and writes them back byte for byte', () => {
+      for (const doc of [start(env), played, solve(played, env), lost]) {
+        const text = serializeDoc(doc);
+        const r = parseDoc(text, 'adventure', 'adventure');
+        expect(r.ok && serializeDoc(r.doc)).toBe(text);
+      }
+    });
+
+    it.each([
+      ['no assessment', (d: any) => delete d.assessment],
+      ['an assessment that is null', (d: any) => (d.assessment = null)],
+      ['a history that is not a list', (d: any) => (d.assessment.history = {})],
+      ['a record counted twice', (d: any) => d.assessment.history.push({ ...d.assessment.history[d.assessment.history.length - 1] })],
+      ['a record missing', (d: any) => d.assessment.history.pop()],
+      ['the oldest record dropped while the history is shorter than keep', (d: any) => d.assessment.history.shift()],
+      ['levels that are not consecutive', (d: any) => (d.assessment.history[0].level = 9)],
+      ['a lost record in a run that is not over', (d: any) => (d.assessment.history[0] = { ...d.assessment.history[0], outcome: 'lost', livesLeft: 0 })],
+      ['a record with a bad count', (d: any) => (d.assessment.history[0].wrong = -1)],
+      ['a record with an unknown tier', (d: any) => (d.assessment.history[0].tier = 'legendary')],
+      ['more wrong guesses undone than made', (d: any) => ((d.assessment.history[0].wrong = 0), (d.assessment.history[0].undone = 1))],
+      ['a draw of another kind', (d: any) => (d.rules.draw = { kind: 'bag' })],
+      ['a schedule draw', (d: any) => (d.rules.draw = { kind: 'schedule', steps: [{ from: 1, tier: 'easy' }] })],
+      ['a history size of 0', (d: any) => (d.rules.draw.keep = 0)],
+      ['a history size above 100', (d: any) => (d.rules.draw.keep = 101)],
+      ['a fractional history size', (d: any) => (d.rules.draw.keep = 2.5)],
+      ['weights that are all zero', (d: any) => (d.rules.draw.calibration.weights = { easy: 0, medium: 0, hard: 0 })],
+      ['a negative weight', (d: any) => (d.rules.draw.calibration.weights.easy = -1)],
+      ['a weight that is not a number', (d: any) => (d.rules.draw.calibration.weights.medium = 'a lot')],
+      ['a missing weight', (d: any) => delete d.rules.draw.calibration.weights.hard],
+      ['a weight on a tier outside the pool', (d: any) => ((d.rules.pool = ['easy', 'medium']), (d.rules.draw.after.steps = [{ from: 1, tier: 'easy' }]), (d.rules.draw.calibration.weights.hard = 1))],
+      ['calibration levels below 0', (d: any) => (d.rules.draw.calibration.levels = -1)],
+      ['no calibration', (d: any) => delete d.rules.draw.calibration],
+      ['a later rule of another kind', (d: any) => (d.rules.draw.after = { kind: 'adaptive' })],
+      ['steps that do not start at level 1', (d: any) => (d.rules.draw.after.steps = [{ from: 2, tier: 'easy' }])],
+      ['a step tier outside the pool', (d: any) => ((d.rules.pool = ['easy', 'medium']), (d.rules.draw.calibration.weights.hard = 0))],
+    ])('recovers visibly from %s', (_name, fn) => {
+      corrupt(parseWith(played, fn));
+    });
+
+    it.each([
+      ['the last record from another category', (d: any) => (d.assessment.history[d.assessment.history.length - 1].category = d.run.current.word.category === 'khana' ? 'safar' : 'khana')],
+      ['the last record at another level', (d: any) => (d.assessment.history[d.assessment.history.length - 1].level += 1)],
+      ['the last record not a boss when the word was', (d: any) => (d.assessment.history[d.assessment.history.length - 1].boss = !d.run.current.isBoss)],
+    ])('recovers visibly from %s when the word is finished', (_name, fn) => {
+      corrupt(parseWith(solve(played, env), fn));
+      corrupt(parseWith(lost, fn));
+    });
+
+    it('needs a lost run to end on a lost record, and a lost record to be the last', () => {
+      corrupt(parseWith(lost, (d) => (d.assessment.history[d.assessment.history.length - 1] = { ...d.assessment.history[d.assessment.history.length - 1], outcome: 'solved', livesLeft: 1 })));
+      corrupt(parseWith(lost, (d) => d.assessment.history.splice(d.assessment.history.length - 1, 0, { ...d.assessment.history[d.assessment.history.length - 1] })));
+    });
+
+    it('refuses a solved last record with no lives left, and a lost last record with lives left', () => {
+      corrupt(parseWith(played, (d) => (d.assessment.history[d.assessment.history.length - 1].livesLeft = 0)));
+      corrupt(parseWith(lost, (d) => (d.assessment.history[d.assessment.history.length - 1].livesLeft = 1)));
+    });
+
+    it('accepts well formed custom weights, steps and history size', () => {
+      expect(parseWith(played, (d) => (d.rules.draw.calibration = { levels: 0, weights: { easy: 0, medium: 0, hard: 2.5 } })).ok).toBe(true);
+      expect(parseWith(played, (d) => (d.rules.draw.after.steps = [{ from: 1, tier: 'hard' }])).ok).toBe(true);
+    });
+
+    it('keeps an assessment off every other document, and the other draw kinds off an Adventure one', () => {
+      for (const mode of ['medium', 'classic'] as const) {
+        const doc = fresh(testEnv(15), mode);
+        corrupt(parseWith(doc, (d) => (d.assessment = { history: [] }), 'filmy', mode));
+        corrupt(parseWith(doc, (d) => ((d.assessment = null), undefined), 'filmy', mode));
+      }
+      corrupt(parseWith(fresh(testEnv(15), 'medium'), (d) => (d.rules.draw = (JSON.parse(serializeDoc(played)) as SlotDoc).rules.draw), 'filmy', 'medium'));
+      corrupt(parseWith(fresh(testEnv(15), 'classic'), (d) => (d.rules.draw = (JSON.parse(serializeDoc(played)) as SlotDoc).rules.draw), 'filmy', 'classic'));
+    });
+  });
+});
+
 describe('slot identity', () => {
   const CATEGORIES: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
   const MODES: RunMode[] = ['easy', 'medium', 'hard', 'classic', 'adventure'];
@@ -764,12 +1092,12 @@ describe('slot identity', () => {
   });
 
   it.each([
-    ['adventure', 'adventure'],
+    ['adventure', 'easy'],
     ['adventure', 'medium'],
     ['adventure', 'classic'],
     ['filmy', 'adventure'],
-  ] as [RunScope, RunMode][])('starts no run for %s / %s: Adventure has no document yet, and the others are no slot', (scope, mode) => {
-    expect(startDoc(scope, mode, { bag: emptyBag(), best: null }, testEnv(1))).toBeNull();
+  ] as [RunScope, RunMode][])('starts no run for %s / %s: it is no slot', (scope, mode) => {
+    expect(startDoc(scope, mode, { bag: emptyBag(), best: null }, mixedEnv(1))).toBeNull();
   });
 
   it('still starts every category slot', () => {
@@ -780,7 +1108,7 @@ describe('slot identity', () => {
     }
   });
 
-  it('reads no Adventure document, and an existing document moved into the Adventure slot is corrupt', () => {
+  it('refuses a document of another slot in the Adventure slot, and an Adventure document in any other', () => {
     const raw = JSON.parse(serializeDoc(fresh(testEnv(2), 'medium')));
     for (const [theme, mode] of [['adventure', 'adventure'], ['adventure', 'medium'], ['filmy', 'adventure']] as [RunScope, RunMode][]) {
       for (const doc of [raw, { ...raw, theme, mode }]) {
@@ -788,6 +1116,10 @@ describe('slot identity', () => {
         expect(r.ok).toBe(false);
         if (!r.ok) expect(r.reason).toBe('corrupt');
       }
+    }
+    const adventure = JSON.parse(serializeDoc(startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, mixedEnv(2))!));
+    for (const [theme, mode] of [['filmy', 'medium'], ['filmy', 'classic'], ['filmy', 'adventure'], ['adventure', 'medium']] as [RunScope, RunMode][]) {
+      expect(parseDoc(JSON.stringify({ ...adventure, theme, mode }), theme, mode).ok).toBe(false);
     }
   });
 

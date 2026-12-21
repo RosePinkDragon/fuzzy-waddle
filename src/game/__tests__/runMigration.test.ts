@@ -3,7 +3,9 @@ import { MIGRATION_STEPS, upgradeDoc } from '../runMigration';
 import { parseDoc, serializeDoc, RULES_VERSION, SCHEMA_VERSION, type SlotDoc } from '../runSnapshot';
 import { reduce, type SessionAction, type SessionEnv } from '../runSession';
 import type { Difficulty } from '../types';
-import { testEnv } from './helpers';
+import { emptyBag } from '../shuffleBag';
+import { startDoc } from '../runSession';
+import { mixedEnv, testEnv } from './helpers';
 import { V1_DOCS, V1_GOLDEN } from './v1Fixtures';
 
 // The fixtures were written by main's startDoc/reduce before schema 2 existed (see v1Fixtures.ts).
@@ -245,6 +247,14 @@ describe('upgradeDoc', () => {
     for (const doc of [{ schema: 3, rulesVersion: 2 }, { schema: 1, rulesVersion: 2 }, { schema: 2, rulesVersion: 1 }, {}]) {
       expect(upgradeDoc(doc)).toBe(doc);
     }
+  });
+
+  it('leaves a version 2 Adventure document as it is: it needs no step and no version bump', () => {
+    const adventure = JSON.parse(serializeDoc(startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, mixedEnv(3))!));
+    expect(adventure).toMatchObject({ schema: 2, rulesVersion: 2, assessment: { history: [] } });
+    expect(upgradeDoc(adventure)).toBe(adventure);
+    expect(parseDoc(JSON.stringify(adventure), 'adventure', 'adventure').ok).toBe(true);
+    expect([SCHEMA_VERSION, RULES_VERSION]).toEqual([2, 2]);
   });
 
   it('chains its steps one into the next and ends at this build\'s versions', () => {
