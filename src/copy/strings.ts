@@ -217,6 +217,8 @@ export const home = {
   /** A run whose slot couldn't be written (saving is off): the card must not claim it is saved. */
   runNotSaved: 'Not saved',
   classicRun: (hits: number, lives: number) => `${plural(hits, 'hit', 'hits')} · ${plural(lives, 'life', 'lives')} left`,
+  /** The same run line without the middle dot, which a screen reader would announce. */
+  classicRunSpoken: (hits: number, lives: number) => `${plural(hits, 'hit', 'hits')}, ${plural(lives, 'life', 'lives')} left`,
   /** The line under the cards; `lives` is the lives every run starts with (RUN_LIVES_MARKS). */
   footnote: (lives: number) => `${lives} lives har run. Har club ek boss round.`,
   /** The bottom sheet that opens over a card with a saved run. `name` is the category or "Adventure". */
@@ -231,8 +233,10 @@ export const home = {
 export const adventure = {
   name: 'Adventure',
   blurb: 'Paanchon category mix. Har level naya scene.',
+  /** `n` is the Level the best run reached: its hits plus one, as on the flop and in the game header. */
   best: (n: number) => `Best: Level ${n}`,
   run: (n: number, lives: number) => `Level ${n} · ${plural(lives, 'life', 'lives')} left`,
+  runSpoken: (n: number, lives: number) => `Level ${n}, ${plural(lives, 'life', 'lives')} left`,
   chipNew: 'NEW',
   chipSaved: 'RUN SAVED',
   chipNotSaved: 'NOT SAVED',
@@ -348,7 +352,12 @@ export const a11y = {
   /** A home card: "Filmy: run saved, 18 hits, 4 lives left", "Khana: best 23 hits, 100 Cr", "Safar: not played yet". */
   homeCard: (name: string, state: string) => `${name}: ${state}`,
   homeRunSaved: (saved: boolean, detail: string) => `${saved ? 'run saved' : 'run not saved'}, ${detail}`,
-  homeBest: (detail: string) => `best ${detail}`,
+  /** "best 23 hits, 100 Cr" (Classic). */
+  homeBestClassic: (hits: number, club: string | null) => `best ${plural(hits, 'hit', 'hits')}${club ? `, ${club}` : ''}`,
+  /** "best Level 12" (Adventure). */
+  homeBestAdventure: (n: number) => `best Level ${n}`,
+  /** The best after a saved run in one label: "run saved, Level 7, 4 lives left. Best Level 12". */
+  homeThenBest: (state: string, best: string) => `${state}. ${best.charAt(0).toUpperCase()}${best.slice(1)}`,
   homeNotPlayed: 'not played yet',
   homeBestUnavailable: 'best unavailable',
   /** "Resume Filmy run: 18 hits, 4 lives left", "Resume Adventure run: Level 7, 4 lives left". */

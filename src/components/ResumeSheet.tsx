@@ -32,7 +32,7 @@ interface ResumeSheetProps {
   onClose: () => void;
   onResume: () => void;
   onStartFresh: () => void;
-  /** A choice is running: both buttons are off so a second tap does nothing. */
+  /** A choice is running: the buttons, Close and the scrim are off so a second tap does nothing. */
   busy: boolean;
 }
 
@@ -43,7 +43,7 @@ export function ResumeSheet({ theme, visible, glyph, title, line, resumeLabel, f
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <ThemeProvider value={theme}>
         <View style={styles.root}>
-          <Pressable style={styles.scrim} onPress={onClose} accessible={false} testID="resume-scrim" />
+          <Pressable style={styles.scrim} onPress={onClose} disabled={busy} accessible={false} testID="resume-scrim" />
           <View
             accessibilityViewIsModal
             testID="resume-sheet"
@@ -63,7 +63,7 @@ export function ResumeSheet({ theme, visible, glyph, title, line, resumeLabel, f
                   {line}
                 </Txt>
               </View>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={a11y.close} testID="resume-close" style={styles.close}>
+              <Pressable onPress={onClose} disabled={busy} accessibilityRole="button" accessibilityLabel={a11y.close} testID="resume-close" style={styles.close}>
                 <Icon name="close" size={20} color={colors.text} strokeWidth={2.4} />
               </Pressable>
             </View>

@@ -43,7 +43,7 @@ describe('card text', () => {
   it('counts Adventure in Levels, one more than the hits while a word is in play', async () => {
     const doc = await docFor('adventure');
     doc.run.hits = 6;
-    const card: HomeCard = { scope: 'adventure', mode: 'adventure', card: { kind: 'saved', doc, unsaved: null }, best: { hits: 12, club: null } };
+    const card: HomeCard = { scope: 'adventure', mode: 'adventure', card: { kind: 'saved', doc, unsaved: null }, best: { hits: 11, club: null } };
     expect(runLine(card)?.text).toBe(adventure.run(7, 7));
     expect(cardView('Adventure', card).label).toBe('Adventure: run saved, Level 7, 7 lives left. Best Level 12');
     expect(promptText('Adventure', card)).toMatchObject({
@@ -72,7 +72,9 @@ describe('card text', () => {
   });
 
   it('reads Adventure bests in Levels and gives it a NEW chip only before the first run', () => {
-    expect(cardView('Adventure', fresh({ hits: 12, club: null }, 'adventure')).best).toBe(adventure.best(12));
+    // A best of 11 hits is a run that died on Level 12, as the flop says.
+    expect(cardView('Adventure', fresh({ hits: 11, club: null }, 'adventure')).best).toBe(adventure.best(12));
+    expect(cardView('Adventure', fresh({ hits: 11, club: null }, 'adventure')).label).toBe('Adventure: best Level 12');
     expect(adventureChip(fresh(null, 'adventure'))).toBe(adventure.chipNew);
     expect(adventureChip(fresh({ hits: 2, club: null }, 'adventure'))).toBeNull();
   });

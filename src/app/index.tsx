@@ -4,7 +4,8 @@
  * first), and a saved run opens the Resume / Start fresh prompt. Designs: design/screens/Modes-Home*.png.
  *
  * `/?play=<category>` is a challenge result's "Play a full run": it counts as one tap on that card, then the
- * parameter is cleared. It never ends a run by itself: a saved run only opens the prompt.
+ * parameter is cleared. A link never reaches `newRun`: a saved run only opens the prompt, and a finished run
+ * just goes in (the run route shows it, and its "Run again" restarts in place).
  */
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,11 +22,14 @@ import { adventure, GAME_NAME, home, unsaved } from '@/copy/strings';
 import { RUN_LIVES_MARKS } from '@/game/config';
 import { subscribeLifecycle } from '@/lib/device';
 import { adventureChip, cardView, promptText, savingOff } from '@/lib/homeView';
-import { enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
+import { chooseSlot, enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
 import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
-import type { ThemeId } from '@/game/types';
+import type { RunMode, RunScope, ThemeId } from '@/game/types';
 
 const SHELL = THEMES.filmy.colors;
+
+/** How long the guard holds after a push, in case the push never navigates. */
+const HOLD_MS = 1000;
 
 /** The Classic cards in rows: 2 + 2 + 1, the last one centred at the same size. */
 const ROWS = [THEME_ORDER.slice(0, 2), THEME_ORDER.slice(2, 4), THEME_ORDER.slice(4)];
@@ -45,11 +49,18 @@ export default function Home() {
   const play = Array.isArray(params.play) ? params.play[0] : params.play;
 
   const [cards, setCards] = useState<HomeCard[] | null>(null);
-  const [prompt, setPrompt] = useState<HomeCard | null>(null);
+  // The card whose prompt is open, by slot: its text is read from the latest cards, so a refresh updates it.
+  const [promptSlot, setPromptSlot] = useState<{ scope: RunScope; mode: RunMode } | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  /** Set once a choice has navigated: the guard stays on until the home is focused again. */
+  const navigated = useRef(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadSeq = useRef(0);
   const handledPlay = useRef<string | null>(null);
+  // The open prompt follows the latest cards; if its run is gone, there is nothing to ask about.
+  const promptCard = promptSlot ? cards?.find((c) => c.scope === promptSlot.scope && c.mode === promptSlot.mode) : undefined;
+  const prompt = promptCard?.card.kind === 'saved' ? promptCard : null;
 
   const refresh = useCallback(async () => {
     const seq = (loadSeq.current += 1);
@@ -58,8 +69,25 @@ export default function Home() {
     if (seq === loadSeq.current) setCards(found);
   }, []);
 
+  /** Lets the next tap through: at the end of a choice, when the home is focused again, or after a timeout. */
+  const release = useCallback(() => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    navigated.current = false;
+    busyRef.current = false;
+    setBusy(false);
+  }, []);
+  useEffect(
+    () => () => {
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+    },
+    [],
+  );
+
   useFocusEffect(
     useCallback(() => {
+      // Coming back from a run (or first showing): the guard from the last navigation is over.
+      if (navigated.current) release();
       void refresh();
       // Coming back to the app can mean another tab or a restart changed what is saved.
       const off = subscribeLifecycle({ onLeave: () => undefined, onReturn: () => void refresh() });
@@ -67,10 +95,20 @@ export default function Home() {
         loadSeq.current += 1;
         off();
       };
-    }, [refresh]),
+    }, [refresh, release]),
   );
 
-  const go = (h: HomeCard) => router.push(h.mode === 'adventure' ? '/play/adventure' : `/play/${h.scope}`);
+  /**
+   * Goes into a run. The push returns at once but the screen changes later, so the guard stays on after it:
+   * a second quick tap must not push again. It is released when the home is focused again, or after a
+   * second in case the push never navigates.
+   */
+  const go = (h: HomeCard) => {
+    navigated.current = true;
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(release, HOLD_MS);
+    router.push(h.mode === 'adventure' ? '/play/adventure' : `/play/${h.scope}`);
+  };
 
   /** Runs one choice at a time, so a second tap can't start anything while the first is finishing. */
   const exclusive = async (job: () => Promise<void>) => {
@@ -80,19 +118,19 @@ export default function Home() {
     try {
       await job();
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      if (!navigated.current) release();
     }
   };
 
   /** A card was tapped: `enterSlot` decides. A `'changed'` slot closes the prompt and refreshes, never navigates. */
-  const tap = (h: HomeCard) =>
+  const tap = (h: HomeCard, fromLink = false) =>
     exclusive(async () => {
-      const entry = await enterSlot(h.scope, h.mode, h.card);
-      if (entry === 'prompt') setPrompt(h);
+      // A link must never reach `newRun`: it asks about a saved run and otherwise just goes in.
+      const entry = fromLink ? (chooseSlot(h.card).kind === 'prompt' ? 'prompt' : 'navigate') : await enterSlot(h.scope, h.mode, h.card);
+      if (entry === 'prompt') setPromptSlot({ scope: h.scope, mode: h.mode });
       else if (entry === 'navigate') go(h);
       else {
-        setPrompt(null);
+        setPromptSlot(null);
         await refresh();
       }
     });
@@ -100,7 +138,7 @@ export default function Home() {
   const resume = () =>
     exclusive(async () => {
       if (!prompt) return;
-      setPrompt(null);
+      setPromptSlot(null);
       go(prompt);
     });
 
@@ -109,10 +147,15 @@ export default function Home() {
       if (!prompt || prompt.card.kind !== 'saved') return;
       const seen = prompt;
       const out = await startFresh(seen.scope, seen.mode, prompt.card.doc.runId);
-      setPrompt(null);
+      setPromptSlot(null);
       if (out === 'navigate') go(seen);
       else await refresh();
     });
+
+  /** Close, the scrim and Android back. Ignored while a choice is running, so it can't hide its result. */
+  const closePrompt = () => {
+    if (!busyRef.current) setPromptSlot(null);
+  };
 
   // `?play=<category>`: one tap on that card, once the cards are known, then the parameter is cleared.
   useEffect(() => {
@@ -120,7 +163,7 @@ export default function Home() {
     handledPlay.current = play;
     router.setParams({ play: undefined });
     const target = isThemeId(play) ? cards.find((c) => c.scope === play && c.mode === 'classic') : undefined;
-    if (target) void tap(target);
+    if (target) void tap(target, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play, cards]);
   useEffect(() => {
@@ -190,7 +233,7 @@ export default function Home() {
           resumeLabel={shown.resume}
           freshLabel={shown.fresh}
           busy={busy}
-          onClose={() => setPrompt(null)}
+          onClose={closePrompt}
           onResume={() => void resume()}
           onStartFresh={() => void startFreshRun()}
         />

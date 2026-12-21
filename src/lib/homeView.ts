@@ -37,27 +37,28 @@ export function runLine(h: HomeCard): RunLine | null {
   const stored = !card.unsaved;
   if (h.mode === 'adventure') {
     const n = levelOf(doc.run);
-    const text = adventure.run(n, lives);
-    return { text, spoken: text.replace(' · ', ', '), stored };
+    return { text: adventure.run(n, lives), spoken: adventure.runSpoken(n, lives), stored };
   }
-  const text = home.classicRun(doc.run.hits, lives);
-  return { text, spoken: text.replace(' · ', ', '), stored };
+  return { text: home.classicRun(doc.run.hits, lives), spoken: home.classicRunSpoken(doc.run.hits, lives), stored };
 }
 
 function bestLine(h: HomeCard): string {
   const best: BestScore | null = h.best;
   if (h.card.kind === 'unavailable' && !best) return home.bestUnavailable;
   if (!best) return home.noBest;
-  if (h.mode === 'adventure') return adventure.best(best.hits);
+  if (h.mode === 'adventure') return adventure.best(bestLevel(best));
   return home.best(best.hits, best.club != null ? home.club(best.club) : null);
 }
 
-/** The words a screen reader says for a best: "23 hits, 100 Cr", "Level 12", or "unavailable". */
+/** The Level an Adventure best run reached: it ended on the Level after its last hit, as the flop says. */
+const bestLevel = (best: BestScore) => best.hits + 1;
+
+/** The words a screen reader says for a best: "best 23 hits, 100 Cr", "best Level 12", or "best unavailable". */
 function bestSpoken(h: HomeCard): string {
   const best = h.best;
   if (!best) return h.card.kind === 'unavailable' ? a11y.homeBestUnavailable : a11y.homeNotPlayed;
-  if (h.mode === 'adventure') return a11y.homeBest(`Level ${best.hits}`);
-  return a11y.homeBest(`${best.hits === 1 ? '1 hit' : `${best.hits} hits`}${best.club != null ? `, ${home.club(best.club)}` : ''}`);
+  if (h.mode === 'adventure') return a11y.homeBestAdventure(bestLevel(best));
+  return a11y.homeBestClassic(best.hits, best.club != null ? home.club(best.club) : null);
 }
 
 export function cardView(name: string, h: HomeCard): CardView {
@@ -66,7 +67,7 @@ export function cardView(name: string, h: HomeCard): CardView {
   let state: string;
   if (run) {
     state = a11y.homeRunSaved(run.stored, run.spoken);
-    if (h.mode === 'adventure' && h.best) state += `. ${bestSpoken(h).replace(/^best/, 'Best')}`;
+    if (h.mode === 'adventure' && h.best) state = a11y.homeThenBest(state, bestSpoken(h));
   } else {
     state = bestSpoken(h);
   }

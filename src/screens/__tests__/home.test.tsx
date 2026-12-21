@@ -11,6 +11,7 @@ import { ALPHABET, lettersOf } from '@/game/answer';
 import { mixedBank, scopedContent } from '@/game/__tests__/helpers';
 import { RUN_LIVES_MARKS } from '@/game/config';
 import { seededRng } from '@/game/rng';
+import * as device from '@/lib/device';
 import type { RunMode, RunScope } from '@/game/types';
 import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
 import { keys, type RawRead } from '@/lib/storage';
@@ -22,12 +23,22 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 const mockRouter = { push: jest.fn(), replace: jest.fn(), setParams: jest.fn() };
 let mockParams: Record<string, string | string[]> = {};
+/** The focus effects the home registered, so a test can focus the screen again (coming back from a run). */
+const mockFocus = new Set<() => void | (() => void)>();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void | (() => void)) =>
+      useEffect(() => {
+        mockFocus.add(effect);
+        const cleanup = effect();
+        return () => {
+          mockFocus.delete(effect);
+          cleanup?.();
+        };
+      }, [effect]),
   };
 });
 // The home talks to `runStore`; the tests swap what is behind it.
@@ -127,9 +138,12 @@ function modalOf(el: Element): Element {
   return node;
 }
 
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockFocus.clear();
   storage = new FakeStorage();
   actions = [];
   gate = null;
@@ -193,7 +207,7 @@ describe('the cards', () => {
     await docOf('adventure', 'adventure');
     adv.scope = 'adventure';
     const advDoc = JSON.parse(storage.data.get(keys.run('adventure', 'adventure'))!);
-    advDoc.best = { hits: 12, club: null };
+    advDoc.best = { hits: 11, club: null };
     advDoc.terminal = 'abandoned';
     storage.data.set(keys.run('adventure', 'adventure'), JSON.stringify(advDoc));
     expect(doc.runId).toBeTruthy();
@@ -202,9 +216,20 @@ describe('the cards', () => {
     await screen.findByText(home.best(23, home.club(100)));
     expect(screen.getByTestId('category-safar').props.accessibilityLabel).toBe('Safar: best 23 hits, 100 Cr');
     const card = screen.getByTestId('category-adventure');
+    // 11 hits is a run that died on Level 12, which is what the flop and the game header say.
     expect(within(card).getByText(adventure.best(12))).toBeTruthy();
     expect(card.props.accessibilityLabel).toBe('Adventure: best Level 12');
     expect(within(card).queryByText(adventure.chipNew)).toBeNull();
+  });
+
+  it('a saved Adventure run with no hits does not say "Not played yet"', async () => {
+    await seed('adventure', 'adventure');
+    await render(<Home />);
+    const card = await screen.findByTestId('category-adventure');
+    await waitFor(() => expect(within(card).getByText(adventure.chipSaved)).toBeTruthy());
+    expect(within(card).queryByText(home.noBest)).toBeNull();
+    expect(within(card).getByText(adventure.run(1, RUN_LIVES_MARKS))).toBeTruthy();
+    expect(card.props.accessibilityLabel).toBe('Adventure: run saved, Level 1, 7 lives left');
   });
 
   it('the Adventure card strip is decorative: hidden from screen readers', async () => {
@@ -240,6 +265,58 @@ describe('a card tap', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(`/play/${id}`);
     expect(actions).toEqual([]);
     expect(screen.queryByTestId('resume-sheet')).toBeNull();
+  });
+
+  it('two quick taps on a card with no saved run push once; the guard clears when the home is focused again', async () => {
+    await render(<Home />);
+    await screen.findByTestId('category-filmy');
+    await fireEvent.press(screen.getByTestId('category-filmy'));
+    await fireEvent.press(screen.getByTestId('category-filmy'));
+    await fireEvent.press(screen.getByTestId('category-khana'));
+    await act(async () => undefined);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    // Back from the run: the home is focused again and taps work.
+    await act(async () => {
+      mockFocus.forEach((effect) => effect());
+    });
+    await fireEvent.press(screen.getByTestId('category-khana'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledTimes(2));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/play/khana');
+  });
+
+  it('a push that never navigates does not strand the guard: it clears after a second', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      await render(<Home />);
+      await screen.findByTestId('category-filmy');
+      await fireEvent.press(screen.getByTestId('category-filmy'));
+      await act(async () => undefined);
+      expect(mockRouter.push).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        jest.advanceTimersByTime(1100);
+      });
+      await fireEvent.press(screen.getByTestId('category-filmy'));
+      expect(mockRouter.push).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("a finished run whose slot changed before the tap is 'changed': nothing is sent and it does not navigate", async () => {
+    await finish('cricket', 'classic');
+    await render(<Home />);
+    await screen.findByTestId('category-cricket');
+    // Another tab starts a new run on the slot after the home read it.
+    const view = await mockInner.inspect('cricket', 'classic');
+    if (view.kind !== 'terminal') throw new Error('not finished');
+    await mockInner.act('cricket', 'classic', view.doc, { type: 'newRun' });
+    actions = [];
+    await tapCard('cricket');
+    await act(async () => undefined);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(newRuns()).toEqual([]);
+    // The cards were read again: the other tab's run is now saved.
+    await waitFor(() => expect(within(screen.getByTestId('category-cricket')).getByText(home.runSaved)).toBeTruthy());
   });
 
   it('the Adventure card with no saved run pushes /play/adventure', async () => {
@@ -397,6 +474,52 @@ describe('the Resume / Start fresh prompt', () => {
     expect(within(screen.getByTestId('category-safar')).getByText(home.runSaved)).toBeTruthy();
   });
 
+  it('an open prompt reads its text from the refreshed cards when the app returns', async () => {
+    const handlers: { onReturn: () => void }[] = [];
+    const off = jest.fn();
+    jest.spyOn(device, 'subscribeLifecycle').mockImplementation((h) => {
+      handlers.push(h as { onReturn: () => void });
+      return off;
+    });
+    await seed('khana', 'classic', { hits: 1 });
+    await render(<Home />);
+    await screen.findByText(home.runSaved);
+    await tapCard('khana');
+    const sheet = await screen.findByTestId('resume-sheet');
+    expect(within(sheet).getByText(home.classicRun(1, RUN_LIVES_MARKS))).toBeTruthy();
+    // Another tab plays a word while the app is away.
+    await seed('khana', 'classic', { hits: 1 });
+    await act(async () => handlers[handlers.length - 1].onReturn());
+    await waitFor(() => expect(within(screen.getByTestId('resume-sheet')).getByText(home.classicRun(2, RUN_LIVES_MARKS))).toBeTruthy());
+    // Resume and Start fresh now act on the run the player can see.
+    expect(screen.getByTestId('resume-run').props.accessibilityLabel).toBe('Resume Khana run: 2 hits, 7 lives left');
+  });
+
+  it('stops listening for the app returning when the home goes away', async () => {
+    const off = jest.fn();
+    jest.spyOn(device, 'subscribeLifecycle').mockReturnValue(off);
+    await render(<Home />);
+    await screen.findByTestId('category-adventure');
+    expect(off).not.toHaveBeenCalled();
+    await screen.unmount();
+    expect(off).toHaveBeenCalled();
+  });
+
+  it('Close is off while Start fresh is running, so it cannot hide the result', async () => {
+    await seed('khana', 'classic', { hits: 1 });
+    await render(<Home />);
+    await screen.findByText(home.runSaved);
+    await tapCard('khana');
+    let release!: () => void;
+    gate = new Promise((resolve) => (release = resolve));
+    await fireEvent.press(await screen.findByTestId('start-fresh'));
+    await fireEvent.press(screen.getByTestId('resume-close'));
+    await fireEvent.press(screen.getByTestId('resume-scrim', { includeHiddenElements: true }));
+    expect(screen.getByTestId('resume-sheet')).toBeTruthy();
+    release();
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/khana'));
+  });
+
   it("a 'changed' result closes the prompt, refreshes the cards and does not navigate", async () => {
     await seed('khana', 'classic', { hits: 1 });
     await render(<Home />);
@@ -438,13 +561,27 @@ describe('?play=<category>', () => {
     expect(mockRouter.setParams).toHaveBeenCalledWith({ play: undefined });
   });
 
-  it('starts a new run on a finished Classic run, as a tap would', async () => {
-    await finish('cricket', 'classic');
+  it('goes in on a finished Classic run without a newRun: a link never starts or ends a run', async () => {
+    const ended = await finish('cricket', 'classic');
     actions = [];
     mockParams = { play: 'cricket' };
     await render(<Home />);
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/cricket'));
-    expect(newRuns()).toEqual(['cricket:classic:newRun']);
+    expect(actions).toEqual([]);
+    expect((await mockInner.inspect('cricket', 'classic')).kind).toBe('terminal');
+    expect(ended.runId).toBeTruthy();
+  });
+
+  it('acts once even when the screen refreshes with the parameter still set', async () => {
+    mockParams = { play: 'khana' };
+    await render(<Home />);
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledTimes(1));
+    // Back from the run, the parameter is still in the (mocked) URL and the cards are read again.
+    await act(async () => {
+      mockFocus.forEach((effect) => effect());
+    });
+    await act(async () => undefined);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
   });
 
   it.each(['nope', 'adventure', '', 'filmy/easy'])('ignores %j: no tap, nothing opened, the parameter cleared', async (value) => {
