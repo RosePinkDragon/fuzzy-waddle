@@ -10,15 +10,15 @@
  *   npm run screenshots -- --skip-build                   # reuse the last build in dist-test/
  *   npm run screenshots -- --out /tmp/shots               # save somewhere else
  *
- * Screens: home, difficulty, game, win, flop, challenge, prompt, resume, recovery, unsaved,
- * replaced. "game" shoots the first word (<theme>-game) and the boss round that follows it
+ * Screens: home, game, win, flop, challenge, prompt, recovery, unsaved, replaced. Games are the
+ * Classic run at /play/<theme>. "game" shoots the first word (<theme>-game) and the boss round that follows it
  * (<theme>-game-boss). "win" is the milestone screen, which shows the theme's win scene
  * (design/screens/*Win.png). "challenge" covers its landing, game, solved and failed
- * states, plus the bad-link screen. The saved-run states (#94, design/screens/Resume-*.png):
- * "resume" is the picker with bests, a saved run, the New run sheets (best goes up, best
- * stays, zero hits) and three saved runs at once; "recovery" is the recovery notice;
- * "unsaved" is the game and picker with storage blocked; "replaced" is the replaced-word
- * sheet. Every scenario starts from empty storage, because a run is resumed on reload.
+ * states, plus the bad-link screen. The saved-run states: "recovery" is the recovery sheet
+ * over the Classic route; "unsaved" is the game with storage blocked; "replaced" is the
+ * replaced-word sheet. The difficulty picker and its Resume / New run states are gone (#169);
+ * the home's Resume / Start fresh prompt is added with the new home (#170). Every scenario
+ * starts from empty storage, because a run is resumed on reload.
  * "prompt" opens the first-share name prompt over the win, flop and challenge
  * result screens (no saved name) and checks the sheet sits inside the viewport.
  * It builds the web export into dist-test/ with the two test switches from the
@@ -40,7 +40,7 @@ const ROOT = path.resolve(__dirname, '..');
 const BUILD = path.join(ROOT, 'dist-test');
 const WIDTH = 390;
 const HEIGHTS = [844, 700];
-const SCREENS = ['home', 'difficulty', 'game', 'win', 'flop', 'challenge', 'prompt', 'resume', 'recovery', 'unsaved', 'replaced'];
+const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery', 'unsaved', 'replaced'];
 const SETTLE_MS = 700;
 /** Per-wait timeout, so a broken build fails in seconds rather than minutes. */
 const WAIT_MS = 10000;
@@ -289,14 +289,9 @@ class Shooter {
   }
 
   async run(theme, want) {
-    if (want.has('difficulty')) {
-      await this.freshStorage();
-      await this.open(`/play/${theme}`, 'difficulty-screen');
-      await this.shot(`difficulty-${theme}`);
-    }
     if (want.has('game') || want.has('win')) {
       await this.freshStorage();
-      await this.open(`/play/${theme}/easy`, 'game-screen');
+      await this.open(`/play/${theme}`, 'game-screen');
       const first = await this.currentAnswer();
       await this.settle();
       if (want.has('game')) await this.shot(`${theme}-game`);
@@ -319,95 +314,42 @@ class Shooter {
     }
     if (want.has('flop')) {
       await this.freshStorage();
-      await this.open(`/play/${theme}/easy`, 'game-screen');
+      await this.open(`/play/${theme}`, 'game-screen');
       await this.lose(await this.currentAnswer(), 'flop-screen');
       await this.shot(`${theme}-flop`);
     }
     if (want.has('challenge')) await this.challenge(theme);
-    if (want.has('resume')) await this.resume(theme);
     if (want.has('recovery')) await this.recovery(theme);
     if (want.has('replaced')) await this.replaced(theme);
     if (want.has('prompt')) await this.prompts(theme);
   }
 
-  /** The picker with bests, a saved run, the New run sheets and three saved runs at once. */
-  async resume(theme) {
-    const picker = `/play/${theme}`;
-    await this.freshStorage();
-    // Medium ends at 1 hit and Hard at 2 hits (a club on the test ladder), so both have a best and no saved run.
-    await this.open(`/play/${theme}/medium`, 'game-screen');
-    await this.lose(await this.solveAndNext(await this.currentAnswer()), 'flop-screen');
-    await this.open(`/play/${theme}/hard`, 'game-screen');
-    const first = await this.currentAnswer();
-    const second = await this.solveAndNext(first);
-    await this.lose(await this.solveAndNext(second), 'flop-screen');
-    await this.open(picker, 'difficulty-screen');
-    await this.shot(`${theme}-resume-bests`);
-
-    // A finished run's card starts a new one. Two hits and a wrong guess leave a saved run on Medium.
-    await this.tapTo('difficulty-medium', 'game-screen');
-    const word = await this.solveAndNext(await this.currentAnswer());
-    await this.solve(word);
-    await this.page.waitForSelector(byTestId('milestone-screen'));
-    await this.tap('keep-playing');
-    await this.page.waitForSelector(byTestId('game-screen'));
-    await this.wrongOnce(await this.currentAnswer());
-    await this.open(picker, 'difficulty-screen');
-    await this.shot(`${theme}-resume-saved`);
-    await this.tap('new-run-medium');
-    await this.page.waitForSelector(byTestId('new-run-sheet'));
-    await this.settle();
-    await this.shot(`${theme}-newrun-up`);
-    await this.tap('new-run-keep');
-    await this.settle();
-
-    // Hard restarts, and one hit is below its best: the sheet says the best stays.
-    await this.tapTo('difficulty-hard', 'game-screen');
-    await this.solveAndNext(await this.currentAnswer());
-    await this.open(picker, 'difficulty-screen');
-    await this.tap('new-run-hard');
-    await this.page.waitForSelector(byTestId('new-run-sheet'));
-    await this.settle();
-    await this.shot(`${theme}-newrun-stays`);
-    await this.tap('new-run-keep');
-    await this.settle();
-
-    // Easy with one wrong guess: all three saved. Its New run has no hits to record.
-    await this.tapTo('difficulty-easy', 'game-screen');
-    await this.wrongOnce(await this.currentAnswer());
-    await this.open(picker, 'difficulty-screen');
-    await this.shot(`${theme}-resume-multi`);
-    await this.tap('new-run-easy');
-    await this.page.waitForSelector(byTestId('new-run-sheet'));
-    await this.settle();
-    await this.shot(`${theme}-newrun-nohits`);
-  }
-
-  /** A saved run that can't be read: the picker shows the recovery notice. */
+  /** A saved Classic run that can't be read: the run route shows the recovery sheet. */
   async recovery(theme) {
     await this.freshStorage();
-    await this.page.evaluate((key) => localStorage.setItem(key, '{"schema":999}'), `hangman:v1:run:${theme}:medium`);
-    await this.open(`/play/${theme}`, 'difficulty-screen');
-    await this.page.waitForSelector(byTestId('recovery-notice'));
+    await this.page.evaluate((key) => localStorage.setItem(key, '{"schema":999}'), `hangman:v1:run:${theme}:classic`);
+    await this.open(`/play/${theme}`, 'run-recovery');
+    await this.page.waitForSelector(byTestId('recovery-sheet'));
+    await this.settle();
     await this.shot(`${theme}-recovery`);
   }
 
   /** A saved word that left the word bank: the game opens with the replaced-word sheet. */
   async replaced(theme) {
     await this.freshStorage();
-    await this.open(`/play/${theme}/medium`, 'game-screen');
+    await this.open(`/play/${theme}`, 'game-screen');
     await this.currentAnswer();
     await this.tap('powerup-0');
     await this.settle();
     await this.page.evaluate((t) => {
-      const key = `hangman:v1:run:${t}:medium`;
+      const key = `hangman:v1:run:${t}:classic`;
       const doc = JSON.parse(localStorage.getItem(key));
       const id = doc.run.current.word.id;
       doc.run.current.word.id = `${t}-gone`;
-      if (doc.bag.last === id) doc.bag.last = `${t}-gone`;
+      if (doc.bag && doc.bag.last === id) doc.bag.last = `${t}-gone`;
       localStorage.setItem(key, JSON.stringify(doc));
     }, theme);
-    await this.page.goto(this.origin + `/play/${theme}/medium`);
+    await this.page.goto(this.origin + `/play/${theme}`);
     await this.page.waitForSelector(byTestId('word-replaced'));
     await this.settle();
     await this.shot(`${theme}-word-replaced`);
@@ -415,13 +357,9 @@ class Shooter {
 
   /** Storage that throws, so runs are playable but never saved. The context is made by the caller. */
   async unsaved(theme) {
-    await this.open(`/play/${theme}/medium`, 'game-screen');
+    await this.open(`/play/${theme}`, 'game-screen');
     await this.wrongOnce(await this.currentAnswer());
     await this.shot(`${theme}-unsaved-game`);
-    // Client-side navigation keeps the in-memory run, which the picker then shows as NOT SAVED.
-    await this.tapTo('header-back', 'home-screen');
-    await this.tapTo(`category-${theme}`, 'difficulty-screen');
-    await this.shot(`${theme}-unsaved-picker`);
   }
 
   /** Taps a share button, then screenshots the name prompt that opens over the screen. */
@@ -440,7 +378,7 @@ class Shooter {
   async prompts(theme) {
     await this.attempt(`${theme}-prompt-win`, async () => {
       await this.freshStorage();
-      await this.open(`/play/${theme}/easy`, 'game-screen');
+      await this.open(`/play/${theme}`, 'game-screen');
       const first = await this.currentAnswer();
       await this.solve(first);
       await this.solve(await this.currentAnswer(first));
@@ -450,7 +388,7 @@ class Shooter {
     });
     await this.attempt(`${theme}-prompt-flop`, async () => {
       await this.freshStorage();
-      await this.open(`/play/${theme}/easy`, 'game-screen');
+      await this.open(`/play/${theme}`, 'game-screen');
       await this.lose(await this.currentAnswer(), 'flop-screen');
       await this.promptShot(`${theme}-prompt-flop`, 'share-flop');
     });

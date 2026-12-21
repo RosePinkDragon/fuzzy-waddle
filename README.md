@@ -42,7 +42,7 @@ EXPO_PUBLIC_TEST_LADDER=1 npm run web
 
 ```
 src/
-  app/                 routes: / (home), /play/[theme] (difficulty), /play/[theme]/[difficulty] (run), /c/[wordId] (challenge)
+  app/                 routes: / (home), /play/[theme] (Classic run), /play/adventure (Adventure run), /c/[wordId] (challenge)
   game/                pure TypeScript game logic, with unit tests in game/__tests__
     config.ts          every tuning number: lives, pools, club ladder, power-up counts
     run.ts             run state: guesses, lives, hits, boss rounds, milestone refill
@@ -124,7 +124,7 @@ No new screens are needed.
 
 ## Flagged for design review
 
-These two screens have no mockups. They are built in the same visual language and need a designer's eye. (The difficulty picker is designed: `design/screens/Resume-*.png`, #57.)
+These two screens have no mockups. They are built in the same visual language and need a designer's eye. (The difficulty picker, designed in `design/screens/Resume-*.png` (#57), was removed in #169: a category card opens the Classic run.)
 
 - **Home** (category picker): 2×3 grid of themed cards with each category's glyph and your best score.
 - **Challenge landing** (`/c/<wordId>?from=<name>`): "<name> ne challenge kiya!", then a one-word game, then a result screen with "Challenge back" and "Play a full run".
