@@ -26,6 +26,8 @@ interface ResumeSheetProps {
   title: string;
   /** "18 hits · 4 lives left" or "Level 7 · 4 lives left". */
   line: string;
+  /** The line under the buttons: what Start fresh does. */
+  note: string;
   resumeLabel: string;
   freshLabel: string;
   /** Close, the scrim and Android back. Changes nothing. */
@@ -36,7 +38,7 @@ interface ResumeSheetProps {
   busy: boolean;
 }
 
-export function ResumeSheet({ theme, visible, glyph, title, line, resumeLabel, freshLabel, onClose, onResume, onStartFresh, busy }: ResumeSheetProps) {
+export function ResumeSheet({ theme, visible, glyph, title, line, note, resumeLabel, freshLabel, onClose, onResume, onStartFresh, busy }: ResumeSheetProps) {
   const insets = useSafeAreaInsets();
   const { colors } = theme;
   return (
@@ -81,7 +83,7 @@ export function ResumeSheet({ theme, visible, glyph, title, line, resumeLabel, f
             />
             <ChoiceButton label={home.startFresh} variant="outline" disabled={busy} accessibilityLabel={freshLabel} testID="start-fresh" onPress={onStartFresh} />
             <Txt size={12} lh={1.35} color={colors.muted} align="center">
-              {home.startFreshNote}
+              {note}
             </Txt>
           </View>
         </View>

@@ -367,6 +367,7 @@ describe('the Resume / Start fresh prompt', () => {
     expect(within(sheet).getByText(home.promptTitle('Filmy'))).toBeTruthy();
     expect(within(sheet).getByText(home.classicRun(2, 4))).toBeTruthy();
     expect(within(sheet).getByText(home.startFreshNote)).toBeTruthy();
+    expect(within(sheet).queryByText(home.startFreshNoteNotSaved)).toBeNull();
     expect(screen.getByTestId('resume-run').props.accessibilityLabel).toBe('Resume Filmy run: 2 hits, 4 lives left');
     expect(screen.getByTestId('start-fresh').props.accessibilityLabel).toBe('Start a fresh Filmy run');
     expect(screen.getByTestId('resume-close').props.accessibilityLabel).toBe('Close');
@@ -625,6 +626,18 @@ describe('a slot that cannot be saved', () => {
     for (const id of [...THEME_ORDER, 'adventure']) expect(screen.getByTestId(`category-${id}`)).toBeTruthy();
     await tapCard('adventure');
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/adventure'));
+  });
+
+  it('the prompt for a run only in memory says it is not saved and does not promise the best', async () => {
+    storage.failWrites = true;
+    await mockInner.open('filmy', 'classic');
+    await render(<Home />);
+    await screen.findByTestId('saving-off-notice');
+    await tapCard('filmy');
+    const sheet = await screen.findByTestId('resume-sheet');
+    expect(within(sheet).getByText(home.promptTitleNotSaved('Filmy'))).toBeTruthy();
+    expect(within(sheet).getByText(home.startFreshNoteNotSaved)).toBeTruthy();
+    expect(within(sheet).queryByText(home.startFreshNote)).toBeNull();
   });
 
   it('shows the notice when storage cannot be read, and the cards still start a run', async () => {

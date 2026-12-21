@@ -87,12 +87,13 @@ export function adventureChip(h: HomeCard): string | null {
 }
 
 /** The prompt's title and accessibility labels for a card with a saved run. */
-export function promptText(name: string, h: HomeCard): { title: string; line: string; resume: string; fresh: string } | null {
+export function promptText(name: string, h: HomeCard): { title: string; line: string; note: string; resume: string; fresh: string } | null {
   const run = runLine(h);
   if (!run) return null;
   return {
     title: run.stored ? home.promptTitle(name) : home.promptTitleNotSaved(name),
     line: run.text,
+    note: run.stored ? home.startFreshNote : home.startFreshNoteNotSaved,
     resume: a11y.resumeRun(name, run.spoken),
     fresh: a11y.startFreshRun(name),
   };

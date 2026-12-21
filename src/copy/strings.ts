@@ -227,6 +227,8 @@ export const home = {
   resume: 'Resume',
   startFresh: 'Start fresh',
   startFreshNote: 'Start fresh ends this run. Your best stays safe.',
+  /** For a run that only lives in memory: saving is off, so the best is not promised. */
+  startFreshNoteNotSaved: 'Start fresh ends this run.',
 };
 
 /** The Adventure card on the home. */

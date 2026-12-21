@@ -230,6 +230,7 @@ export default function Home() {
           glyph={promptCategory}
           title={shown.title}
           line={shown.line}
+          note={shown.note}
           resumeLabel={shown.resume}
           freshLabel={shown.fresh}
           busy={busy}

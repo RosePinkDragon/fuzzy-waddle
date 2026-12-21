@@ -60,6 +60,11 @@ describe('card text', () => {
     expect(runLine(card)?.stored).toBe(false);
     expect(cardView('Filmy', card).label).toMatch(/^Filmy: run not saved, /);
     expect(promptText('Filmy', card)?.title).toBe(home.promptTitleNotSaved('Filmy'));
+    // Saving is off, so the sheet must not promise the best stays safe.
+    expect(promptText('Filmy', card)?.note).toBe('Start fresh ends this run.');
+    expect(promptText('Filmy', { ...card, card: { kind: 'saved', doc, unsaved: null } })?.note).toBe(
+      'Start fresh ends this run. Your best stays safe.',
+    );
     expect(adventureChip({ ...card, scope: 'adventure', mode: 'adventure' })).toBe(adventure.chipNotSaved);
   });
 
