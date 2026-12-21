@@ -1,8 +1,9 @@
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
-import { parseDoc, type SlotDoc } from '@/game/runSnapshot';
+import { CATEGORIES, parseDoc, type SlotDoc } from '@/game/runSnapshot';
 import type { Difficulty, RunMode, RunScope, ThemeId, Word } from '@/game/types';
 import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
+import { THEME_ORDER } from '@/themes/themes';
 
 import { subscribeLifecycle, type LifecycleEnv } from '../device';
 import {
@@ -1147,6 +1148,15 @@ describe('a controller on any slot', () => {
     expect(recoveryShown('filmy', 'classic')).toBe(false);
     expect(recoveryShown('adventure', 'adventure')).toBe(false);
   });
+
+  it('keeps one category\'s Classic notice apart from another category\'s', () => {
+    noteRecovery({ scope: 'filmy', mode: 'classic', reason: 'corrupt', best: null });
+    noteRecovery({ scope: 'khana', mode: 'classic', reason: 'corrupt', best: null });
+    markRecoveryShown('filmy', 'classic');
+    expect(recoveryShown('filmy', 'classic')).toBe(true);
+    expect(recoveryShown('khana', 'classic')).toBe(false);
+    expect(recoveryShown('adventure', 'adventure')).toBe(false);
+  });
 });
 
 describe('the home slots', () => {
@@ -1309,7 +1319,7 @@ describe('the home slots', () => {
       expect(storage.writes).toEqual([]);
     });
 
-    it("a 'changed' result does not navigate and writes nothing", async () => {
+    it("a 'changed' result does not navigate and writes nothing on a run id mismatch", async () => {
       const storage = new FakeStorage();
       const doc = await aDoc(storage, 'filmy', 'classic');
       const writes = storage.writes.length;
@@ -1357,4 +1367,10 @@ describe('the home slots', () => {
   function makeSlot(storage: FakeStorage, scope: RunScope, mode: RunMode, seed = 1): RunController {
     return createRunController(scope, mode, { store: homeStore(storage, seed), pauseMs: PAUSE });
   }
+});
+
+describe('the home order', () => {
+  it('lists the categories in the same order the themes do', () => {
+    expect([...CATEGORIES]).toEqual(THEME_ORDER);
+  });
 });
