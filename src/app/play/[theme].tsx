@@ -1,6 +1,7 @@
 /**
- * Classic for one category (`run:<theme>:classic`) at `/play/<theme>/classic`. It sits beside the picker
- * because `[theme].tsx` can't share a name with the `[theme]/` folder; #169 removes the picker and moves it.
+ * Classic for one category (`run:<theme>:classic`) at `/play/<theme>`. There is no difficulty step and no
+ * nested route: `/play/<theme>/easy`, `/play/<theme>/classic` and any other deeper path match nothing here
+ * and take `+not-found` home, so an old link never opens a slot. A static `play/adventure.tsx` wins over this.
  */
 import { Redirect, useLocalSearchParams } from 'expo-router';
 

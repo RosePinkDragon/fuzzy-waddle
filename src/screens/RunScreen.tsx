@@ -1,6 +1,6 @@
 /**
- * The one run screen: plays the saved run of a slot (`scope`, `mode`). The routes (`/play/adventure`,
- * `/play/<theme>/classic` and the difficulty route) only choose the slot; none of them can start a run.
+ * The one run screen: plays the saved run of a slot (`scope`, `mode`). The routes (`/play/adventure` and
+ * `/play/<theme>`) only choose the slot; none of them can start a run.
  * A run only ever begins from the home (`startNewRun`), so this screen opens what is saved, or makes the
  * first run of an empty slot, and never ends one.
  *
@@ -8,7 +8,8 @@
  * `key` at `scope:mode` (never the theme) so the controller doesn't remount for each Adventure word.
  */
 import { Redirect, useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
 import { Txt } from '@/components/Txt';
@@ -37,6 +38,17 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
   const showFlop = useFlopDelay(run?.status === 'over');
 
   const home = () => router.replace('/');
+
+  // Android back with nothing behind this screen (a cold link into a run) goes home instead of exiting the app.
+  // With history it falls through to the stack, and a sheet's own Modal handles back before this does.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (router.canGoBack()) return false;
+      router.replace('/');
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
 
   // With no word to play there is nothing to open.
   if (game.phase === 'empty') return <Redirect href="/" />;
@@ -86,8 +98,8 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: RunMode }) {
           best={game.best}
           isNewBest={game.isNewBest}
           onRestart={game.restart}
-          // Classic and Adventure have no difficulty to change, so the third link goes home; a difficulty run goes to its picker.
-          onChangeDifficulty={() => (runMode ? home() : router.replace(`/play/${scope}`))}
+          // Classic and Adventure have no difficulty to change, so the third link goes home.
+          onChangeDifficulty={home}
           onBack={home}
           share={share}
         />

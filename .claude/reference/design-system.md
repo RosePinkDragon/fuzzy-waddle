@@ -27,13 +27,13 @@ This sheet points at values rather than copying them. List conflicts under Disag
 | Game (×5) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` | `src/screens/GameView.tsx` |
 | Win, the milestone screen (×5) | `Win`, `KhanaWin`, … | `src/screens/MilestoneView.tsx` |
 | Flop (×5) | `Lose`, `KhanaLose`, … | `src/screens/FlopView.tsx` |
-| Difficulty picker, saved-run states (×5 themes) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/app/play/[theme]/index.tsx`, `src/components/Notice.tsx`, `GameView` (the unsaved strip) |
+| Difficulty picker, saved-run states (×5 themes) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/components/Notice.tsx` (the picker route is gone, #169), `GameView` (the unsaved strip) |
 | Home, challenge | **None.** Built in the same style and flagged for review ([README](../../README.md#flagged-for-design-review)). | `src/app/` |
 
 ## Layout and fit
 
 - **Fit:** everything fits from 390×700 to 390×844 with no scrolling. Content width is capped by `MAX_WIDTH` in `src/components/Screen.tsx`.
-- **Short screens:** below `COMPACT_HEIGHT` (`Screen.tsx`), each screen tightens its gaps. See the `compact` gap in `GameView`, `MilestoneView` and `FlopView`. On the picker, plain cards also drop their lives sign, and the footnote goes when two or more runs are saved.
+- **Short screens:** below `COMPACT_HEIGHT` (`Screen.tsx`), each screen tightens its gaps. See the `compact` gap in `GameView`, `MilestoneView` and `FlopView`.
 - **Notices and sheets** (`src/components/Notice.tsx`): feedback never goes inside a scene. `Notice` is an inline banner (a title, a body and an optional 44×44 dismiss) or the one-line dashed game strip, with `role="status"`. `NoticeSheet` is a bottom sheet in a native `Modal` with the platform slide, a scrim and a header title; it is used for New run (Keep is the default and sits first) and the replaced-word notice. `ChoiceButton` is the 12px-radius button the picker cards and sheets share. NOT SAVED is an outlined, dashed chip on the picker card; on the game it is the strip at 844px and a `Header` `status` chip on compact screens.
 - **Scenes:** art is drawn at the sizes in BRIEF section 4 (`artHeight` in `SceneBox`). It's capped at that height and crops from the top on short phones. There's no writing inside scenes except the lives sign.
 - **Lives sign:** top-centre in the scene, always worded "X LEFT". It moves above the scene when the scene is shorter than `SIGN_INSIDE_MIN` in `GameView.tsx`.
