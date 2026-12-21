@@ -1,5 +1,5 @@
 import { answerProblem, lettersOf } from '@/game/answer';
-import { CLASSIC_RULES, DIFFICULTY_ORDER, INCLUDE_DRAFT_WORDS } from '@/game/config';
+import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER, INCLUDE_DRAFT_WORDS } from '@/game/config';
 import { poolDifficulties } from '@/game/difficulty';
 import { layoutTiles } from '@/game/tileLayout';
 import type { ThemeId } from '@/game/types';
@@ -103,6 +103,17 @@ describe('word bank', () => {
         const direct = ALL_WORDS.filter((w) => w.category === c && poolDifficulties(d).includes(w.difficulty) && playable(w));
         expect(poolFor(c, d).map((w) => w.id)).toEqual(direct.map((w) => w.id));
       }
+    }
+  });
+
+  it('gives every tier Adventure calibrates or schedules words in at least two categories, so the category rule can always move on', () => {
+    const { calibration, schedule } = ADVENTURE_RULES;
+    const tiers = new Set([...DIFFICULTY_ORDER.filter((d) => calibration.weights[d] > 0), ...schedule.map((s) => s.tier)]);
+    expect([...tiers].length).toBeGreaterThan(0);
+    const pool = poolFor('adventure', ADVENTURE_RULES.rules, DIFFICULTY_ORDER);
+    for (const tier of tiers) {
+      const categories = new Set(pool.filter((w) => w.difficulty === tier).map((w) => w.category));
+      expect(`${tier}:${categories.size >= 2}`).toBe(`${tier}:true`);
     }
   });
 
