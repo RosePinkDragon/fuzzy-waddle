@@ -7,12 +7,13 @@
  * Pure TypeScript: it validates untrusted JSON and never touches storage.
  * `runSession.ts` changes documents; `lib/runStore.ts` reads and writes them.
  */
-import { CLASSIC_RULES, DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
+import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
+import type { AdventureDraw, Assessment, TierWeights, WordRecord } from './adventure';
 import { ALPHABET, answerProblem, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, mergeGameConfig, validateGameConfig, type GameConfig } from './gameConfig';
 import type { ClueSettings } from './difficulty';
 import { Ladder, activeLadder, type Rung } from './milestones';
-import { livesLeft, type RunState, type WordPlay } from './run';
+import { levelOf, livesLeft, type RunState, type WordPlay } from './run';
 import { upgradeDoc } from './runMigration';
 import type { BagState } from './shuffleBag';
 import type { CategoryId, ClueLevel, Difficulty, RunMode, RunScope, ThemeId, TierStep, Word } from './types';
@@ -26,14 +27,17 @@ export const SCHEMA_VERSION = 2;
 export const RULES_VERSION = 2;
 
 const MAX_COUNT = 1_000_000;
+/** The most word records an Adventure run may keep (about 150 bytes each). */
+const MAX_KEEP = 100;
 const CATEGORIES: readonly CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
 const THEMES: readonly ThemeId[] = CATEGORIES;
 
 /**
  * How a run picks its next word. `bag`: the next word of the shuffle bag (the old difficulties).
  * `schedule`: each level draws from the tier its step names (Classic); see `tierForLevel`.
+ * `adventure`: calibration, then a schedule, and no word from the previous category; see `AdventureDraw`.
  */
-export type DrawRule = { kind: 'bag' } | { kind: 'schedule'; steps: TierStep[] };
+export type DrawRule = { kind: 'bag' } | { kind: 'schedule'; steps: TierStep[] } | AdventureDraw;
 
 /** The rules a run was started under. Actions on a saved run read these, never the live config. */
 export interface SavedRules {
@@ -81,6 +85,8 @@ export interface SlotDoc {
   /** The best when this run began, so "new best" can be shown after the best is settled. */
   bestAtStart: BestScore | null;
   terminal: TerminalInfo | null;
+  /** What an Adventure run knows about its finished words. Present on Adventure documents only. */
+  assessment?: Assessment;
 }
 
 // ---------- slots ----------
@@ -120,6 +126,23 @@ export function classicRules(rungs: readonly Rung[] = activeLadder()): SavedRule
     ...currentRules(CLASSIC_RULES.rules, rungs),
     pool: [...DIFFICULTY_ORDER],
     draw: { kind: 'schedule', steps: CLASSIC_RULES.schedule.map((s) => ({ ...s })) },
+  };
+}
+
+/**
+ * The live rules for an Adventure run: `ADVENTURE_RULES.rules`' lives and clues, every word tier in the pool
+ * (the draw picks among them), and a copy of the calibration, the schedule and the history size.
+ */
+export function adventureRules(rungs: readonly Rung[] = activeLadder()): SavedRules {
+  return {
+    ...currentRules(ADVENTURE_RULES.rules, rungs),
+    pool: [...DIFFICULTY_ORDER],
+    draw: {
+      kind: 'adventure',
+      calibration: { levels: ADVENTURE_RULES.calibration.levels, weights: { ...ADVENTURE_RULES.calibration.weights } },
+      after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule.map((s) => ({ ...s })) },
+      keep: ADVENTURE_RULES.keep,
+    },
   };
 }
 
@@ -237,6 +260,27 @@ function readSteps(v: unknown, pool: readonly Difficulty[]): TierStep[] {
   return steps;
 }
 
+/** Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule for later levels, a history size. */
+function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficulty[]): AdventureDraw {
+  need(isRecord(draw.calibration), 'rules.draw.calibration: missing');
+  const cal = draw.calibration as Record<string, unknown>;
+  need(isCount(cal.levels), 'rules.draw.calibration.levels: not a count');
+  need(isRecord(cal.weights), 'rules.draw.calibration.weights: missing');
+  const w = cal.weights as Record<string, unknown>;
+  const weights = {} as Record<Difficulty, number>;
+  for (const tier of DIFFICULTY_ORDER) {
+    const x = w[tier];
+    need(typeof x === 'number' && Number.isFinite(x) && x >= 0, `rules.draw.calibration.weights.${tier}: not a weight`);
+    need(x === 0 || pool.includes(tier), `rules.draw.calibration.weights.${tier}: a tier that is not in the pool`);
+    weights[tier] = x as number;
+  }
+  need(DIFFICULTY_ORDER.some((tier) => weights[tier] > 0), 'rules.draw.calibration.weights: all zero');
+  need(isRecord(draw.after) && draw.after.kind === 'schedule', 'rules.draw.after: unknown kind');
+  const steps = readSteps((draw.after as Record<string, unknown>).steps, pool);
+  need(Number.isSafeInteger(draw.keep) && (draw.keep as number) >= 1 && (draw.keep as number) <= MAX_KEEP, 'rules.draw.keep: out of range');
+  return { kind: 'adventure', calibration: { levels: cal.levels as number, weights: weights as TierWeights }, after: { kind: 'schedule', steps }, keep: draw.keep as number };
+}
+
 function readRules(v: unknown): SavedRules {
   need(isRecord(v) && isRecord(v.config) && isRecord(v.clues), 'rules: missing');
   const config = v.config as Record<string, unknown>;
@@ -250,8 +294,13 @@ function readRules(v: unknown): SavedRules {
   need(new Set(pool as string[]).size === (pool as string[]).length, 'rules.pool: repeated tiers');
   need(isRecord(v.draw), 'rules.draw: missing');
   const draw = v.draw as Record<string, unknown>;
-  need(draw.kind === 'bag' || draw.kind === 'schedule', 'rules.draw: unknown kind');
-  const drawRule: DrawRule = draw.kind === 'bag' ? { kind: 'bag' } : { kind: 'schedule', steps: readSteps(draw.steps, pool as Difficulty[]) };
+  need(draw.kind === 'bag' || draw.kind === 'schedule' || draw.kind === 'adventure', 'rules.draw: unknown kind');
+  const drawRule: DrawRule =
+    draw.kind === 'bag'
+      ? { kind: 'bag' }
+      : draw.kind === 'schedule'
+        ? { kind: 'schedule', steps: readSteps(draw.steps, pool as Difficulty[]) }
+        : readAdventureDraw(draw, pool as Difficulty[]);
   return {
     config: (checked as { ok: true; config: GameConfig }).config,
     clues: { showChips: clues.showChips as boolean, shownClues: readClueLevels(clues.shownClues, 'rules.clues.shownClues'), hiddenClues: readClueLevels(clues.hiddenClues, 'rules.clues.hiddenClues') },
@@ -347,26 +396,83 @@ function readRun(v: unknown, theme: RunScope, difficulty: Difficulty, rules: Sav
   return run;
 }
 
+const RECORD_COUNTS = ['wrong', 'undone', 'reveals', 'clues', 'removes', 'livesLeft'] as const;
+
+function readWordRecord(v: unknown, maxLives: number): WordRecord {
+  need(isRecord(v), 'assessment: a record is not an object');
+  const r = v as Record<string, unknown>;
+  need(isCount(r.level) && (r.level as number) >= 1, 'assessment: record level');
+  need(DIFFICULTY_ORDER.includes(r.tier as Difficulty), 'assessment: record tier');
+  need(CATEGORIES.includes(r.category as CategoryId), 'assessment: record category');
+  need(typeof r.boss === 'boolean', 'assessment: record boss');
+  need(r.outcome === 'solved' || r.outcome === 'lost', 'assessment: record outcome');
+  for (const key of RECORD_COUNTS) need(isCount(r[key]), `assessment: record ${key}`);
+  need((r.undone as number) <= (r.wrong as number), 'assessment: more wrong guesses undone than made');
+  need((r.livesLeft as number) <= maxLives, 'assessment: more lives left than the run has');
+  need((r.outcome === 'lost') === (r.livesLeft === 0), 'assessment: outcome and lives left disagree');
+  return {
+    level: r.level as number,
+    tier: r.tier as Difficulty,
+    category: r.category as CategoryId,
+    boss: r.boss,
+    outcome: r.outcome,
+    wrong: r.wrong as number,
+    undone: r.undone as number,
+    reveals: r.reveals as number,
+    clues: r.clues as number,
+    removes: r.removes as number,
+    livesLeft: r.livesLeft as number,
+  };
+}
+
+/**
+ * Reads an Adventure run's history and checks it against the run it sits in. One record per finished word,
+ * oldest first and capped at `keep`: its length is `min(finished, keep)` (a lost word counts as finished), its
+ * levels are consecutive and end at the last finished word, `lost` is only ever the last record and exactly
+ * when the run is over, and a word that has finished is the last record. A writer that counted a word twice, or
+ * missed one, is corrupt here rather than quietly wrong.
+ */
+function readAssessment(v: unknown, rule: AdventureDraw, run: RunState, maxLives: number): Assessment {
+  need(isRecord(v) && Array.isArray(v.history), 'assessment: missing');
+  const history = ((v as Record<string, unknown>).history as unknown[]).map((r) => readWordRecord(r, maxLives));
+  const over = run.status === 'over';
+  const finished = run.hits + (over ? 1 : 0);
+  need(history.length === Math.min(finished, rule.keep), 'assessment: the history does not match the finished words');
+  history.forEach((r, i) => need(r.level === finished - history.length + 1 + i, 'assessment: levels are not consecutive'));
+  history.forEach((r, i) => need(r.outcome !== 'lost' || (over && i === history.length - 1), 'assessment: a lost record that is not the last of a lost run'));
+  if (run.status !== 'playing') {
+    const last = history[history.length - 1];
+    const play = run.current!;
+    need(last.outcome === (over ? 'lost' : 'solved'), 'assessment: the last record does not match how the run stands');
+    need(
+      last.level === levelOf(run) && last.category === play.word.category && last.tier === play.word.difficulty && last.boss === play.isBoss,
+      'assessment: the last record is not the current word',
+    );
+  }
+  return { history };
+}
+
 function readSlotBest(v: unknown, name: string): BestScore | null {
   const b = readBest(v);
   need(b.ok, `${name}: malformed`);
   return b.ok ? b.best : null;
 }
 
+/** The draw rule a mode's documents carry: Adventure its own, Classic a schedule, a difficulty the bag. */
+const DRAW_KIND: Record<'difficulty' | 'classic' | 'adventure', DrawRule['kind']> = { difficulty: 'bag', classic: 'schedule', adventure: 'adventure' };
+
 function validate(o: Record<string, unknown>, theme: RunScope, mode: RunMode): SlotDoc {
   need(isSlot(theme, mode), 'not a slot');
-  // No Adventure document can be read yet: the slot exists, but nothing starts or saves a run in it.
-  need(theme !== 'adventure' && mode !== 'adventure', 'adventure documents are not supported yet');
-  need(THEMES.includes(o.theme as ThemeId) && o.theme === theme, 'document is for another slot');
+  need(o.theme === theme, 'document is for another slot');
   need(o.mode === mode, 'mode: does not match the slot');
-  // A difficulty slot plays its own rules; Classic plays the rules tier it was started with (frozen in the document).
-  const classic = !isDifficulty(mode);
-  need(classic ? DIFFICULTY_ORDER.includes(o.difficulty as Difficulty) : o.difficulty === mode, 'document is for another slot');
+  // A difficulty slot plays its own rules; Classic and Adventure play the rules tier they were started with (frozen in the document).
+  const family = isDifficulty(mode) ? 'difficulty' : mode;
+  need(family === 'difficulty' ? o.difficulty === mode : DIFFICULTY_ORDER.includes(o.difficulty as Difficulty), 'document is for another slot');
   const difficulty = o.difficulty as Difficulty;
   need(typeof o.runId === 'string' && o.runId.length > 0 && o.runId.length <= 80, 'runId');
   need(isCount(o.revision), 'revision');
   const rules = readRules(o.rules);
-  need((rules.draw.kind === 'schedule') === classic, 'rules.draw: does not match the mode');
+  need(rules.draw.kind === DRAW_KIND[family], 'rules.draw: does not match the mode');
   const ladder = ladderOf(rules);
   const run = readRun(o.run, theme, difficulty, rules, ladder);
   const bag = readBag(o.bag);
@@ -389,6 +495,9 @@ function validate(o: Record<string, unknown>, theme: RunScope, mode: RunMode): S
   }
   need((terminal?.reason === 'lost') === (run.status === 'over'), 'terminal outcome and run stage disagree');
   if (terminal?.reason === 'lost') need(livesLeft(run, rules.config) === 0, 'lost run with lives left');
+  // Only an Adventure document has an assessment, and it has to have one.
+  need((o.assessment !== undefined) === (family === 'adventure'), 'assessment: only an Adventure document has one');
+  const assessment = rules.draw.kind === 'adventure' ? readAssessment(o.assessment, rules.draw, run, rules.config.lives[difficulty]) : undefined;
 
   return {
     schema: SCHEMA_VERSION,
@@ -404,6 +513,7 @@ function validate(o: Record<string, unknown>, theme: RunScope, mode: RunMode): S
     best,
     bestAtStart,
     terminal,
+    ...(assessment ? { assessment } : {}),
   };
 }
 
