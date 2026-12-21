@@ -1,96 +1,200 @@
 /**
- * Home: category picker. Not designed in the mockups; built in the same visual
- * language and flagged for design review (see README).
+ * Home, the mode-select screen (#170): the five Classic categories and Adventure. A card tap starts or
+ * continues the run at once: a slot with no saved run goes straight in (a finished run starts a new one
+ * first), and a saved run opens the Resume / Start fresh prompt. Designs: design/screens/Modes-Home*.png.
+ *
+ * `/?play=<category>` is a challenge result's "Play a full run": it counts as one tap on that card, then the
+ * parameter is cleared. It never ends a run by itself: a saved run only opens the prompt.
  */
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdventureCard, ClassicCard } from '@/components/HomeCards';
 import { BrandMark } from '@/components/BrandMark';
-import { MAX_WIDTH } from '@/components/Screen';
+import { Notice } from '@/components/Notice';
+import { ResumeSheet } from '@/components/ResumeSheet';
+import { MAX_WIDTH, useScreenSize } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
-import { GAME_NAME, home } from '@/copy/strings';
-import { clubShort } from '@/game/milestones';
+import { adventure, GAME_NAME, home, unsaved } from '@/copy/strings';
+import { RUN_LIVES_MARKS } from '@/game/config';
+import { subscribeLifecycle } from '@/lib/device';
+import { adventureChip, cardView, promptText, savingOff } from '@/lib/homeView';
+import { enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
+import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
 import type { ThemeId } from '@/game/types';
-import type { BestScore } from '@/game/runSnapshot';
-import { bestForTheme } from '@/lib/runController';
-import { GlyphImage } from '@/themes/glyphs';
-import { THEME_ORDER, THEMES } from '@/themes/themes';
 
 const SHELL = THEMES.filmy.colors;
+
+/** The Classic cards in rows: 2 + 2 + 1, the last one centred at the same size. */
+const ROWS = [THEME_ORDER.slice(0, 2), THEME_ORDER.slice(2, 4), THEME_ORDER.slice(4)];
+
+/** The category a Classic card is for; Adventure has none. */
+const categoryOf = (h: HomeCard): ThemeId | null => (isThemeId(h.scope) ? h.scope : null);
+const nameOf = (h: HomeCard) => {
+  const id = categoryOf(h);
+  return id ? THEMES[id].copy.name : adventure.name;
+};
 
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [bests, setBests] = useState<Partial<Record<ThemeId, BestScore | null>>>({});
+  const { compact } = useScreenSize();
+  const params = useLocalSearchParams<{ play?: string | string[] }>();
+  const play = Array.isArray(params.play) ? params.play[0] : params.play;
+
+  const [cards, setCards] = useState<HomeCard[] | null>(null);
+  const [prompt, setPrompt] = useState<HomeCard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const loadSeq = useRef(0);
+  const handledPlay = useRef<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    const seq = (loadSeq.current += 1);
+    // A store that throws must not leave a home with no cards, and so no way in.
+    const found = await inspectHome().catch(() => unavailableHome());
+    if (seq === loadSeq.current) setCards(found);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let alive = true;
-      Promise.all(THEME_ORDER.map(async (t) => [t, await bestForTheme(t)] as const)).then((rows) => {
-        if (alive) setBests(Object.fromEntries(rows));
-      });
+      void refresh();
+      // Coming back to the app can mean another tab or a restart changed what is saved.
+      const off = subscribeLifecycle({ onLeave: () => undefined, onReturn: () => void refresh() });
       return () => {
-        alive = false;
+        loadSeq.current += 1;
+        off();
       };
-    }, []),
+    }, [refresh]),
   );
+
+  const go = (h: HomeCard) => router.push(h.mode === 'adventure' ? '/play/adventure' : `/play/${h.scope}`);
+
+  /** Runs one choice at a time, so a second tap can't start anything while the first is finishing. */
+  const exclusive = async (job: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  /** A card was tapped: `enterSlot` decides. A `'changed'` slot closes the prompt and refreshes, never navigates. */
+  const tap = (h: HomeCard) =>
+    exclusive(async () => {
+      const entry = await enterSlot(h.scope, h.mode, h.card);
+      if (entry === 'prompt') setPrompt(h);
+      else if (entry === 'navigate') go(h);
+      else {
+        setPrompt(null);
+        await refresh();
+      }
+    });
+
+  const resume = () =>
+    exclusive(async () => {
+      if (!prompt) return;
+      setPrompt(null);
+      go(prompt);
+    });
+
+  const startFreshRun = () =>
+    exclusive(async () => {
+      if (!prompt || prompt.card.kind !== 'saved') return;
+      const seen = prompt;
+      const out = await startFresh(seen.scope, seen.mode, prompt.card.doc.runId);
+      setPrompt(null);
+      if (out === 'navigate') go(seen);
+      else await refresh();
+    });
+
+  // `?play=<category>`: one tap on that card, once the cards are known, then the parameter is cleared.
+  useEffect(() => {
+    if (!play || !cards || handledPlay.current === play) return;
+    handledPlay.current = play;
+    router.setParams({ play: undefined });
+    const target = isThemeId(play) ? cards.find((c) => c.scope === play && c.mode === 'classic') : undefined;
+    if (target) void tap(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play, cards]);
+  useEffect(() => {
+    if (!play) handledPlay.current = null;
+  }, [play]);
+
+  const byKey = (scope: string) => cards?.find((c) => c.scope === scope);
+  const adv = byKey('adventure');
+  const shown = prompt ? promptText(nameOf(prompt), prompt) : null;
+  const promptCategory = prompt ? categoryOf(prompt) : null;
 
   return (
     <View style={[styles.outer, { backgroundColor: SHELL.bg }]} testID="home-screen">
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + (compact ? 10 : 16), paddingBottom: insets.bottom + (compact ? 10 : 14), gap: compact ? 7 : 10 },
+        ]}
       >
-        <View style={styles.title}>
-          <View style={styles.mark}>
-            <BrandMark size={56} />
+        <View style={[styles.hero, { paddingTop: compact ? 6 : 20 }]}>
+          <View style={{ marginBottom: compact ? 2 : 4 }}>
+            <BrandMark size={compact ? 40 : 56} />
           </View>
-          <Txt display size={34} lh={1.15} color={SHELL.accent} align="center" accessibilityRole="header">
+          <Txt display size={compact ? 28 : 34} lh={1.15} color={SHELL.accent} align="center" accessibilityRole="header">
             {GAME_NAME}
           </Txt>
           <Txt size={14} lh={1.35} color={SHELL.muted} align="center">
             {home.tagline}
           </Txt>
         </View>
-        <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent}>
-          {home.pick}
+        {cards && savingOff(cards) && (
+          <Notice icon="cloudOff" title={unsaved.pickerTitle} body={unsaved.pickerBody} compact={compact} testID="saving-off-notice" />
+        )}
+        <View style={[styles.spacer, compact && styles.spacerCompact]} />
+        <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>
+          {home.classicHeading}
         </Txt>
-        <View style={styles.grid}>
-          {THEME_ORDER.map((id) => {
-            const t = THEMES[id];
-            const best = bests[id];
-            const club = best?.club != null ? { crore: best.club } : null;
-            return (
-              <Pressable
-                key={id}
-                testID={`category-${id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${t.copy.name}: ${t.copy.blurb}`}
-                onPress={() => router.push(`/play/${id}`)}
-                style={({ pressed }) => [
-                  styles.card,
-                  { backgroundColor: t.colors.panel, borderColor: t.colors.border, opacity: pressed ? 0.85 : 1 },
-                ]}
-              >
-                <View style={[styles.glyph, { backgroundColor: t.colors.bg, borderColor: t.colors.accent }]}>
-                  <GlyphImage id={id} size={40} />
-                </View>
-                <Txt size={17} weight={800} lh={1.2} color={t.colors.text}>
-                  {t.copy.name}
-                </Txt>
-                <Txt size={12} lh={1.3} color={t.colors.muted} numberOfLines={2}>
-                  {t.copy.blurb}
-                </Txt>
-                <Txt size={11} weight={700} lh={1.3} color={t.colors.accent} style={styles.best}>
-                  {best ? home.best(best.hits, club ? clubShort(club) : null) : home.noBest}
-                </Txt>
-              </Pressable>
-            );
-          })}
+        <View style={[styles.grid, { gap: compact ? 7 : 8 }]}>
+          {cards &&
+            ROWS.map((row, i) => (
+              <View key={i} style={[styles.row, { gap: compact ? 7 : 8 }]}>
+                {row.map((id) => {
+                  const h = byKey(id);
+                  return h ? <ClassicCard key={id} id={id} view={cardView(THEMES[id].copy.name, h)} compact={compact} disabled={busy} onPress={() => void tap(h)} /> : null;
+                })}
+              </View>
+            ))}
         </View>
+        <View style={[styles.spacer, compact && styles.spacerCompact]} />
+        <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>
+          {home.adventureHeading}
+        </Txt>
+        {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => void tap(adv)} />}
+        <View style={[styles.spacer, compact && styles.spacerCompact]} />
+        <Txt size={12} lh={1.35} color={SHELL.muted} align="center">
+          {home.footnote(RUN_LIVES_MARKS)}
+        </Txt>
       </ScrollView>
+      {prompt && shown && (
+        <ResumeSheet
+          theme={promptCategory ? THEMES[promptCategory] : THEMES.filmy}
+          visible
+          glyph={promptCategory}
+          title={shown.title}
+          line={shown.line}
+          resumeLabel={shown.resume}
+          freshLabel={shown.fresh}
+          busy={busy}
+          onClose={() => setPrompt(null)}
+          onResume={() => void resume()}
+          onStartFresh={() => void startFreshRun()}
+        />
+      )}
     </View>
   );
 }
@@ -98,28 +202,12 @@ export default function Home() {
 const styles = StyleSheet.create({
   outer: { flex: 1, alignItems: 'center' },
   scroll: { width: '100%', maxWidth: MAX_WIDTH },
-  content: { paddingHorizontal: 12, gap: 14 },
-  title: { gap: 4, paddingBottom: 6 },
-  mark: { alignItems: 'center', paddingBottom: 4 },
-  // Two equal columns; a lone last card keeps the same size and sits in the middle.
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  card: {
-    width: '48.5%',
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 2,
-    minHeight: 148,
-  },
-  glyph: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  best: { marginTop: 'auto', paddingTop: 4 },
+  // flexGrow lets the spacers use a tall screen's spare room, up to their cap; a short one scrolls.
+  content: { flexGrow: 1, paddingHorizontal: 12 },
+  hero: { alignItems: 'center', gap: 2 },
+  spacer: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxHeight: 36 },
+  spacerCompact: { maxHeight: 6 },
+  heading: { marginTop: 2 },
+  grid: { alignItems: 'stretch' },
+  row: { flexDirection: 'row', justifyContent: 'center' },
 });

@@ -10,11 +10,11 @@ import Home from '@/app/index';
 import { ThemeProvider } from '@/components/ThemeContext';
 import { home, ui } from '@/copy/strings';
 import { defaultGameConfig, mergeGameConfig } from '@/game/gameConfig';
-import { clubLong, clubShort, ladder } from '@/game/milestones';
+import { clubLong, ladder } from '@/game/milestones';
 import { testEnv } from '@/game/__tests__/helpers';
 import { startDoc } from '@/game/runSession';
 import { bestToShow, ladderOf, type BestScore, type SavedRules, type SlotDoc } from '@/game/runSnapshot';
-import { bestForTheme } from '@/lib/runController';
+import { inspectHome, type HomeCard } from '@/lib/runController';
 import { emptyBag } from '@/game/shuffleBag';
 import { THEMES } from '@/themes/themes';
 
@@ -24,12 +24,13 @@ jest.mock('react-native-safe-area-context', () => jest.requireActual('react-nati
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
-    useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+    useRouter: () => ({ push: jest.fn(), replace: jest.fn(), setParams: jest.fn() }),
+    useLocalSearchParams: () => ({}),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
     Redirect: () => null,
   };
 });
-jest.mock('@/lib/runController', () => ({ bestForTheme: jest.fn() }));
+jest.mock('@/lib/runController', () => ({ inspectHome: jest.fn() }));
 jest.setTimeout(30000);
 
 const theme = THEMES.filmy;
@@ -47,6 +48,14 @@ const RUN_RULES: SavedRules = {
   pool: ['easy'],
   draw: { kind: 'bag' },
 };
+
+/** The six home cards with `best` on Filmy's Classic slot and nothing anywhere else. */
+function homeWith(best: BestScore): HomeCard[] {
+  return (['filmy', 'khana', 'safar', 'cricket', 'tyohar', 'adventure'] as const).map((scope) => {
+    const mine = scope === 'filmy' ? best : null;
+    return { scope, mode: scope === 'adventure' ? 'adventure' : 'classic', card: { kind: 'fresh', best: mine, terminalRunId: null }, best: mine };
+  });
+}
 
 /** A best set under a third ladder, 40 Cr at 12 hits: neither the live ladder (50 Cr there) nor RUN_RULES names it that. */
 const STORED: BestScore = { hits: 12, club: 40 };
@@ -79,10 +88,10 @@ describe('a stored best on the game-over and home screens', () => {
     expect(screen.queryByText(clubLong(ladderOf(RUN_RULES).reached(12)!))).toBeNull();
     await screen.unmount();
 
-    jest.mocked(bestForTheme).mockResolvedValue(STORED);
+    jest.mocked(inspectHome).mockResolvedValue(homeWith(STORED));
     await render(<Home />);
-    expect((await screen.findAllByText(home.best(12, clubShort({ crore: 40 })))).length).toBeGreaterThan(0);
-    expect(screen.queryByText(home.best(12, clubShort(ladder.reached(12)!)))).toBeNull();
+    expect((await screen.findAllByText(home.best(12, home.club(40)))).length).toBeGreaterThan(0);
+    expect(screen.queryByText(home.best(12, home.club(ladder.reached(12)!.crore)))).toBeNull();
   });
 
   it('shows no club for a best stored without one, on both screens', async () => {
@@ -91,7 +100,7 @@ describe('a stored best on the game-over and home screens', () => {
     expect(screen.getAllByText(ui.noClub).length).toBe(1); // this run (4 hits) is in the 25 Cr club
     await screen.unmount();
 
-    jest.mocked(bestForTheme).mockResolvedValue(none);
+    jest.mocked(inspectHome).mockResolvedValue(homeWith(none));
     await render(<Home />);
     expect((await screen.findAllByText(home.best(12, null))).length).toBeGreaterThan(0);
   });
