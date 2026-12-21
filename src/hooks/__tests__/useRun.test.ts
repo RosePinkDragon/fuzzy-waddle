@@ -428,7 +428,8 @@ describe('the difficulty picker', () => {
     // Medium's notice was shown first, so it opens straight away too.
     await fireEvent.press(screen.getByTestId('difficulty-medium'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route('medium')));
-  });
+    // Several real renders and waits in one test: give a loaded CI runner more than the 5 s default.
+  }, 20000);
 
   it('sends a tap through the recovery notice when the slot is waiting even though its card is not a recovery card', async () => {
     noteRecovery({ scope: theme, mode: 'easy', reason: 'corrupt', best: { hits: 4, club: null } });
