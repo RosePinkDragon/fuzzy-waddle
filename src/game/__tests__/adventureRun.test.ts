@@ -79,16 +79,16 @@ describe('an Adventure run through the whole word bank', () => {
 // They also depend on the word bank: adding, removing or re-tiering a playable word changes them, and then the
 // new ids are the ones to paste here (the other tests in this file still have to pass as they are).
 const GOLDEN_SEED_7 = [
+  'tyohar-024',
+  'cricket-019',
+  'filmy-009',
+  'khana-011',
+  'filmy-006',
   'tyohar-018',
-  'cricket-023',
-  'tyohar-006',
-  'cricket-014',
-  'tyohar-023',
   'filmy-023',
-  'cricket-017',
-  'safar-022',
-  'filmy-018',
+  'tyohar-020',
+  'filmy-024',
   'khana-027',
   'tyohar-021',
-  'khana-016',
+  'khana-023',
 ];
