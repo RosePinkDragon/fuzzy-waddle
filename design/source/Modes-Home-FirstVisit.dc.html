@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mode select home: Modes-Home-FirstVisit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&amp;family=Yatra+One&amp;display=swap">
+<style>
+/* Shell tokens: the filmy colors in src/themes/themes.ts, as the built home uses. Mode cards never take one category's theme. */
+body{margin:0;background:#2A0710}
+.t{--bg:#2A0710;--panel:#3A0B15;--border:#7A2633;--accent:#F2B33D;--text:#FFF4DC;--muted:#F7D9A0;--on-accent:#2A0710;--chip-bg:#F7D9A0;--chip-text:#5A1420;--primary-bg:#F28C28;--primary-text:#2A0710}
+.root{width:390px;height:100vh;box-sizing:border-box;padding:20px 12px 16px;display:flex;flex-direction:column;gap:12px;background:var(--bg);color:var(--text);font-family:'Mukta',system-ui,sans-serif;overflow:hidden;position:relative}
+.hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.mark{width:56px;height:56px;border-radius:14px;overflow:hidden;display:block;margin-bottom:4px;flex:none}
+.title{margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:34px;line-height:1.15;color:var(--accent)}
+.tagline{font-size:14px;line-height:1.35;color:var(--muted)}
+.sub{font-size:11px;font-weight:800;letter-spacing:.14em;line-height:1.3;color:var(--accent);flex:none}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;color:var(--text);font-family:inherit;text-align:left;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;width:100%;flex:none;cursor:pointer}
+.card.on{border:1.5px solid var(--accent);cursor:default}
+.row{display:flex;align-items:center;gap:8px}
+.mname{font-family:'Yatra One',serif;font-size:26px;line-height:1.15}
+.blurb{font-size:14px;line-height:1.3;color:var(--muted)}
+.status{font-size:12px;font-weight:700;line-height:1.3;color:var(--accent)}
+.go{width:36px;height:36px;border-radius:18px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:var(--on-accent);flex:none;margin-left:auto}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:8px;background:var(--chip-bg);color:var(--chip-text);white-space:nowrap}
+.glyphs{display:flex;justify-content:space-between}
+.gcol{display:flex;flex-direction:column;align-items:center;gap:2px;width:60px}
+.gl{width:46px;height:46px;border-radius:23px;border:1.5px solid;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.gname{font-size:11px;font-weight:700;color:var(--muted)}
+.strip{display:flex;align-items:center;justify-content:space-between}
+.tile{width:54px;height:42px;border-radius:9px;border:1.5px solid;display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none}
+.arr{color:var(--muted);display:flex}
+.btn{height:48px;border-radius:12px;font-family:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;box-sizing:border-box}
+.primary{background:var(--primary-bg);color:var(--primary-text);border:0}
+.secondary{background:transparent;color:var(--text);border:1.5px solid var(--accent)}
+.runline{font-size:14px;font-weight:700;line-height:1.3}
+.foot{font-size:12px;line-height:1.35;color:var(--muted);text-align:center;flex:none}
+@media (max-height:779px){
+ .root{gap:8px;padding:12px 12px 12px}
+ .mark{width:44px;height:44px;border-radius:11px}
+ .title{font-size:30px}
+ .card{padding:10px 14px;gap:6px}
+ .cmp-hide{display:none!important}
+ .gl{width:40px;height:40px}
+ .tile{height:36px}
+ .btn{height:46px}
+}
+</style>
+</helmet>
+<div class="t root">
+
+<div class="hero">
+<span class="mark" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 256 256"><rect fill="#ffbd46" height="256" width="256"></rect><g transform="translate(30 30) scale(1.195)"><path d="M44 38h76M54 38v20" stroke="#18312e" stroke-linecap="round" stroke-width="8"></path><circle cx="82" cy="76" fill="#fff3d7" r="27" stroke="#18312e" stroke-width="7"></circle><path d="M82 101v28m0-19-24 13m24-13 24 13m-24 6-15 18m15-18 15 18" stroke="#18312e" stroke-linecap="round" stroke-width="7"></path><circle cx="74" cy="73" r="4.5" fill="#18312e"></circle><circle cx="90" cy="73" r="4.5" fill="#18312e"></circle><path d="M69 66l9 -5 M86 61l9 5" fill="none" stroke="#18312e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="82" cy="86" rx="7" ry="5" fill="#18312e"></ellipse><path d="M101 68q-8 10 -2 12q7 0 2 -12" fill="#e05239"></path><path d="M112 52l10-10m-5 20h13" stroke="#e05239" stroke-linecap="round" stroke-width="5"></path></g></svg></span>
+<h1 class="title">Desi Hangman</h1>
+<span class="tagline">Endless runs. Filmy drama.</span>
+</div>
+
+<span class="sub">PICK A MODE</span>
+
+<button type="button" class="card" aria-label="{{classic.a11y}}">
+<span class="row" style="width:100%">
+<span style="display:flex;flex-direction:column;gap:2px;flex:1 1 0">
+<span class="mname">Classic</span>
+<span class="blurb">Ek category chuno. Jitna lamba chal sake.</span>
+</span>
+<span class="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+</span>
+<span class="glyphs" aria-hidden="true">
+<span class="gcol"><span class="gl" style="background:#2A0710;border-color:#F2B33D"><svg width="32" height="32" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-13" y="-3" width="26" height="14" rx="2" fill="#F2B33D"></rect><path d="M-13 -4 L-14 -9 L11 -14 L12 -9 Z" fill="#FFF4DC"></path><path d="M-8 -5.5 L-5 -11 M-1 -7 L2 -12.5 M6 -8.5 L9 -13.5" stroke="#2A0710" stroke-width="2"></path><path d="M-13 3 H13" stroke="#2A0710" stroke-width="1.5"></path></svg></span><span class="gname">Filmy</span></span>
+<span class="gcol"><span class="gl" style="background:#2B1606;border-color:#F2B705"><svg width="32" height="32" viewBox="-18 -18 36 36" aria-hidden="true"><path d="M-5 -6 q-2 -3 0 -6 M0 -6 q-2 -3 0 -6 M5 -6 q-2 -3 0 -6" stroke="#FFF4DC" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.8"></path><path d="M-12 -2 H12 Q12 10 0 10 Q-12 10 -12 -2 Z" fill="#F2B705"></path><path d="M-13 -2 H13" stroke="#E2402F" stroke-width="2.5" stroke-linecap="round"></path></svg></span><span class="gname">Khana</span></span>
+<span class="gcol"><span class="gl" style="background:#0F1E3D;border-color:#F5A524"><svg width="32" height="32" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-16" y="-8" width="32" height="16" rx="3" fill="#2E5AAC"></rect><rect x="-12" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="6" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><circle cx="-9" cy="11" r="2.5" fill="#F5A524"></circle><circle cx="9" cy="11" r="2.5" fill="#F5A524"></circle></svg></span><span class="gname">Safar</span></span>
+<span class="gcol"><span class="gl" style="background:#0B2A1A;border-color:#E9F07A"><svg width="32" height="32" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="0" r="9" fill="#E0343F"></circle><path d="M-6 -6 Q-1 0 -6 6 M6 -6 Q1 0 6 6" stroke="#FFF4DC" stroke-width="1.5" fill="none"></path></svg></span><span class="gname">Cricket</span></span>
+<span class="gcol"><span class="gl" style="background:#2A0E3A;border-color:#FF9F1C"><svg width="32" height="32" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="-5" r="9" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -13 Q6 -4 0 0 Q-6 -4 0 -13 Z" fill="#FFC93C"></path><path d="M0 -8 Q2.5 -3 0 -1 Q-2.5 -3 0 -8 Z" fill="#FF6B1C"></path><path d="M-13 1 Q0 14 13 1 Z" fill="#C8641E"></path><path d="M-13 1 H13" stroke="#E08A3A" stroke-width="2"></path></svg></span><span class="gname">Tyohar</span></span>
+</span>
+<span class="status">{{classic.status}}</span>
+</button>
+
+<sc-if value="{{fresh}}" hint-placeholder-val="{{false}}">
+<button type="button" class="card" aria-label="Adventure: paanchon category mix. Not played yet">
+<span class="row" style="width:100%">
+<span style="display:flex;flex-direction:column;gap:2px;flex:1 1 0">
+<span class="row"><span class="mname">Adventure</span><span class="tag">NEW</span></span>
+<span class="blurb">Paanchon category mix. Har level naya scene.</span>
+</span>
+<span class="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+</span>
+<span class="strip" aria-hidden="true">
+<span class="tile" style="background:#1A2C55;border-color:#F5A524"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-16" y="-8" width="32" height="16" rx="3" fill="#2E5AAC"></rect><rect x="-12" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="6" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><circle cx="-9" cy="11" r="2.5" fill="#F5A524"></circle><circle cx="9" cy="11" r="2.5" fill="#F5A524"></circle></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3A0B15;border-color:#F2B33D"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-13" y="-3" width="26" height="14" rx="2" fill="#F2B33D"></rect><path d="M-13 -4 L-14 -9 L11 -14 L12 -9 Z" fill="#FFF4DC"></path><path d="M-8 -5.5 L-5 -11 M-1 -7 L2 -12.5 M6 -8.5 L9 -13.5" stroke="#2A0710" stroke-width="2"></path><path d="M-13 3 H13" stroke="#2A0710" stroke-width="1.5"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#12402A;border-color:#E9F07A"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="0" r="9" fill="#E0343F"></circle><path d="M-6 -6 Q-1 0 -6 6 M6 -6 Q1 0 6 6" stroke="#FFF4DC" stroke-width="1.5" fill="none"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3B1652;border-color:#FF9F1C"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="-5" r="9" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -13 Q6 -4 0 0 Q-6 -4 0 -13 Z" fill="#FFC93C"></path><path d="M0 -8 Q2.5 -3 0 -1 Q-2.5 -3 0 -8 Z" fill="#FF6B1C"></path><path d="M-13 1 Q0 14 13 1 Z" fill="#C8641E"></path><path d="M-13 1 H13" stroke="#E08A3A" stroke-width="2"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3D200B;border-color:#F2B705"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><path d="M-5 -6 q-2 -3 0 -6 M0 -6 q-2 -3 0 -6 M5 -6 q-2 -3 0 -6" stroke="#FFF4DC" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.8"></path><path d="M-12 -2 H12 Q12 10 0 10 Q-12 10 -12 -2 Z" fill="#F2B705"></path><path d="M-13 -2 H13" stroke="#E2402F" stroke-width="2.5" stroke-linecap="round"></path></svg></span>
+</span>
+<span class="status">Not played yet</span>
+</button>
+</sc-if>
+
+<sc-if value="{{saved}}" hint-placeholder-val="{{true}}">
+<div class="card on">
+<span class="row" style="width:100%">
+<span class="mname">Adventure</span>
+<span class="tag">SAVED RUN</span>
+<span class="status" style="margin-left:auto;text-align:right">Best: Level 12</span>
+</span>
+<span class="blurb cmp-hide">Paanchon category mix. Har level naya scene.</span>
+<span class="strip" aria-hidden="true">
+<span class="tile" style="background:#1A2C55;border-color:#F5A524"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-16" y="-8" width="32" height="16" rx="3" fill="#2E5AAC"></rect><rect x="-12" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="6" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><circle cx="-9" cy="11" r="2.5" fill="#F5A524"></circle><circle cx="9" cy="11" r="2.5" fill="#F5A524"></circle></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3A0B15;border-color:#F2B33D"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-13" y="-3" width="26" height="14" rx="2" fill="#F2B33D"></rect><path d="M-13 -4 L-14 -9 L11 -14 L12 -9 Z" fill="#FFF4DC"></path><path d="M-8 -5.5 L-5 -11 M-1 -7 L2 -12.5 M6 -8.5 L9 -13.5" stroke="#2A0710" stroke-width="2"></path><path d="M-13 3 H13" stroke="#2A0710" stroke-width="1.5"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#12402A;border-color:#E9F07A"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="0" r="9" fill="#E0343F"></circle><path d="M-6 -6 Q-1 0 -6 6 M6 -6 Q1 0 6 6" stroke="#FFF4DC" stroke-width="1.5" fill="none"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3B1652;border-color:#FF9F1C"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><circle cx="0" cy="-5" r="9" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -13 Q6 -4 0 0 Q-6 -4 0 -13 Z" fill="#FFC93C"></path><path d="M0 -8 Q2.5 -3 0 -1 Q-2.5 -3 0 -8 Z" fill="#FF6B1C"></path><path d="M-13 1 Q0 14 13 1 Z" fill="#C8641E"></path><path d="M-13 1 H13" stroke="#E08A3A" stroke-width="2"></path></svg></span><span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+<span class="tile" style="background:#3D200B;border-color:#F2B705"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><path d="M-5 -6 q-2 -3 0 -6 M0 -6 q-2 -3 0 -6 M5 -6 q-2 -3 0 -6" stroke="#FFF4DC" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.8"></path><path d="M-12 -2 H12 Q12 10 0 10 Q-12 10 -12 -2 Z" fill="#F2B705"></path><path d="M-13 -2 H13" stroke="#E2402F" stroke-width="2.5" stroke-linecap="round"></path></svg></span>
+</span>
+<span class="runline">Level 7 · 4 lives left</span>
+<span class="row" style="gap:8px">
+<button type="button" class="btn primary" style="flex:1 1 0" aria-label="Resume Adventure run: Level 7, 4 lives left"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>Resume</button>
+<button type="button" class="btn secondary" style="width:128px">New run</button>
+</span>
+</div>
+</sc-if>
+
+<span class="foot">7 lives har run. Har club ek boss round.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Which state this file shows: 'first' (first visit) or 'returning' (saved runs and bests).
+    var STATE = 'first';
+    var first = STATE === 'first';
+    return {
+      fresh: first,
+      saved: !first,
+      classic: first
+        ? { status: 'Not played yet', a11y: 'Classic: ek category chuno. Not played yet' }
+        : { status: '2 runs saved · Best: 23 hits in Filmy', a11y: 'Classic: ek category chuno. 2 runs saved. Best: 23 hits in Filmy' }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Classic category list: Classic-LegacySheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&amp;family=Yatra+One&amp;display=swap">
+<style>
+/* Shell tokens: the filmy colors in src/themes/themes.ts (as home). Each card takes its own category's panel, border and accent. */
+body{margin:0;background:#2A0710}
+.t{--bg:#2A0710;--panel:#3A0B15;--border:#7A2633;--accent:#F2B33D;--text:#FFF4DC;--muted:#F7D9A0;--on-accent:#2A0710;--chip-bg:#F7D9A0;--chip-text:#5A1420;--primary-bg:#F28C28;--primary-text:#2A0710}
+.root{width:390px;height:100vh;box-sizing:border-box;padding:14px 12px 16px;display:flex;flex-direction:column;gap:10px;background:var(--bg);color:var(--text);font-family:'Mukta',system-ui,sans-serif;overflow:hidden;position:relative}
+.hdr{display:flex;align-items:center;justify-content:space-between;height:44px;flex:none}
+.round{width:44px;height:44px;border-radius:22px;border:1px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
+.h1{margin:0;font-size:17px;font-weight:700;line-height:1.2}
+.grid{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:10px}
+.crow{flex:1 1 0;min-height:0;display:flex;justify-content:center;gap:10px}
+.ccard{width:48.5%;box-sizing:border-box;border:1px solid;border-radius:14px;padding:8px 8px 10px;display:flex;flex-direction:column;gap:2px;text-align:left;font-family:inherit;cursor:pointer;min-height:0}
+.thumb{display:block;flex:1 1 0;min-height:36px;max-height:110px;border-radius:9px;overflow:hidden;margin-bottom:6px}
+.thumb svg{display:block}
+.cname{font-size:17px;font-weight:800;line-height:1.2;padding:0 4px}
+.cblurb{font-size:12px;line-height:1.3;padding:0 4px;min-height:31px}
+.cbest{font-size:11px;font-weight:700;line-height:1.3;padding:2px 4px 0}
+.runl{font-size:13px;font-weight:700;line-height:1.3;padding:0 4px 4px}
+.row{display:flex;align-items:center;gap:6px}
+.tag{font-size:10px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:7px;white-space:nowrap}
+.rbtn{flex:1 1 0;height:44px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.nbtn{width:44px;height:44px;flex:none;border:1.5px solid;border-radius:12px;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.notice{display:flex;gap:10px;align-items:center;padding:8px 6px 8px 12px;border:1.5px solid var(--accent);border-radius:14px;background:var(--panel);flex:none;font-family:inherit;color:var(--text);text-align:left;width:100%;cursor:pointer}
+.ntitle{font-size:14px;font-weight:800;line-height:1.25}
+.nbody{font-size:13px;line-height:1.3;color:var(--muted)}
+.btn{height:48px;border-radius:12px;font-family:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;cursor:pointer;box-sizing:border-box}
+.primary{background:var(--primary-bg);color:var(--primary-text);border:0}
+.secondary{background:transparent;color:var(--text);border:1.5px solid var(--accent)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:18px 16px 20px;border-radius:20px 20px 0 0;background:var(--panel);border-top:1.5px solid var(--accent);display:flex;flex-direction:column;gap:12px}
+.lrow{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.lgl{width:44px;height:44px;border-radius:22px;border:1.5px solid;display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none}
+@media (max-height:779px){
+ .root{gap:8px;padding:10px 12px 12px}
+ .grid,.crow{gap:8px}
+ .ccard{padding:6px 6px 8px}
+ .cblurb{display:none}
+ .thumb{margin-bottom:4px}
+}
+</style>
+</helmet>
+<div class="t root">
+
+<div class="hdr">
+<button type="button" class="round" aria-label="Back to home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="display:flex;flex-direction:column;align-items:center">
+<span class="eyebrow">CLASSIC</span>
+<h1 class="h1">Category chuno</h1>
+</div>
+<span style="width:44px"></span>
+</div>
+
+<sc-if value="{{legacy}}" hint-placeholder-val="{{false}}">
+<button type="button" class="notice" aria-label="2 purane runs bache hain. Pehle wale Easy aur Hard runs. Dekho">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path><path d="M12 8v4l3 2"></path></svg>
+<span style="display:flex;flex-direction:column;gap:1px;flex:1 1 0">
+<span class="ntitle">2 purane runs bache hain</span>
+<span class="nbody">Pehle wale Easy aur Hard runs. Khelo ya khatam karo.</span>
+</span>
+<span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--accent);flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>
+</button>
+</sc-if>
+
+<div class="grid">
+<div class="crow">
+<div class="ccard" style="background:#3A0B15;border-color:#F2B33D;color:#FFF4DC;border-width:1.5px">
+<span class="thumb" style="background:#1A0409"><svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" aria-hidden="true">
+<g transform="translate(0 24)">
+<circle cx="322" cy="34" r="14" fill="#FFF4DC" opacity="0.9"></circle>
+<circle cx="240" cy="24" r="1.5" fill="#FFF4DC" opacity="0.7"></circle>
+<circle cx="282" cy="62" r="1.5" fill="#FFF4DC" opacity="0.7"></circle>
+<circle cx="214" cy="40" r="1.5" fill="#FFF4DC" opacity="0.7"></circle>
+<circle cx="348" cy="82" r="1.5" fill="#FFF4DC" opacity="0.7"></circle>
+<rect x="160" y="150" width="206" height="26" fill="#0E3B4A"></rect>
+<path d="M160 150 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" stroke-width="3"></path>
+<ellipse cx="296" cy="152" rx="30" ry="6" fill="#3E7B45"></ellipse>
+<circle cx="310" cy="146" r="6" fill="#3E7B45"></circle>
+<circle cx="322" cy="146" r="6" fill="#3E7B45"></circle>
+<circle cx="310" cy="145" r="3" fill="#FFF4DC"></circle>
+<circle cx="322" cy="145" r="3" fill="#FFF4DC"></circle>
+<circle cx="309" cy="145" r="1.5" fill="#1A0409"></circle>
+<circle cx="321" cy="145" r="1.5" fill="#1A0409"></circle>
+<path d="M272 156 l3 3 l3 -3 l3 3 l3 -3 l3 3 l3 -3" fill="none" stroke="#FFF4DC" stroke-width="1.5" stroke-linejoin="round"></path>
+<polygon points="0,48 182,48 174,80 188,112 166,150 172,176 0,176" fill="#5C2A1C"></polygon>
+<path d="M0 48 H182" stroke="#8A4A2C" stroke-width="4"></path>
+<path d="M40 80 l30 10 M96 120 l24 -8 M30 142 l20 6 M120 70 l18 4" stroke="#43200F" stroke-width="3" stroke-linecap="round"></path>
+<path d="M162 42 l-4 -6 M170 40 l0 -7 M180 41 l4 -6" stroke="#F2B33D" stroke-width="2" stroke-linecap="round"></path>
+<path d="M186 84 Q 200 80 216 90 Q 207 93 201 97 Q 194 91 186 89 Z" fill="#E0343F"></path>
+<g fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M170 50 L184 84"></path>
+<path d="M180 50 L196 84"></path>
+<path d="M190 82 L190 118"></path>
+<path d="M190 118 L180 140 L184 158"></path>
+<path d="M190 118 L202 136 L212 150"></path>
+</g>
+<circle cx="170" cy="50" r="4" fill="#FFF4DC"></circle>
+<circle cx="180" cy="50" r="4" fill="#FFF4DC"></circle>
+<circle cx="190" cy="71" r="9" fill="#FFF4DC"></circle>
+<circle cx="187" cy="70" r="1.3" fill="#1A0409"></circle>
+<circle cx="193" cy="70" r="1.3" fill="#1A0409"></circle>
+<path d="M186 77 q4 -3 8 0" fill="none" stroke="#1A0409" stroke-width="1.5" stroke-linecap="round"></path>
+<path d="M205 60 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF"></path>
+<path d="M176 62 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF"></path>
+</g>
+</svg></span>
+<span class="row"><span class="cname">Filmy</span><span class="tag" style="background:#F2B33D;color:#2A0710">SAVED RUN</span></span>
+<span class="runl">18 hits · 4 lives left</span>
+<span class="row" style="gap:6px">
+<button type="button" class="rbtn" style="background:#F28C28;color:#2A0710" aria-label="Resume Filmy run: 18 hits · 4 lives left"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>Resume</button>
+<button type="button" class="nbtn" style="border-color:#F2B33D;color:#FFF4DC" aria-label="New Filmy run"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg></button>
+</span>
+</div>
+<button type="button" class="ccard" style="background:#3D200B;border-color:#6B3A16;color:#FFF4DC" aria-label="Khana: Dishes, street food, mithai. Best: 23 hits · 100 Cr">
+<span class="thumb" style="background:#2E1A0C"><svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" aria-hidden="true">
+<path d="M30 0V150M60 0V150M90 0V150M120 0V150M150 0V150M180 0V150M210 0V150M240 0V150M270 0V150M300 0V150M330 0V150M0 30H366M0 60H366M0 90H366M0 120H366" stroke="#3D2512" stroke-width="2"></path>
+<g transform="translate(0 20)">
+<rect x="0" y="130" width="366" height="70" fill="#4A2A12"></rect>
+<path d="M0 130 H366" stroke="#6B3A16" stroke-width="4"></path>
+<rect x="30" y="108" width="22" height="22" rx="4" fill="#E2402F"></rect>
+<rect x="28" y="102" width="26" height="7" rx="2" fill="#8A8A84"></rect>
+<rect x="60" y="112" width="20" height="18" rx="4" fill="#F2B705"></rect>
+<rect x="58" y="106" width="24" height="7" rx="2" fill="#8A8A84"></rect>
+<rect x="88" y="114" width="18" height="16" rx="4" fill="#7FBF5E"></rect>
+<rect x="86" y="108" width="22" height="7" rx="2" fill="#8A8A84"></rect>
+<rect x="190" y="142" width="146" height="34" rx="5" fill="#222222"></rect>
+<circle cx="208" cy="164" r="5" fill="#555555"></circle>
+<circle cx="318" cy="164" r="5" fill="#555555"></circle>
+<path d="M236 142 l4 -9 l4 9 Z M248 142 l4 -11 l4 11 Z M260 142 l4 -11 l4 11 Z M272 142 l4 -9 l4 9 Z" fill="#3FA7D6"></path>
+<rect x="138" y="86" width="82" height="9" rx="4" fill="#1A1A1A"></rect>
+<rect x="217" y="92" width="86" height="50" rx="10" fill="#C9C9C2"></rect>
+<ellipse cx="260" cy="92" rx="44" ry="8" fill="#DADAD3"></ellipse>
+<rect x="239" y="80" width="42" height="7" rx="3" fill="#1A1A1A"></rect>
+<rect x="255" y="70" width="10" height="12" rx="2" fill="#8A8A84"></rect>
+<circle cx="260" cy="68" r="5" fill="#8A8A84"></circle>
+<g fill="#FFF4DC" opacity="0.55">
+<circle cx="262" cy="54" r="8"></circle>
+<circle cx="272" cy="40" r="11"></circle>
+</g>
+</g>
+<g stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.6">
+<path d="M260 80 V46"></path>
+<path d="M253 82 L241 52"></path>
+<path d="M267 82 L279 52"></path>
+</g></svg></span>
+<span class="cname">Khana</span>
+<span class="cblurb" style="color:#F6DFA8">Dishes, street food, mithai</span>
+<span class="cbest" style="color:#F2B705">Best: 23 hits · 100 Cr</span>
+</button>
+</div>
+<div class="crow">
+<button type="button" class="ccard" style="background:#1A2C55;border-color:#2F4A80;color:#F4F1E8" aria-label="Safar: Cities, monuments, hill stations. Best: 9 hits">
+<span class="thumb" style="background:#18305E"><svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" aria-hidden="true">
+<circle cx="240" cy="70" r="16" fill="#F5A524" opacity="0.9"></circle>
+<path d="M52 66 V150" stroke="#9AA8BF" stroke-width="4"></path>
+<circle cx="52" cy="50" r="16" fill="#F4F1E8" stroke="#1A1A1A" stroke-width="3"></circle>
+<path d="M52 50 V40 M52 50 L60 54" stroke="#1A1A1A" stroke-width="2.5" stroke-linecap="round"></path>
+<path d="M140 60 V150" stroke="#9AA8BF" stroke-width="3"></path>
+<rect x="132" y="48" width="16" height="30" rx="4" fill="#111111"></rect>
+<circle cx="140" cy="57" r="4" fill="#4A1A1A"></circle>
+<circle cx="140" cy="69" r="4" fill="#3DDC84"></circle>
+<rect x="170" y="96" width="90" height="48" rx="6" fill="#2E5AAC"></rect>
+<rect x="266" y="96" width="110" height="48" rx="6" fill="#2E5AAC"></rect>
+<rect x="170" y="96" width="90" height="8" rx="4" fill="#9AA8BF"></rect>
+<rect x="266" y="96" width="110" height="8" rx="4" fill="#9AA8BF"></rect>
+<path d="M260 124 H266" stroke="#111111" stroke-width="4"></path>
+<g fill="#F4F1E8">
+<rect x="180" y="110" width="12" height="10" rx="2"></rect>
+<rect x="200" y="110" width="12" height="10" rx="2"></rect>
+<rect x="220" y="110" width="12" height="10" rx="2"></rect>
+<rect x="240" y="110" width="12" height="10" rx="2"></rect>
+<rect x="276" y="110" width="12" height="10" rx="2"></rect>
+<rect x="296" y="110" width="12" height="10" rx="2"></rect>
+<rect x="316" y="110" width="12" height="10" rx="2"></rect>
+<rect x="336" y="110" width="12" height="10" rx="2"></rect>
+</g>
+<path d="M170 132 H376" stroke="#F5D33A" stroke-width="3"></path>
+<g stroke="#CFE0FF" stroke-width="3" stroke-linecap="round" opacity="0.5">
+<path d="M150 108 h12"></path>
+<path d="M146 122 h18"></path>
+<path d="M152 136 h10"></path>
+</g>
+<rect x="0" y="148" width="366" height="52" fill="#5C6B80"></rect>
+<path d="M0 150 H366" stroke="#F5A524" stroke-width="4" stroke-dasharray="16 8"></path>
+<g fill="none" stroke="#F4F1E8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M82 110 L74 134"></path>
+<path d="M80 115 L96 124"></path>
+<path d="M80 115 L64 108"></path>
+<path d="M74 134 L86 146 L94 148"></path>
+<path d="M74 134 L60 146"></path>
+</g>
+<circle cx="85" cy="100" r="9" fill="#F4F1E8"></circle>
+<path d="M76 97 q9 -10 18 0 z" fill="#E2402F"></path>
+<rect x="94" y="122" width="24" height="17" rx="3" fill="#E2402F"></rect>
+<path d="M101 122 v-3 h10 v3" fill="none" stroke="#111111" stroke-width="2"></path>
+<path d="M98 92 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF"></path>
+</svg></span>
+<span class="cname">Safar</span>
+<span class="cblurb" style="color:#CFE0FF">Cities, monuments, hill stations</span>
+<span class="cbest" style="color:#F5A524">Best: 9 hits</span>
+</button>
+<button type="button" class="ccard" style="background:#12402A;border-color:#1F6B45;color:#F4F1E8" aria-label="Cricket: Terms, grounds, tournaments. Not played yet">
+<span class="thumb" style="background:#0A1F2E"><svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" aria-hidden="true">
+<polygon points="20,40 46,40 120,200 -40,200" fill="#F4F1E8" opacity="0.07"></polygon>
+<polygon points="320,40 346,40 406,200 246,200" fill="#F4F1E8" opacity="0.07"></polygon>
+<rect x="0" y="72" width="366" height="40" fill="#14283A"></rect>
+<g opacity="0.85">
+<circle cx="14" cy="84" r="3" fill="#E9F07A"></circle><circle cx="34" cy="96" r="3" fill="#3FA7D6"></circle><circle cx="58" cy="82" r="3" fill="#F28C28"></circle><circle cx="78" cy="98" r="3" fill="#F4F1E8"></circle><circle cx="100" cy="86" r="3" fill="#3FA7D6"></circle><circle cx="122" cy="100" r="3" fill="#E0343F"></circle><circle cx="146" cy="84" r="3" fill="#E9F07A"></circle><circle cx="168" cy="96" r="3" fill="#3FA7D6"></circle><circle cx="190" cy="82" r="3" fill="#F28C28"></circle><circle cx="212" cy="98" r="3" fill="#F4F1E8"></circle><circle cx="236" cy="86" r="3" fill="#3FA7D6"></circle><circle cx="258" cy="100" r="3" fill="#E9F07A"></circle><circle cx="282" cy="84" r="3" fill="#E0343F"></circle><circle cx="304" cy="96" r="3" fill="#3FA7D6"></circle><circle cx="328" cy="82" r="3" fill="#F28C28"></circle><circle cx="350" cy="98" r="3" fill="#F4F1E8"></circle>
+</g>
+<path d="M33 40 V112 M333 40 V112" stroke="#9AA8BF" stroke-width="4"></path>
+<rect x="20" y="24" width="26" height="16" rx="2" fill="#F4F1E8"></rect>
+<rect x="320" y="24" width="26" height="16" rx="2" fill="#F4F1E8"></rect>
+<rect x="0" y="112" width="366" height="88" fill="#1E7A3A"></rect>
+<path d="M160 120 L206 120 L226 200 L140 200 Z" fill="#C8A96B"></path>
+<path d="M156 130 H210 M144 184 H222" stroke="#F4F1E8" stroke-width="2"></path>
+<g stroke="#F4F1E8" stroke-width="4" stroke-linecap="round">
+<path d="M176 160 V194"></path>
+<path d="M190 194 L198 164"></path>
+<path d="M183 194 L172 166"></path>
+</g>
+<rect x="164" y="142" width="12" height="4" rx="2" fill="#F4F1E8" transform="rotate(-30 170 144)"></rect>
+<rect x="194" y="136" width="12" height="4" rx="2" fill="#F4F1E8" transform="rotate(25 200 138)"></rect>
+<path d="M232 172 h22" stroke="#E0343F" stroke-width="2" stroke-dasharray="4 4" opacity="0.7"></path>
+<circle cx="214" cy="172" r="5" fill="#E0343F"></circle>
+<polygon points="300,116 308,130 326,124 322,140 338,146 324,156 332,172 314,170 306,186 298,172 282,180 282,164 266,158 278,148 268,134 286,134" fill="#E0343F"></polygon></svg></span>
+<span class="cname">Cricket</span>
+<span class="cblurb" style="color:#CDEBD5">Terms, grounds, tournaments</span>
+<span class="cbest" style="color:#E9F07A">Not played yet</span>
+</button>
+</div>
+<div class="crow">
+<div class="ccard" style="background:#3B1652;border-color:#FF9F1C;color:#FFF4E6;border-width:1.5px">
+<span class="thumb" style="background:#2A0E3A"><svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" aria-hidden="true">
+<rect x="0" y="100" width="366" height="100" fill="#3B1652"></rect>
+<path d="M0 10 Q183 34 366 10" fill="none" stroke="#3E9B4F" stroke-width="2"></path>
+<g fill="#3E9B4F">
+<ellipse cx="28" cy="24" rx="4" ry="9"></ellipse><ellipse cx="84" cy="28" rx="4" ry="9"></ellipse><ellipse cx="140" cy="30" rx="4" ry="9"></ellipse><ellipse cx="226" cy="30" rx="4" ry="9"></ellipse><ellipse cx="282" cy="28" rx="4" ry="9"></ellipse><ellipse cx="338" cy="24" rx="4" ry="9"></ellipse>
+</g>
+<circle cx="14" cy="12" r="7" fill="#FF9F1C"></circle><circle cx="42" cy="15" r="7" fill="#FFC93C"></circle><circle cx="70" cy="17" r="7" fill="#FF9F1C"></circle><circle cx="98" cy="19" r="7" fill="#FFC93C"></circle><circle cx="126" cy="21" r="7" fill="#FF9F1C"></circle><circle cx="154" cy="22" r="7" fill="#FFC93C"></circle><circle cx="183" cy="22" r="7" fill="#FF9F1C"></circle><circle cx="212" cy="22" r="7" fill="#FFC93C"></circle><circle cx="240" cy="21" r="7" fill="#FF9F1C"></circle><circle cx="268" cy="19" r="7" fill="#FFC93C"></circle><circle cx="296" cy="17" r="7" fill="#FF9F1C"></circle><circle cx="324" cy="15" r="7" fill="#FFC93C"></circle><circle cx="352" cy="12" r="7" fill="#FF9F1C"></circle>
+<ellipse cx="183" cy="168" rx="90" ry="26" fill="#F25C9A"></ellipse>
+<ellipse cx="183" cy="168" rx="66" ry="19" fill="#FF9F1C"></ellipse>
+<ellipse cx="183" cy="168" rx="42" ry="12" fill="#3FBFC9"></ellipse>
+<ellipse cx="183" cy="168" rx="18" ry="5" fill="#FFF4E6"></ellipse>
+<g fill="#FFF4E6">
+<circle cx="93" cy="168" r="2.5"></circle><circle cx="273" cy="168" r="2.5"></circle><circle cx="118" cy="150" r="2.5"></circle><circle cx="248" cy="150" r="2.5"></circle><circle cx="118" cy="186" r="2.5"></circle><circle cx="248" cy="186" r="2.5"></circle><circle cx="183" cy="142" r="2.5"></circle><circle cx="183" cy="194" r="2.5"></circle>
+</g>
+<g transform="translate(31 126)"><path d="M0 -6 q-4 -6 0 -10 q4 -4 0 -10" fill="none" stroke="#B892CF" stroke-width="2" opacity="0.7"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#8A4A1E"></path><path d="M-13 -4 H13" stroke="#A0602E" stroke-width="2"></path></g>
+<g transform="translate(69 121)"><path d="M0 -6 q-4 -6 0 -10 q4 -4 0 -10" fill="none" stroke="#B892CF" stroke-width="2" opacity="0.7"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#8A4A1E"></path><path d="M-13 -4 H13" stroke="#A0602E" stroke-width="2"></path></g>
+<g transform="translate(107 117)"><path d="M0 -6 q-4 -6 0 -10 q4 -4 0 -10" fill="none" stroke="#B892CF" stroke-width="2" opacity="0.7"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#8A4A1E"></path><path d="M-13 -4 H13" stroke="#A0602E" stroke-width="2"></path></g>
+<g transform="translate(145 115)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+<g transform="translate(183 114)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+<g transform="translate(221 115)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+<g transform="translate(259 117)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+<g transform="translate(297 121)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+<g transform="translate(335 126)"><circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18"></circle><path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C"></path><path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C"></path><path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E"></path><path d="M-13 -4 H13" stroke="#E08A3A" stroke-width="2"></path></g>
+</svg></span>
+<span class="row"><span class="cname">Tyohar</span><span class="tag" style="background:#FF9F1C;color:#2A0E3A">SAVED RUN</span></span>
+<span class="runl">3 hits · 7 lives left</span>
+<span class="row" style="gap:6px">
+<button type="button" class="rbtn" style="background:#FF9F1C;color:#2A0E3A" aria-label="Resume Tyohar run: 3 hits · 7 lives left"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>Resume</button>
+<button type="button" class="nbtn" style="border-color:#FF9F1C;color:#FFF4E6" aria-label="New Tyohar run"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg></button>
+</span>
+</div>
+</div>
+</div>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{false}}">
+<div class="scrim"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<span id="sheet-title" style="font-family:'Yatra One',serif;font-size:24px;line-height:1.2">Purane runs</span>
+<span style="font-size:14px;line-height:1.35;color:var(--muted)">Ye runs Easy, Medium, Hard wale zamane ke hain. Jab chaho khelo. Naye runs Classic mein hi banenge.</span>
+<div class="lrow">
+<span class="lgl" style="background:#1A0409;border-color:#F2B33D"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-13" y="-3" width="26" height="14" rx="2" fill="#F2B33D"></rect><path d="M-13 -4 L-14 -9 L11 -14 L12 -9 Z" fill="#FFF4DC"></path><path d="M-8 -5.5 L-5 -11 M-1 -7 L2 -12.5 M6 -8.5 L9 -13.5" stroke="#2A0710" stroke-width="2"></path><path d="M-13 3 H13" stroke="#2A0710" stroke-width="1.5"></path></svg></span>
+<span style="display:flex;flex-direction:column;flex:1 1 0;min-width:0">
+<span style="font-size:15px;font-weight:800;line-height:1.25">Filmy · old Easy run</span>
+<span style="font-size:13px;line-height:1.3">14 hits · 6 lives left</span>
+<span style="font-size:12px;line-height:1.3;color:var(--muted)">Old Easy best: 23 hits</span>
+</span>
+<span style="display:flex;flex-direction:column;gap:6px;flex:none">
+<button type="button" class="btn primary" style="height:44px;width:104px;font-size:15px" aria-label="Resume Filmy · old Easy run: 14 hits · 6 lives left"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>Resume</button>
+<button type="button" class="btn secondary" style="height:44px;width:104px;font-size:15px" aria-label="End Filmy · old Easy run">End run</button>
+</span>
+</div>
+<div class="lrow">
+<span class="lgl" style="background:#18305E;border-color:#F5A524"><svg width="30" height="30" viewBox="-18 -18 36 36" aria-hidden="true"><rect x="-16" y="-8" width="32" height="16" rx="3" fill="#2E5AAC"></rect><rect x="-12" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><rect x="6" y="-4" width="6" height="5" rx="1" fill="#F4F1E8"></rect><circle cx="-9" cy="11" r="2.5" fill="#F5A524"></circle><circle cx="9" cy="11" r="2.5" fill="#F5A524"></circle></svg></span>
+<span style="display:flex;flex-direction:column;flex:1 1 0;min-width:0">
+<span style="font-size:15px;font-weight:800;line-height:1.25">Safar · old Hard run</span>
+<span style="font-size:13px;line-height:1.3">3 hits · 2 lives left</span>
+<span style="font-size:12px;line-height:1.3;color:var(--muted)">Old Hard best: 9 hits</span>
+</span>
+<span style="display:flex;flex-direction:column;gap:6px;flex:none">
+<button type="button" class="btn primary" style="height:44px;width:104px;font-size:15px" aria-label="Resume Safar · old Hard run: 3 hits · 2 lives left"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>Resume</button>
+<button type="button" class="btn secondary" style="height:44px;width:104px;font-size:15px" aria-label="End Safar · old Hard run">End run</button>
+</span>
+</div>
+<button type="button" class="btn secondary" style="height:44px;margin-top:4px">Close</button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Card states are drawn in the markup; these flags switch the legacy notice and its sheet.
+    return { legacy: true, sheet: true };
+  }
+}
+</script>
+</body>
+</html>
