@@ -1,7 +1,7 @@
 import { backdropForPath, themeIdForPath, THEMES } from '../themes';
 
 describe('themeIdForPath', () => {
-  it('reads the theme from picker and run paths', () => {
+  it('reads the theme from run paths', () => {
     expect(themeIdForPath('/play/safar')).toBe('safar');
     expect(themeIdForPath('/play/safar/')).toBe('safar');
     expect(themeIdForPath('/play/cricket/hard')).toBe('cricket');

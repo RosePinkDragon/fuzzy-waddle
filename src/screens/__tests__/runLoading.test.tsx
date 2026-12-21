@@ -5,13 +5,13 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import RunRoute from '@/app/play/[theme]/[difficulty]';
+import RunRoute from '@/app/play/[theme]';
 import { THEMES } from '@/themes/themes';
 
-let mockParams: { theme: string; difficulty: string } = { theme: 'safar', difficulty: 'easy' };
+let mockParams: { theme: string } = { theme: 'safar' };
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
   Redirect: () => null,
 }));
@@ -31,7 +31,7 @@ describe('run route while the saved run loads', () => {
   it.each(['safar', 'khana', 'cricket', 'tyohar', 'filmy'] as const)(
     'shows a %s placeholder, not nothing',
     async (theme) => {
-      mockParams = { theme, difficulty: 'easy' };
+      mockParams = { theme };
       await render(<RunRoute />);
       const placeholder = screen.getByTestId('run-loading');
       expect(bgOf(placeholder)).toBe(THEMES[theme].colors.bg);
@@ -39,7 +39,7 @@ describe('run route while the saved run loads', () => {
   );
 
   it('does not use Filmy red for another theme', async () => {
-    mockParams = { theme: 'safar', difficulty: 'hard' };
+    mockParams = { theme: 'safar' };
     await render(<RunRoute />);
     expect(bgOf(screen.getByTestId('run-loading'))).not.toBe(THEMES.filmy.colors.bg);
   });

@@ -146,7 +146,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
       </View>
       <View style={styles.buttons}>
         <PrimaryButton label={challenge.challengeBack} icon="share" onPress={challengeBack} testID="challenge-back" />
-        <OutlineButton label={challenge.fullRun} onPress={() => router.replace(`/play/${word.category}`)} testID="full-run" />
+        <OutlineButton label={challenge.fullRun} onPress={() => router.replace(`/?play=${word.category}`)} testID="full-run" />
         <LinkButton label={challenge.home} onPress={home} />
       </View>
       {prompt}

@@ -4,22 +4,19 @@
  * They check the integration: no extra draw, no duplicate reward, no resurrected run, and that nothing but
  * `run:*` documents is written.
  */
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { StrictMode, createElement } from 'react';
+import { StrictMode } from 'react';
 import { AppState } from 'react-native';
 
-import { newRun, recovery, ui, wordReplaced } from '@/copy/strings';
+import { newRun, recovery, wordReplaced } from '@/copy/strings';
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
-import { startDoc } from '@/game/runSession';
-import { serializeDoc, settleBest } from '@/game/runSnapshot';
-import { emptyBag } from '@/game/shuffleBag';
-import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent, testEnv } from '@/game/__tests__/helpers';
+import { settleBest } from '@/game/runSnapshot';
+import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
 import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
-import DifficultyPicker from '@/app/play/[theme]/index';
-import { markRecoveryShown, noteRecovery, pendingRecoveries, resetRecoveryRegistry, tapRecoveryCard } from '@/lib/runController';
-import { createRunStore, runStore, type RawStorage, type RunStore } from '@/lib/runStore';
+import { markRecoveryShown, pendingRecoveries, resetRecoveryRegistry, tapRecoveryCard } from '@/lib/runController';
+import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
 import { keys, type RawRead } from '@/lib/storage';
 
 import { useRun } from '../useRun';
@@ -397,191 +394,6 @@ describe('copy the picker and sheets are built from', () => {
   it('leaves the bests line out of the recovery notice when no best survived', () => {
     expect(recovery.body(true)).toContain('Your bests stay as they were.');
     expect(recovery.body(false)).not.toContain('bests');
-  });
-});
-
-describe('the difficulty picker', () => {
-  // The picker reads the shared run store, so these use a theme no other test touches.
-  const theme: ThemeId = 'cricket';
-  const AsyncStorage = jest.requireMock('@react-native-async-storage/async-storage');
-  const setRaw = (difficulty: Difficulty, raw: string) => AsyncStorage.setItem(`hangman:v1:${keys.run(theme, difficulty)}`, raw);
-  const route = (difficulty: Difficulty) => `/play/${theme}/${difficulty}`;
-
-  beforeEach(async () => {
-    await AsyncStorage.clear();
-  });
-
-  it('with two slots needing recovery, shows one notice, then the second slot\'s when its card is tapped, then goes to the game', async () => {
-    await setRaw('medium', '{"schema":999}');
-    await setRaw('hard', '{"schema":999}');
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getByTestId('recovery-notice')).toBeTruthy());
-    expect(screen.getByText(recovery.title('medium'))).toBeTruthy();
-
-    // Hard's notice hasn't been shown: the tap shows it instead of going to a game that would bounce back.
-    await fireEvent.press(screen.getByTestId('difficulty-hard'));
-    await waitFor(() => expect(screen.getByText(recovery.title('hard'))).toBeTruthy());
-    expect(mockRouter.push).not.toHaveBeenCalled();
-
-    await fireEvent.press(screen.getByTestId('difficulty-hard'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route('hard')));
-    // Medium's notice was shown first, so it opens straight away too.
-    await fireEvent.press(screen.getByTestId('difficulty-medium'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route('medium')));
-    // Several real renders and waits in one test: give a loaded CI runner more than the 5 s default.
-  }, 20000);
-
-  it('sends a tap through the recovery notice when the slot is waiting even though its card is not a recovery card', async () => {
-    noteRecovery({ scope: theme, mode: 'easy', reason: 'corrupt', best: { hits: 4, club: null } });
-    await render(createElement(DifficultyPicker));
-    // The waiting notice is shown (and marked shown) when the picker opens; a second notice for another slot waits.
-    await waitFor(() => expect(screen.getByTestId('recovery-notice')).toBeTruthy());
-    noteRecovery({ scope: theme, mode: 'hard', reason: 'unsupported', best: null });
-    expect(pendingRecoveries(theme).map((e) => e.mode)).toEqual(['hard']);
-
-    await fireEvent.press(screen.getByTestId('difficulty-hard'));
-    await waitFor(() => expect(screen.getByText(recovery.title('hard'))).toBeTruthy());
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    expect(pendingRecoveries(theme)).toEqual([]);
-    await fireEvent.press(screen.getByTestId('difficulty-hard'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route('hard')));
-  });
-});
-
-describe('the difficulty picker: New run and finished runs', () => {
-  const AsyncStorage = jest.requireMock('@react-native-async-storage/async-storage');
-  const route = (theme: ThemeId, difficulty: Difficulty) => `/play/${theme}/${difficulty}`;
-
-  /** Each test uses its own theme: the picker reads the shared `runStore`, which remembers its slots. */
-  const use = (theme: ThemeId) => {
-    mockTheme = theme;
-    return theme;
-  };
-  const stored = async (theme: ThemeId, difficulty: Difficulty) => {
-    const view = await runStore.inspect(theme, difficulty);
-    if (view.kind !== 'resumable' && view.kind !== 'terminal') throw new Error(`no run: ${view.kind}`);
-    return view.doc;
-  };
-  const tap = (testId: string) => fireEvent.press(screen.getByTestId(testId));
-
-  beforeEach(async () => {
-    await AsyncStorage.clear();
-  });
-  afterEach(() => {
-    mockTheme = 'cricket';
-  });
-
-  it('shows a saved run\'s lives sign under the lives it started with', async () => {
-    const theme = use('tyohar');
-    // The run was started with 6 lives (live Easy has 9) and 2 are gone.
-    const doc = startDoc(theme, 'easy', { bag: emptyBag(), best: null }, testEnv(1))!;
-    const config = { ...doc.rules.config, lives: { ...doc.rules.config.lives, easy: 6 } };
-    const run = { ...doc.run, livesLost: 2 };
-    await AsyncStorage.setItem(`hangman:v1:${keys.run(theme, 'easy')}`, serializeDoc({ ...doc, rules: { ...doc.rules, config }, run }));
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getByTestId('saved-easy')).toBeTruthy());
-    expect(screen.getByLabelText(`${ui.livesLeft(4)}, 3 locked`)).toBeTruthy();
-  });
-
-  it('with a notice waiting for a saved slot, New run shows the notice first and the next tap opens the sheet', async () => {
-    const theme = use('khana');
-    await AsyncStorage.setItem(`hangman:v1:${keys.run(theme, 'easy')}`, '{"schema":999}');
-    await runStore.open(theme, 'hard');
-    noteRecovery({ scope: theme, mode: 'hard', reason: 'corrupt', best: null });
-    await render(createElement(DifficultyPicker));
-    // Easy's notice shows first. Hard's is still waiting, though its card is a saved run.
-    await waitFor(() => expect(screen.getByText(recovery.title('easy'))).toBeTruthy());
-    expect(pendingRecoveries(theme).map((e) => e.mode)).toEqual(['hard']);
-
-    await tap('new-run-hard');
-    await waitFor(() => expect(screen.getByText(recovery.title('hard'))).toBeTruthy());
-    expect(screen.queryByText(newRun.title)).toBeNull();
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    expect(pendingRecoveries(theme)).toEqual([]);
-
-    await tap('new-run-hard');
-    await waitFor(() => expect(screen.getByText(newRun.title)).toBeTruthy());
-    expect(mockRouter.push).not.toHaveBeenCalled();
-  });
-
-  it('confirming ends the run the sheet showed, goes to the game once, and sends one new run for two quick taps', async () => {
-    const theme = use('safar');
-    const before = (await runStore.open(theme, 'medium')).kind === 'saved' ? await stored(theme, 'medium') : null;
-    expect(before).not.toBeNull();
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getByTestId('new-run-medium')).toBeTruthy());
-    await tap('new-run-medium');
-    await waitFor(() => expect(screen.getByTestId('new-run-confirm')).toBeTruthy());
-
-    // The open takes a moment, so the second tap lands while the first is still working.
-    const realOpen = runStore.open.bind(runStore);
-    const open = jest.spyOn(runStore, 'open').mockImplementation(async (t, d) => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      return realOpen(t, d);
-    });
-    await fireEvent.press(screen.getByTestId('new-run-confirm'));
-    await fireEvent.press(screen.getByTestId('new-run-confirm'));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route(theme, 'medium')));
-    expect(mockRouter.push).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledTimes(1);
-    const after = await stored(theme, 'medium');
-    expect(after.runId).not.toBe(before!.runId);
-    expect(after.revision).toBe(before!.revision + 1);
-    expect(after.terminal).toBeNull();
-  });
-
-  it('keeping the run changes nothing', async () => {
-    const theme = use('tyohar');
-    await runStore.open(theme, 'easy');
-    const before = await stored(theme, 'easy');
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getByTestId('new-run-easy')).toBeTruthy());
-    await tap('new-run-easy');
-    await waitFor(() => expect(screen.getByTestId('new-run-keep')).toBeTruthy());
-    await tap('new-run-keep');
-    await waitFor(() => expect(screen.queryByText(newRun.title)).toBeNull());
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    expect(await stored(theme, 'easy')).toEqual(before);
-  });
-
-  it('when the run changed since the sheet opened, it sends no new run, closes the sheet and looks again', async () => {
-    const theme = use('khana');
-    await runStore.open(theme, 'medium');
-    const seen = await stored(theme, 'medium');
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getByTestId('new-run-medium')).toBeTruthy());
-    await tap('new-run-medium');
-    await waitFor(() => expect(screen.getByTestId('new-run-confirm')).toBeTruthy());
-    // Another tab started a new run in the meantime.
-    const other = await runStore.act(theme, 'medium', { runId: seen.runId, revision: seen.revision }, { type: 'newRun' });
-    expect(other.kind).toBe('saved');
-    const inspect = jest.spyOn(runStore, 'inspect');
-
-    await tap('new-run-confirm');
-    await waitFor(() => expect(screen.queryByText(newRun.title)).toBeNull());
-    await waitFor(() => expect(inspect).toHaveBeenCalled());
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    const now = await stored(theme, 'medium');
-    expect(now.runId).not.toBe(seen.runId);
-    expect(now.revision).toBe(seen.revision + 1); // the other tab's new run only: nothing was ended on the player's behalf
-  });
-
-  it('tapping a finished run starts a new one of that run, then opens the game', async () => {
-    const theme = use('filmy');
-    await runStore.open(theme, 'easy');
-    const seen = await stored(theme, 'easy');
-    await runStore.act(theme, 'easy', { runId: seen.runId, revision: seen.revision }, { type: 'abandon' });
-    const finished = await stored(theme, 'easy');
-    expect(finished.terminal).not.toBeNull();
-    await render(createElement(DifficultyPicker));
-    await waitFor(() => expect(screen.getAllByText('Not played yet')).toHaveLength(3));
-
-    await tap('difficulty-easy');
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(route(theme, 'easy')));
-    const fresh = await stored(theme, 'easy');
-    expect(fresh.terminal).toBeNull();
-    expect(fresh.runId).not.toBe(finished.runId);
-    expect(fresh.revision).toBe(finished.revision + 1);
   });
 });
 

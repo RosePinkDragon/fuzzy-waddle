@@ -1,15 +1,14 @@
 /**
- * The run routes (#168): `/play/adventure` and `/play/<theme>/classic` render one `RunScreen` over a slot.
+ * The run routes (#168, #169): `/play/adventure` and `/play/<theme>` render one `RunScreen` over a slot.
  * These tests mount the real route components over a real run store on an in-memory storage.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as fs from 'fs';
 import * as path from 'path';
-import { StyleSheet } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
 import AdventureRoute from '@/app/play/adventure';
-import ClassicRoute from '@/app/play/[theme]/classic';
-import DifficultyRoute from '@/app/play/[theme]/[difficulty]';
+import ClassicRoute from '@/app/play/[theme]';
 import { recovery, ui } from '@/copy/strings';
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { mixedBank, scopedContent, TWO_CATEGORY_WORDS } from '@/game/__tests__/helpers';
@@ -28,7 +27,8 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: { Medium: 'medium' },
 }));
-const mockRouter = { push: jest.fn(), replace: jest.fn() };
+let mockCanGoBack = true;
+const mockRouter = { push: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack };
 const mockRedirects: string[] = [];
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -114,6 +114,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockRedirects.length = 0;
   mockParams = {};
+  mockCanGoBack = true;
   storage = new FakeStorage();
   actions = [];
   useStore();
@@ -147,7 +148,7 @@ describe('/play/adventure', () => {
   });
 });
 
-describe('/play/<theme>/classic', () => {
+describe('/play/<theme>', () => {
   it('plays the Classic run for that category', async () => {
     mockParams = { theme: 'khana' };
     await render(<ClassicRoute />);
@@ -188,16 +189,51 @@ describe('leaving a run', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 
-  it('a difficulty run still ends its flop at the picker', async () => {
-    mockParams = { theme: 'safar', difficulty: 'easy' };
-    await render(<DifficultyRoute />);
-    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
-    const answer = (await stored('safar', 'easy')).run.current!.word.answer;
-    for (const l of ALPHABET.filter((x) => !lettersOf(answer).has(x)).slice(0, 9)) await press(l);
-    await waitFor(() => expect(screen.getByTestId('flop-screen')).toBeTruthy(), { timeout: 4000 });
-    expect(screen.getByText(ui.changeDifficulty)).toBeTruthy();
-    fireEvent.press(screen.getByTestId('change-difficulty'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/play/safar');
+  describe('Android back', () => {
+    /** The listeners the screen registered, so a test can press the hardware back button. */
+    function captureBack() {
+      const handlers: (() => boolean | null | undefined)[] = [];
+      type Handler = Parameters<typeof BackHandler.addEventListener>[1];
+      const add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler: Handler) => {
+        handlers.push(() => handler(undefined as never));
+        return { remove: () => handlers.splice(0, handlers.length) };
+      });
+      const press = () => [...handlers].reverse().some((h) => h());
+      return { handlers, press, add };
+    }
+
+    it.each([
+      ['Classic', ClassicRoute, { theme: 'safar' }, 'game-screen'],
+      ['Adventure', AdventureRoute, {}, 'game-screen'],
+    ] as const)('on a %s run opened by a cold link (nothing behind it) goes to home instead of exiting', async (_name, Route, params, testID) => {
+      const back = captureBack();
+      mockCanGoBack = false;
+      mockParams = { ...params };
+      await render(<Route />);
+      await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
+      expect(back.press()).toBe(true);
+      expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    });
+
+    it('with history behind the run leaves back to the stack', async () => {
+      const back = captureBack();
+      mockCanGoBack = true;
+      mockParams = { theme: 'safar' };
+      await render(<ClassicRoute />);
+      await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+      expect(back.press()).toBe(false);
+      expect(mockRouter.replace).not.toHaveBeenCalled();
+    });
+
+    it('stops listening when the run screen goes away', async () => {
+      const back = captureBack();
+      mockParams = { theme: 'safar' };
+      const view = await render(<ClassicRoute />);
+      await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+      expect(back.handlers.length).toBe(1);
+      await view.unmount();
+      expect(back.handlers.length).toBe(0);
+    });
   });
 });
 
@@ -287,7 +323,7 @@ describe('a link cannot start a new run', () => {
 
   it('no route or the run screen imports startNewRun', () => {
     const src = path.resolve(__dirname, '../..');
-    for (const file of ['app/play/adventure.tsx', 'app/play/[theme]/classic.tsx', 'app/play/[theme]/[difficulty].tsx', 'screens/RunScreen.tsx']) {
+    for (const file of ['app/play/adventure.tsx', 'app/play/[theme].tsx', 'screens/RunScreen.tsx']) {
       expect(fs.readFileSync(path.join(src, file), 'utf8')).not.toMatch(/import\s*\{[^}]*\b(startNewRun|startFresh|enterSlot)\b/);
     }
   });
