@@ -3,9 +3,10 @@
  * This module does no Node I/O of its own: the entry point passes it an `Io`.
  */
 import { CATEGORY_IDS, poolFor } from '@/data/words';
-import { CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
+import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { defaultGameConfig } from '@/game/gameConfig';
-import type { Difficulty, ThemeId } from '@/game/types';
+import { adventureRules } from '@/game/runSnapshot';
+import type { Difficulty, RunScope, ThemeId } from '@/game/types';
 
 import { letterOrder, POLICIES, POLICY_NAMES, PRESET_NAMES, presetPlayer, type Policy, type PresetName } from './players';
 import { compare, deepestClub, renderCompare, renderJson, renderText, summarize, type ReportContext } from './report';
@@ -23,9 +24,9 @@ export interface Io {
 
 const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
-/** The simulator plays the difficulties and Classic; Adventure has no simulator mode yet. */
-type SimMode = Difficulty | 'classic';
-const MODES: readonly SimMode[] = [...DIFFICULTY_ORDER, 'classic'];
+/** The simulator plays the difficulties, Classic and Adventure. */
+type SimMode = Difficulty | 'classic' | 'adventure';
+const MODES: readonly SimMode[] = [...DIFFICULTY_ORDER, 'classic', 'adventure'];
 
 export interface CliOptions {
   runs: number;
@@ -52,11 +53,12 @@ results. The player is an assumption, not player data.
 Options:
   --runs <n>          runs to simulate, ${LIMITS.runs[0]} to ${LIMITS.runs[1]} (default 1000)
   --seed <n>          seed, ${LIMITS.seed[0]} to ${LIMITS.seed[1]} (default 1)
-  --theme <id>        ${THEMES.join(' | ')} (default filmy)
-  --difficulty <d>    ${MODES.join(' | ')} (default easy; classic plays the level schedule with ${CLASSIC_RULES.rules}'s lives and clues)
+  --theme <id>        ${THEMES.join(' | ')} (default filmy; not with adventure)
+  --difficulty <d>    ${MODES.join(' | ')} (default easy; classic plays the level schedule with ${CLASSIC_RULES.rules}'s lives and clues;
+                      adventure plays every category from a fresh bag each run, with ${ADVENTURE_RULES.rules}'s lives and clues)
   --preset <name>     ${PRESET_NAMES.join(' | ')} (default casual)
   --power-ups <name>  ${POLICY_NAMES.join(' | ')} (default greedy)
-  --bags <mode>       ${BAG_MODES.join(' | ')} (default carry)
+  --bags <mode>       ${BAG_MODES.join(' | ')} (default carry; not with adventure)
   --cap <n>           word cap per run, ${LIMITS.cap[0]} to ${LIMITS.cap[1]} (default: first rung past the ladder, plus 10)
   --config <file>     simulate a proposed config (JSON) instead of the live rules
   --compare <a> <b>   compare two configs, each "current" or a JSON file, on the same seeds
@@ -160,6 +162,10 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         throw new UsageError(`unknown option ${flag}`);
     }
   }
+  if (o.difficulty === 'adventure') {
+    if (seen.has('--theme')) throw new UsageError('--theme cannot be used with --difficulty adventure (Adventure plays every category)');
+    if (seen.has('--bags')) throw new UsageError('--bags cannot be used with --difficulty adventure (every Adventure run starts from a fresh bag)');
+  }
   if (o.config !== null && o.compare !== null) throw new UsageError('--config and --compare cannot be used together');
   return o;
 }
@@ -200,10 +206,14 @@ export function runCli(argv: readonly string[], io: Io): number {
     const sources = o.compare ?? [o.config ?? 'current'];
     const sides = sources.map((s) => loadSide(s, io));
     // Classic plays Medium's lives and clues over every word tier, on the schedule. `--theme` already accepts categories only.
-    const difficulty: Difficulty = o.difficulty === 'classic' ? CLASSIC_RULES.rules : o.difficulty;
+    // Adventure does the same over every category's words, as `startDoc` sets it up (its saved rules name the tiers and the draw).
+    const saved = o.difficulty === 'adventure' ? adventureRules() : null;
+    const adventure = saved && saved.draw.kind === 'adventure' ? saved.draw : null;
+    const difficulty: Difficulty = o.difficulty === 'adventure' ? ADVENTURE_RULES.rules : o.difficulty === 'classic' ? CLASSIC_RULES.rules : o.difficulty;
     const schedule = o.difficulty === 'classic' ? CLASSIC_RULES.schedule : null;
-    const words = schedule ? poolFor(o.theme, difficulty, DIFFICULTY_ORDER) : poolFor(o.theme, difficulty);
-    if (!words.length) throw new UsageError(`no words to draw for ${o.theme} ${o.difficulty}`);
+    const scope: RunScope = saved ? 'adventure' : o.theme;
+    const words = saved ? poolFor(scope, difficulty, saved.pool) : schedule ? poolFor(scope, difficulty, DIFFICULTY_ORDER) : poolFor(scope, difficulty);
+    if (!words.length) throw new UsageError(`no words to draw for ${scope} ${o.difficulty}`);
     const pool = makePool(words);
     const player = presetPlayer(o.preset, letterOrder(words));
     const cap = o.cap ?? Math.max(...sides.map((s) => defaultCap(s.rules)));
@@ -213,13 +223,14 @@ export function runCli(argv: readonly string[], io: Io): number {
     const results = sides.map((side) =>
       simulateBatch({
         rules: side.rules,
-        theme: o.theme,
+        theme: scope,
         difficulty,
         schedule,
+        adventure,
         runs: o.runs,
         seed: o.seed,
         cap,
-        bags: o.bags,
+        bags: saved ? 'reset' : o.bags,
         player,
         policy: POLICIES[o.powerUps],
         pool,

@@ -2,7 +2,8 @@ import { poolFor } from '@/data/words';
 import { defaultGameConfig, type GameConfigOverride } from '@/game/gameConfig';
 import { CLASSIC_RULES } from '@/game/config';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO } from '@/game/powerUps';
-import type { Difficulty } from '@/game/types';
+import { adventureRules } from '@/game/runSnapshot';
+import type { CategoryId, Difficulty } from '@/game/types';
 
 import { runCli, USAGE, type Io } from '../cli';
 import { letterOrder, POLICIES, presetPlayer, scriptedPlayer, type Player, type Policy } from '../players';
@@ -56,6 +57,7 @@ describe('summarize, checked against hand-computed values', () => {
     words: 0,
     wordIds: [],
     tiers: [],
+    categories: [],
     levels: [],
     clubs: 0,
     misses: [],
@@ -445,6 +447,7 @@ describe('Classic summary, checked against hand-computed values', () => {
     words: tiers.length,
     wordIds: [],
     tiers,
+    categories: [],
     levels: levelsTo(tiers.length),
     clubs: 0,
     misses: [],
@@ -509,6 +512,74 @@ describe('Classic summary, checked against hand-computed values', () => {
     expect(renderText(plain)).not.toContain('Classic');
     expect(renderJson(plain)).not.toContain('"classic"');
     expect(metrics(plain).some((m) => m.key.startsWith('classic'))).toBe(false);
+  });
+});
+
+describe('Adventure summary, checked against hand-computed values', () => {
+  const draw = adventureRules().draw;
+  if (draw.kind !== 'adventure') throw new Error('not an Adventure rule');
+  const [F, K, S, C, T]: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
+  const rec = (categories: CategoryId[]): RunRecord => ({
+    runIndex: 0,
+    outcome: 'lost',
+    hits: categories.length - 1,
+    words: categories.length,
+    wordIds: [],
+    tiers: categories.map(() => 'easy'),
+    categories,
+    levels: categories.map((_, i) => i + 1),
+    clubs: 0,
+    misses: [],
+    bosses: [],
+    uses: [],
+    earned: [0, 0, 0, 0],
+    repeats: 0,
+  });
+  // Run A repeats filmy once (1 of its 4 follow-on words) and uses 3 categories; B uses 5 and never repeats; C has one word.
+  const result: BatchResult = {
+    options: { ...batch().options, runs: 3, theme: 'adventure', difficulty: 'medium', adventure: draw },
+    records: [rec([F, F, K, S, K]), rec([F, K, S, C, T, F]), rec([F])],
+  };
+  const s = summarize(result, CTX);
+
+  it('counts back-to-back category draws against the words that follow another, and the runs they fall in', () => {
+    expect(s.adventure!.backToBack).toEqual({ draws: 1, of: 9, share: 0.111111, runs: 1 });
+  });
+
+  it('gives the mean and median of the categories each run drew from', () => {
+    expect(s.adventure!.categoriesPerRun).toEqual({ mean: 3, median: 3 });
+  });
+
+  it('puts the tier mix by level band next to them', () => {
+    expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-5', 11], ['6-15', 1], ['16+', 0]]);
+  });
+
+  it('reads "Theme: all (Adventure)" and records the calibration and schedule', () => {
+    expect(s.header.theme).toBe('all (Adventure)');
+    expect(s.header.difficulty).toBe('adventure');
+    expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, schedule: draw.after.steps, keep: draw.keep });
+    expect(renderText(s)).toContain('Theme: all (Adventure)   Difficulty: adventure');
+    expect(renderText(s)).toContain(
+      'Adventure: plays medium rules; levels 1-5 draw by weight (easy 1, medium 1, hard 0), then schedule easy from level 1, medium from level 6, hard from level 16; keeps 20 word records',
+    );
+  });
+
+  it('prints the new rows in text, JSON and the metrics', () => {
+    const text = renderText(s);
+    expect(text).toContain('Adventure tier mix by level band');
+    expect(text).toContain('Back-to-back category draws: 1 of 9 words (11.1%), in 1 runs');
+    expect(text).toContain('Categories per run: mean 3.00, median 3');
+    expect(JSON.parse(renderJson(s)).adventure.backToBack).toEqual({ draws: 1, of: 9, share: 0.111111, runs: 1 });
+    expect(metric(s, 'adventure.backToBack')).toBe(0.111111);
+    expect(metric(s, 'adventure.categories.median')).toBe(3);
+  });
+
+  it('adds nothing for the difficulties and Classic', () => {
+    const plain = sum({ difficulty: 'medium', runs: 3, cap: 10 });
+    expect('adventure' in plain).toBe(false);
+    expect(renderText(plain)).not.toContain('Adventure');
+    expect(renderJson(plain)).not.toContain('"adventure"');
+    expect(metrics(plain).some((m) => m.key.startsWith('adventure'))).toBe(false);
   });
 });
 
@@ -580,6 +651,24 @@ describe('runCli', () => {
     expect(run([...small, '--difficulty', 'medium']).out).not.toContain('Classic');
   });
 
+  it('simulates Adventure over every category with a fresh bag, in text and JSON', () => {
+    const r = run([...small, '--difficulty', 'adventure', '--json']);
+    expect(r.code).toBe(0);
+    const json = JSON.parse(r.out);
+    expect(json.header).toMatchObject({ theme: 'all (Adventure)', difficulty: 'adventure', bags: 'reset' });
+    expect(json.header.adventure).toMatchObject({ rules: 'medium', keep: 20 });
+    expect(json.header.pool.size).toBe(poolFor('adventure', 'medium', ['easy', 'medium', 'hard']).length);
+    expect(json.header.flags).toEqual([]);
+    expect(json.adventure.bands.map((b: { band: string }) => b.band)).toEqual(['1-5', '6-15', '16+']);
+    expect(json.adventure.backToBack.draws).toBe(0);
+    const text = run([...small, '--difficulty', 'adventure']).out;
+    expect(text).toContain('Theme: all (Adventure)   Difficulty: adventure');
+    expect(text).toContain('Back-to-back category draws: 0 of');
+    expect(text).toContain('Categories per run: mean');
+    expect(run([...small, '--difficulty', 'adventure', '--power-ups', 'none', '--preset', 'skilled']).code).toBe(0);
+    expect(run([...small, '--difficulty', 'adventure', '--compare', 'current', 'current']).code).toBe(0);
+  });
+
   it('uses Medium\'s lives for Classic', () => {
     const json = JSON.parse(run([...small, '--difficulty', 'classic', '--json']).out);
     expect(json.header.flags).toEqual([]);
@@ -638,6 +727,10 @@ describe('runCli', () => {
       [['--theme', 'sports'], '--theme'],
       [['--difficulty', 'brutal'], '--difficulty'],
       [['--difficulty', 'classic', '--theme', 'masala'], '--theme'],
+      [['--difficulty', 'adventure', '--theme', 'filmy'], '--theme cannot be used with --difficulty adventure'],
+      [['--theme', 'filmy', '--difficulty', 'adventure'], '--theme cannot be used with --difficulty adventure'],
+      [['--difficulty', 'adventure', '--bags', 'reset'], '--bags cannot be used with --difficulty adventure'],
+      [['--bags', 'carry', '--difficulty', 'adventure'], '--bags cannot be used with --difficulty adventure'],
       [['--preset', 'expert'], '--preset'],
       [['--power-ups', 'always'], '--power-ups'],
       [['--bags', 'sometimes'], '--bags'],

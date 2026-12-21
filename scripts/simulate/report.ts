@@ -8,6 +8,7 @@ import { DIFFICULTY_ORDER, DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, P
 import { tierForLevel } from '@/game/difficulty';
 import { defaultGameConfig, type GameConfig } from '@/game/gameConfig';
 import { UNDO } from '@/game/powerUps';
+import type { AdventureDraw } from '@/game/adventure';
 import type { Difficulty, TierStep } from '@/game/types';
 
 import { configIdentity } from './rules';
@@ -40,6 +41,8 @@ export interface Header {
   difficulty: string;
   /** Classic only: the rules tier it plays and the level schedule it ran, so a saved report says what produced it. */
   classic?: { rules: Difficulty; schedule: readonly TierStep[] };
+  /** Adventure only: the rules tier it plays and the draw rule it ran (calibration, schedule), so a saved report says what produced it. */
+  adventure?: { rules: Difficulty; calibration: AdventureDraw['calibration']; schedule: readonly TierStep[]; keep: number };
   bags: string;
   cap: number;
   capSource: string;
@@ -100,6 +103,15 @@ export interface ClassicSummary {
   offSchedule: { draws: number; of: number; share: number | null; runs: number };
 }
 
+/** Adventure only: the tier mix by level band, and how the category rule played out. */
+export interface AdventureSummary {
+  bands: BandRow[];
+  /** Words drawn in the same category as the word before (`of` counts every word after a run's first). */
+  backToBack: { draws: number; of: number; share: number | null; runs: number };
+  /** Distinct categories a run drew from. */
+  categoriesPerRun: { mean: number | null; median: number | null };
+}
+
 export interface Summary {
   header: Header;
   outcomes: { lost: number; capped: number };
@@ -112,6 +124,8 @@ export interface Summary {
   boss: { draws: number; shareSmallBag: number | null; candidates: number };
   /** Present only when a Classic schedule was simulated, so the report for Easy, Medium and Hard is unchanged. */
   classic?: ClassicSummary;
+  /** Present only when an Adventure run was simulated, so every other report is unchanged. */
+  adventure?: AdventureSummary;
 }
 
 /** Level bands for the Classic tier mix; the first is also the window for off-schedule draws. */
@@ -188,9 +202,10 @@ function buildHeader(result: BatchResult, ctx: ReportContext): Header {
     banner: BANNER,
     player: { name: o.player.name, lines: o.player.describe },
     policy: { name: o.policy.name, triggers: o.policy.triggers },
-    theme: o.theme,
-    difficulty: o.schedule ? 'classic' : o.difficulty,
+    theme: o.adventure ? 'all (Adventure)' : o.theme,
+    difficulty: o.adventure ? 'adventure' : o.schedule ? 'classic' : o.difficulty,
     ...(o.schedule ? { classic: { rules: o.difficulty, schedule: o.schedule } } : {}),
+    ...(o.adventure ? { adventure: { rules: o.difficulty, calibration: o.adventure.calibration, schedule: o.adventure.after.steps, keep: o.adventure.keep } } : {}),
     bags: o.bags,
     cap: o.cap,
     capSource: ctx.capSource,
@@ -245,17 +260,35 @@ function clubRows(result: BatchResult, minDepth: number): ClubRow[] {
   return rows;
 }
 
-function classicSummary(result: BatchResult): ClassicSummary | undefined {
-  const { records, options } = result;
-  const schedule = options.schedule;
-  if (!schedule) return undefined;
-  const bands = BANDS.map(({ label, from, to }): BandRow => {
+function bandRows(records: readonly RunRecord[]): BandRow[] {
+  return BANDS.map(({ label, from, to }): BandRow => {
     const counts: Record<Difficulty, number> = { easy: 0, medium: 0, hard: 0 };
     for (const r of records) r.levels.forEach((level, i) => level >= from && level <= to && (counts[r.tiers[i]] += 1));
     const draws = DIFFICULTY_ORDER.reduce((t, d) => t + counts[d], 0);
     const shares = Object.fromEntries(DIFFICULTY_ORDER.map((d) => [d, ratio(counts[d], draws)])) as BandRow['shares'];
     return { band: label, draws, counts, shares };
   });
+}
+
+function adventureSummary(result: BatchResult): AdventureSummary | undefined {
+  if (!result.options.adventure) return undefined;
+  const { records } = result;
+  const same = records.map((r) => r.categories.filter((c, i) => i > 0 && c === r.categories[i - 1]).length);
+  const of = records.reduce((t, r) => t + Math.max(0, r.categories.length - 1), 0);
+  const draws = same.reduce((t, n) => t + n, 0);
+  const distinct = records.map((r) => new Set(r.categories).size);
+  return {
+    bands: bandRows(records),
+    backToBack: { draws, of, share: ratio(draws, of), runs: same.filter((n) => n > 0).length },
+    categoriesPerRun: { mean: mean(distinct), median: spread(distinct).p50 },
+  };
+}
+
+function classicSummary(result: BatchResult): ClassicSummary | undefined {
+  const { records, options } = result;
+  const schedule = options.schedule;
+  if (!schedule) return undefined;
+  const bands = bandRows(records);
   let of = 0;
   let off = 0;
   let runs = 0;
@@ -310,6 +343,7 @@ export function summarize(result: BatchResult, ctx: ReportContext): Summary {
       candidates: options.rules.config.bossCandidates,
     },
     ...(options.schedule ? { classic: classicSummary(result) } : {}),
+    ...(options.adventure ? { adventure: adventureSummary(result) } : {}),
   };
 }
 
@@ -363,6 +397,12 @@ export function metrics(s: Summary): Metric[] {
     for (const b of s.classic.bands) for (const d of DIFFICULTY_ORDER) add(`classic.${b.band}.${d}`, `levels ${b.band} drawn from ${d}`, 'pct', b.shares[d]);
     add('classic.offSchedule', 'levels 1-5 draws off the schedule', 'pct', s.classic.offSchedule.share);
   }
+  if (s.adventure) {
+    for (const b of s.adventure.bands) for (const d of DIFFICULTY_ORDER) add(`adventure.${b.band}.${d}`, `levels ${b.band} drawn from ${d}`, 'pct', b.shares[d]);
+    add('adventure.backToBack', 'words in the same category as the one before', 'pct', s.adventure.backToBack.share);
+    add('adventure.categories.mean', 'categories per run (mean)', 'num', s.adventure.categoriesPerRun.mean);
+    add('adventure.categories.median', 'categories per run (median)', 'int', s.adventure.categoriesPerRun.median);
+  }
   return m;
 }
 
@@ -390,6 +430,12 @@ function table(rows: string[][]): string[] {
   return rows.map((r) => r.map((cell, c) => (c === 0 ? cell.padEnd(widths[c]) : cell.padStart(widths[c]))).join('  ').trimEnd());
 }
 
+function adventureLine(a: NonNullable<Header['adventure']>): string {
+  const weights = DIFFICULTY_ORDER.map((d) => `${d} ${a.calibration.weights[d]}`).join(', ');
+  const schedule = a.schedule.map((s) => `${s.tier} from level ${s.from}`).join(', ');
+  return `Adventure: plays ${a.rules} rules; levels 1-${a.calibration.levels} draw by weight (${weights}), then schedule ${schedule}; keeps ${a.keep} word records`;
+}
+
 function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
   const out = [
     h.banner,
@@ -400,6 +446,7 @@ function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
     `Power-up policy: ${h.policy.name}`,
     ...h.policy.triggers.map((l) => `  ${l}`),
     `Theme: ${h.theme}   Difficulty: ${h.difficulty}`,
+    ...(h.adventure ? [adventureLine(h.adventure)] : []),
     ...(h.classic ? [`Classic: plays ${h.classic.rules} rules; schedule ${h.classic.schedule.map((s) => `${s.tier} from level ${s.from}`).join(', ')}`] : []),
     `Pool: ${h.pool.size} words (${h.pool.drafts} draft; drafts ${h.pool.includeDrafts ? 'included' : 'excluded'})`,
     `Bags: ${h.bags}   Word cap: ${h.cap} (${h.capSource})   Runs: ${h.runs}   Seed: ${h.seed}`,
@@ -452,16 +499,32 @@ export function renderText(s: Summary): string {
   );
   lines.push(`Boss draws: ${s.boss.draws}, from a bag no bigger than bossCandidates (${s.boss.candidates}): ${fmt(s.boss.shareSmallBag, 'pct')}`);
   if (s.classic) lines.push(...classicLines(s.classic));
+  if (s.adventure) lines.push(...adventureLines(s.adventure));
   return `${lines.join('\n')}\n`;
 }
 
+function bandTable(bands: readonly BandRow[]): string[] {
+  const rows = [['levels', 'draws', 'easy', 'medium', 'hard'], ...bands.map((b) => [b.band, String(b.draws), ...DIFFICULTY_ORDER.map((d) => fmt(b.shares[d], 'pct'))])];
+  return table(rows).map((l) => `  ${l}`);
+}
+
+function adventureLines(a: AdventureSummary): string[] {
+  const b = a.backToBack;
+  return [
+    '',
+    'Adventure tier mix by level band (share of the words drawn at those levels)',
+    ...bandTable(a.bands),
+    `Back-to-back category draws: ${b.draws} of ${b.of} words (${fmt(b.share, 'pct')}), in ${b.runs} runs`,
+    `Categories per run: mean ${fmt(a.categoriesPerRun.mean, 'num')}, median ${fmt(a.categoriesPerRun.median, 'int')}`,
+  ];
+}
+
 function classicLines(c: ClassicSummary): string[] {
-  const rows = [['levels', 'draws', 'easy', 'medium', 'hard'], ...c.bands.map((b) => [b.band, String(b.draws), ...DIFFICULTY_ORDER.map((d) => fmt(b.shares[d], 'pct'))])];
   const o = c.offSchedule;
   return [
     '',
     'Classic tier mix by level band (share of the words drawn at those levels)',
-    ...table(rows).map((l) => `  ${l}`),
+    ...bandTable(c.bands),
     `Levels 1-5 off the schedule: ${o.draws} of ${o.of} draws (${fmt(o.share, 'pct')}), in ${o.runs} runs`,
   ];
 }

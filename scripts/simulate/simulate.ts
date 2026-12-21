@@ -3,10 +3,11 @@
  * records what happened. Nothing here reads an unseeded random source or the clock: every
  * choice comes from one of three seeded streams per run.
  */
+import { noteCompleted, recordOf, type AdventureDraw, type WordRecord } from '@/game/adventure';
 import { continueRun, type RunState } from '@/game/run';
 import { seededRng } from '@/game/rng';
 import { emptyBag, startingBag, type BagState } from '@/game/shuffleBag';
-import type { Rng, ThemeId, Difficulty, TierStep } from '@/game/types';
+import type { CategoryId, Rng, RunScope, Difficulty, TierStep } from '@/game/types';
 import type { PowerUpSlot } from '@/game/powerUps';
 
 import type { Player, Policy } from './players';
@@ -61,6 +62,8 @@ export interface RunRecord {
   wordIds: string[];
   /** The word tier of each word played, in order. */
   tiers: Difficulty[];
+  /** The category of each word played, in order. */
+  categories: CategoryId[];
   /** The level of each word played: the hits so far plus one. */
   levels: number[];
   /** Clubs entered (0 before the first). */
@@ -77,7 +80,8 @@ export interface RunRecord {
 
 export interface BatchOptions {
   rules: BoundRules;
-  theme: ThemeId;
+  /** A category, or `adventure` for a run over every category. */
+  theme: RunScope;
   difficulty: Difficulty;
   runs: number;
   seed: number;
@@ -89,6 +93,11 @@ export interface BatchOptions {
   pool: PoolInfo;
   /** Classic's tier schedule, or null/absent to draw from the whole bag as Easy, Medium and Hard do. */
   schedule?: readonly TierStep[] | null;
+  /**
+   * An Adventure run's draw rule. Every run then starts from an empty bag (`bags` is ignored), keeps its
+   * history through the game's own `recordOf` and `noteCompleted`, and draws through `drawWord`'s Adventure branch.
+   */
+  adventure?: AdventureDraw | null;
 }
 
 export interface BatchResult {
@@ -108,30 +117,40 @@ export interface RunOptions extends Omit<BatchOptions, 'runs' | 'seed' | 'bags'>
 export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState } {
   const { rules, pool, player, policy } = o;
   const schedule = o.schedule ?? null;
+  const adventure = o.adventure ?? null;
   const drawRng = seededRng(mixSeed(o.seed, o.runIndex, STREAM.draw));
   const effectRng = seededRng(mixSeed(o.seed, o.runIndex, STREAM.effect));
   const playerSeed = mixSeed(o.seed, o.runIndex, STREAM.player);
 
   let run: RunState = rules.startRun(o.theme, o.difficulty);
   // The same start-of-run check as `startDoc`: a scheduled run never opens on a harder tier because the carried bag ran low.
-  let bag = schedule ? startingBag(o.bag, pool.words, schedule) : o.bag;
+  // An Adventure run carries no bag, as `startDoc` starts it from an empty one.
+  let bag = adventure ? emptyBag() : schedule ? startingBag(o.bag, pool.words, schedule) : o.bag;
+  let history: WordRecord[] = [];
+  /** Keeps the history the way `reduce` does: one record when an action finishes the word. */
+  const note = (before: RunState, after: RunState) => {
+    const record = adventure ? recordOf(before, after, rules.config) : null;
+    if (adventure && record) history = noteCompleted({ history }, record, adventure.keep).history;
+  };
   const misses: number[] = [];
   const bosses: BossRecord[] = [];
   const uses: PowerUpUse[] = [];
   const earned: number[] = run.powerUps.map(() => 0);
   const wordIds: string[] = [];
   const tiers: Difficulty[] = [];
+  const categories: CategoryId[] = [];
   const levels: number[] = [];
   const seen = new Set<string>();
   let repeats = 0;
   let words = 0;
 
   while (run.status !== 'over' && words < o.cap) {
-    const drawn = drawWord(rules, run, bag, pool, drawRng, schedule);
+    const drawn = drawWord(rules, run, bag, pool, drawRng, schedule, adventure && { rule: adventure, history });
     run = drawn.run;
     bag = drawn.bag;
     const play = run.current!;
     tiers.push(play.word.difficulty);
+    categories.push(play.word.category);
     levels.push(run.hits + 1);
     const wordIndex = words;
     words += 1;
@@ -164,6 +183,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
         const livesBefore = rules.livesLeft(run);
         const used = rules.applyPowerUp(run, slot, effectRng);
         if (!used.effect) throw new Error(`Policy ${policy.name} chose slot ${slot}, which could not be used`);
+        note(run, used.run);
         run = used.run;
         uses.push({
           slot,
@@ -179,6 +199,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
       const result = rules.guess(run, letter);
       if (result.result === 'ignored') throw new Error(`Player ${player.name} chose ${letter}, which could not be pressed`);
       if (result.result === 'wrong') misses[interval] += 1;
+      note(run, result.run);
       run = result.run;
     }
 
@@ -198,6 +219,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
     words,
     wordIds,
     tiers,
+    categories,
     levels,
     clubs: (rules.ladder.reached(run.hits)?.index ?? -1) + 1,
     misses,
@@ -223,9 +245,10 @@ export function simulateBatch(options: BatchOptions): BatchResult {
       policy: options.policy,
       pool: options.pool,
       schedule: options.schedule,
+      adventure: options.adventure,
       seed: options.seed,
       runIndex,
-      bag: options.bags === 'carry' ? bag : emptyBag(),
+      bag: options.bags === 'carry' && !options.adventure ? bag : emptyBag(),
     });
     bag = out.bag;
     records.push(out.record);
