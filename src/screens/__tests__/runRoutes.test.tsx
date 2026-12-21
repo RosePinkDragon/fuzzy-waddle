@@ -195,8 +195,9 @@ describe('leaving a run', () => {
       const handlers: (() => boolean | null | undefined)[] = [];
       type Handler = Parameters<typeof BackHandler.addEventListener>[1];
       const add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler: Handler) => {
-        handlers.push(() => handler(undefined as never));
-        return { remove: () => handlers.splice(0, handlers.length) };
+        const own = () => handler(undefined as never);
+        handlers.push(own);
+        return { remove: () => void handlers.splice(handlers.indexOf(own), 1) };
       });
       const press = () => [...handlers].reverse().some((h) => h());
       return { handlers, press, add };

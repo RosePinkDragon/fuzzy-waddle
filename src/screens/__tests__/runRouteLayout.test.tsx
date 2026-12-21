@@ -50,6 +50,9 @@ const layout = {
 const OLD: Record<string, string> = {
   [`hangman:v1:${keys.run('filmy', 'easy')}`]: '{"old":"easy","bytes":[1,2,3]}',
   [`hangman:v1:${keys.run('filmy', 'medium')}`]: '{"old":"medium","bytes":[4,5,6]}',
+  // The legacy per-difficulty keys: only an old difficulty slot ever reads them to seed itself.
+  [`hangman:v1:${keys.best('filmy', 'easy')}`]: '{"hits":7,"club":null}',
+  [`hangman:v1:${keys.bag('filmy', 'easy')}`]: '{"remaining":["filmy-001"],"last":"filmy-002"}',
 };
 
 beforeEach(async () => {
@@ -83,6 +86,14 @@ describe('an old difficulty or Classic-folder link', () => {
     await waitFor(async () => expect(await AsyncStorage.getItem(`hangman:v1:${keys.run('filmy', 'classic')}`)).not.toBeNull());
     for (const [key, raw] of Object.entries(OLD)) expect(await AsyncStorage.getItem(key)).toBe(raw);
     expect(await AsyncStorage.getItem(`hangman:v1:${keys.run('filmy', 'classic')}`)).not.toBeNull();
+  });
+
+  it('a query string never chooses the mode: /play/filmy?difficulty=easy opens only filmy:classic', async () => {
+    await renderRouter(layout, { initialUrl: '/play/filmy?difficulty=easy' });
+    await waitFor(() => expect(screen.getByText('RUN filmy:classic')).toBeTruthy());
+    await waitFor(async () => expect(await AsyncStorage.getItem(`hangman:v1:${keys.run('filmy', 'classic')}`)).not.toBeNull());
+    for (const [key, raw] of Object.entries(OLD)) expect(await AsyncStorage.getItem(key)).toBe(raw);
+    expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual([...Object.keys(OLD), `hangman:v1:${keys.run('filmy', 'classic')}`].sort());
   });
 
   it('an unknown theme goes home, and /play/adventure is Adventure, not a theme', async () => {
