@@ -11,13 +11,14 @@ import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Tiles } from '@/components/Tiles';
 import { Notice } from '@/components/Notice';
-import { DIFFICULTY_LABEL, challenge, ui, unsaved } from '@/copy/strings';
+import { DIFFICULTY_LABEL, challenge, level, themeCopy, ui, unsaved } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
 import { lifeMarks } from '@/game/difficulty';
 import { clubShort, ladder, progressLabel } from '@/game/milestones';
 import type { PowerUpSlot } from '@/game/powerUps';
-import { livesLeft, type RunState } from '@/game/run';
+import { isLevelMode, levelOf, livesLeft, type RunState } from '@/game/run';
 import { ladderOf, type SavedRules } from '@/game/runSnapshot';
+import type { RunMode } from '@/game/types';
 import type { Theme } from '@/themes/types';
 
 /** Below this scene height the lives sign moves above the scene so it does not cover the hero. */
@@ -35,9 +36,11 @@ interface GameViewProps {
   saved?: boolean;
   /** The rules a saved run started under. Without them (a challenge) the live rules apply. */
   rules?: SavedRules;
+  /** The saved run's mode. Classic and Adventure show "Level N"; a difficulty (or none) keeps the hits header. */
+  runMode?: RunMode;
 }
 
-export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules }: GameViewProps) {
+export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules, runMode }: GameViewProps) {
   const { contentWidth, compact } = useScreenSize();
   const [sceneHeight, setSceneHeight] = useState(200);
   const play = run.current!;
@@ -71,13 +74,17 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
   const sign = <LivesSign marks={marks} left={left} />;
+  const levels = isLevelMode(runMode) ? runMode : null;
+  // In Adventure the header names the category of the word on screen.
+  const category = themeCopy[play.word.category];
 
   return (
     <Screen theme={theme} gap={compact ? 8 : 12} testID="game-screen">
       {mode === 'run' ? (
         <Header
-          label={theme.copy.label}
-          title={`${DIFFICULTY_LABEL[run.difficulty]} · ${ui.hits(run.hits)}`}
+          label={levels ? level.headerLabel(levels, category.label) : theme.copy.label}
+          labelA11y={levels ? level.headerLabelA11y(levels, category.name) : undefined}
+          title={levels ? level.title(levelOf(run)) : `${DIFFICULTY_LABEL[run.difficulty]} · ${ui.hits(run.hits)}`}
           club={reached ? clubShort(reached) : null}
           onBack={onBack}
           status={!saved && compact ? { text: unsaved.gameChip, a11yLabel: unsaved.gameStrip } : undefined}

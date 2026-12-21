@@ -7,7 +7,7 @@ import { useTheme } from './ThemeContext';
 import { Txt } from './Txt';
 
 /** Ticket-style share card on the milestone screen. */
-export function ShareCard({ line, footer }: { line: string; footer: string }) {
+export function ShareCard({ line, footer, footerA11y }: { line: string; footer: string; footerA11y?: string }) {
   const { colors, copy } = useTheme();
   const c = colors.card;
   return (
@@ -22,7 +22,7 @@ export function ShareCard({ line, footer }: { line: string; footer: string }) {
       </Txt>
       <View style={[styles.foot, { borderTopColor: c.dash }]}>
         <BrandMark size={18} />
-        <Txt size={12} weight={600} lh={1.3} color={c.foot}>
+        <Txt size={12} weight={600} lh={1.3} color={c.foot} accessibilityLabel={footerA11y}>
           {`${GAME_NAME} · ${footer}`}
         </Txt>
       </View>
