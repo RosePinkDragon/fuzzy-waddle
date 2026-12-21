@@ -1,6 +1,6 @@
 import { ADVENTURE_RULES } from '../config';
 import { noteCompleted, pickTier, previousCategory, recordOf, tierWeights, type AdventureDraw, type TierWeights, type WordRecord } from '../adventure';
-import { defaultGameConfig } from '../gameConfig';
+import { defaultGameConfig, mergeGameConfig } from '../gameConfig';
 import { Ladder } from '../milestones';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO, applyPowerUp } from '../powerUps';
 import { seededRng } from '../rng';
@@ -127,7 +127,8 @@ function record(over: Partial<WordRecord> = {}): WordRecord {
 describe('recordOf', () => {
   const start = (answer: string, isBoss = false, hits = 0) => beginWord({ ...startRun('filmy', 'medium'), hits }, word(answer, 'medium', 'w'), isBoss);
   const lives = 7;
-  const rec = (prev: RunState, next: RunState) => recordOf(prev, next, defaultGameConfig.removeWrongCount, lives);
+  const rec = (prev: RunState, next: RunState) => recordOf(prev, next, defaultGameConfig);
+  const withRemove = (removeWrongCount: number) => mergeGameConfig(defaultGameConfig, { removeWrongCount });
   const spell = (run: RunState, letters: string) => [...letters].reduce((r, l) => guess(r, l, ladder).run, run);
 
   it('records a word solved by guesses, with exact counts', () => {
@@ -157,7 +158,7 @@ describe('recordOf', () => {
     expect(rec(prev, next)).toMatchObject({ wrong: 2, undone: 1, clues: 1, removes: 1, livesLeft: 6 });
     // The count is whole uses: the letters taken off divided by what one use takes off.
     const taken = next.current!.removed.length;
-    expect(recordOf(prev, next, 1, lives)!.removes).toBe(taken);
+    expect(recordOf(prev, next, withRemove(1))!.removes).toBe(taken);
   });
 
   it('counts a partial remove as a whole use, rounding up', () => {
@@ -165,7 +166,15 @@ describe('recordOf', () => {
     const won = spell(prev, 'DON');
     // Three letters taken off at two per use is two uses, rounded up.
     const next = { ...won, current: { ...won.current!, removed: ['Q', 'Z', 'J'] } };
-    expect(recordOf(prev, next, 2, lives)).toMatchObject({ outcome: 'solved', removes: 2 });
+    expect(recordOf(prev, next, withRemove(2))).toMatchObject({ outcome: 'solved', removes: 2 });
+  });
+
+  it('takes the lives a word started with from the run\'s own config, not the live one', () => {
+    const prev = spell(start('DON'), 'X');
+    const next = spell(prev, 'DON');
+    const config = mergeGameConfig(defaultGameConfig, { lives: { ...defaultGameConfig.lives, medium: 4 } });
+    expect(recordOf(prev, next, config)).toMatchObject({ outcome: 'solved', wrong: 1, livesLeft: 3 });
+    expect(rec(prev, next)).toMatchObject({ livesLeft: 6 });
   });
 
   it('records a boss win, with the lives it ended with, not the refilled ones', () => {
