@@ -33,6 +33,7 @@ interface FlopViewProps {
   best: Best | null;
   isNewBest: boolean;
   onRestart: () => void;
+  /** The third link: "Change difficulty" on a difficulty run, "Go to home" on Classic and Adventure. */
   onChangeDifficulty: () => void;
   onBack: () => void;
   share: (build: (name: string) => string) => void;
@@ -124,7 +125,7 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onChangeDiffi
           testID="share-flop"
           onPress={() => share((name) => challengeMessage(word.category, challengeUrl(word.id, name)))}
         />
-        <LinkButton label={ui.changeDifficulty} onPress={onChangeDifficulty} testID="change-difficulty" />
+        <LinkButton label={levels ? ui.goHome : ui.changeDifficulty} onPress={onChangeDifficulty} testID="change-difficulty" />
       </View>
     </Screen>
   );

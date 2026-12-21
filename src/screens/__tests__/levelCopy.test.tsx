@@ -1,7 +1,7 @@
 /**
  * Classic and Adventure documents show levels (#166): "Level N" under the category in the header, "Level N
  * cleared" and "Play Level N+1" on a win, "Run over · Level N" on a flop. A difficulty document keeps the
- * hits copy. The routes do not open these documents yet (#168), so the screens get a saved document here.
+ * hits copy.
  */
 import { render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';

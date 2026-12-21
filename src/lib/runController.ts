@@ -58,6 +58,11 @@ function recoveryPending(scope: RunScope, mode: RunMode): boolean {
   return pending.has(slotKey(scope, mode));
 }
 
+/** The notice waiting for a slot, if any (the run route shows it, then marks it shown). */
+export function recoveryEntry(scope: RunScope, mode: RunMode): RecoveryEntry | null {
+  return pending.get(slotKey(scope, mode)) ?? null;
+}
+
 /** True once the recovery notice for a slot has been shown this session. */
 export function recoveryShown(scope: RunScope, mode: RunMode): boolean {
   return shown.has(slotKey(scope, mode));

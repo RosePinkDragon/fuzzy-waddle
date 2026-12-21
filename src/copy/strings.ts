@@ -45,6 +45,8 @@ export const ui = {
   newRandomRun: 'New random run',
   challengeThisOne: 'Challenge a friend with this one',
   changeDifficulty: 'Change difficulty',
+  /** The flop's third link on Classic and Adventure runs, which have no difficulty to change. */
+  goHome: 'Go to home',
   thisRun: 'THIS RUN',
   yourBest: (d: Difficulty) => `YOUR BEST · ${DIFFICULTY_LABEL[d].toUpperCase()}`,
   newBest: 'New best!',
@@ -269,10 +271,13 @@ export const newRun = {
 };
 
 export const recovery = {
-  title: (difficulty: Difficulty) => `Last ${DIFFICULTY_LABEL[difficulty]} run khul nahi paaya`,
+  title: (mode: RunMode) =>
+    `Last ${mode === 'classic' ? 'Classic' : mode === 'adventure' ? 'Adventure' : DIFFICULTY_LABEL[mode]} run khul nahi paaya`,
   /** The bests line is left out when no best survived, so it never promises something that isn't there. */
   body: (hasBest: boolean) =>
     `It couldn't be restored safely, so it has ended.${hasBest ? ' Your bests stay as they were.' : ''}`,
+  /** The run route's notice sheet button: the next run opens behind it. */
+  cta: 'Play on',
 };
 
 export const unsaved = {
