@@ -9,13 +9,12 @@ import * as Haptics from 'expo-haptics';
 import { StrictMode } from 'react';
 import { AppState } from 'react-native';
 
-import { newRun, recovery, wordReplaced } from '@/copy/strings';
+import { recovery, wordReplaced } from '@/copy/strings';
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { seededRng } from '@/game/rng';
-import { settleBest } from '@/game/runSnapshot';
 import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
 import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
-import { markRecoveryShown, pendingRecoveries, resetRecoveryRegistry, tapRecoveryCard } from '@/lib/runController';
+import { markRecoveryShown, resetRecoveryRegistry } from '@/lib/runController';
 import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
 import { keys, type RawRead } from '@/lib/storage';
 
@@ -281,7 +280,7 @@ describe('recovery', () => {
     corrupt(storage, 'medium');
     const m = await mount(storage, { difficulty: 'medium' });
     expect(game(m).phase).toBe('recoveryPending');
-    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium']);
+    expect(game(m).recovery).toMatchObject({ scope: 'filmy', mode: 'medium' });
     expect(m.calls.open).toBe(0);
 
     markRecoveryShown('filmy', 'medium');
@@ -290,91 +289,9 @@ describe('recovery', () => {
     expect(game(m).doc!.revision).toBe(0);
     expect(game(m).run!.hits).toBe(0);
   });
-
-  it('with two slots needing recovery, tapping the second one shows its notice and then lands on the game', async () => {
-    const storage = new FakeStorage();
-    corrupt(storage, 'medium', 'hard');
-    // Opening each route finds the bad data and records its notice.
-    const medium = await mount(storage, { difficulty: 'medium' });
-    const hard = await mount(storage, { difficulty: 'hard' });
-    expect(game(medium).phase).toBe('recoveryPending');
-    expect(game(hard).phase).toBe('recoveryPending');
-    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium', 'hard']);
-
-    // The picker showed medium's notice (and marked it shown). A tap on hard's card shows hard's notice...
-    markRecoveryShown('filmy', 'medium');
-    expect(tapRecoveryCard('filmy', 'hard')).toBe('show notice');
-    // ...and the next tap goes on to the game, which opens the slot instead of bouncing back.
-    expect(tapRecoveryCard('filmy', 'hard')).toBe('navigate');
-    const route = await mount(storage, { difficulty: 'hard' });
-    expect(game(route).phase).toBe('ready');
-    expect(game(route).run!.hits).toBe(0);
-    expect(game(route).doc!.run.difficulty).toBe('hard');
-    expect(pendingRecoveries('filmy')).toEqual([]);
-  });
-
-  it('leaves the other slot waiting for its own notice', async () => {
-    const storage = new FakeStorage();
-    corrupt(storage, 'medium', 'hard');
-    await mount(storage, { difficulty: 'medium' });
-    await mount(storage, { difficulty: 'hard' });
-    expect(tapRecoveryCard('filmy', 'hard')).toBe('show notice');
-    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['medium']);
-    const medium = await mount(storage, { difficulty: 'medium' });
-    expect(game(medium).phase).toBe('recoveryPending');
-  });
 });
 
-describe('copy the picker and sheets are built from', () => {
-  const best = (hits: number, club: number | null) => ({ hits, club });
-  /** The sheet's lines for a run that ends with `hits` in `club`, as the picker builds them. */
-  const lines = (
-    difficulty: Difficulty,
-    hits: number,
-    lives: number,
-    before: ReturnType<typeof best> | null,
-    club: number | null,
-  ) => newRun.lines(difficulty, hits, lives, before, settleBest(before, hits, club));
-
-  it('says what the best becomes when the run beats it', () => {
-    expect(lines('medium', 14, 4, best(9, null), 50)).toEqual([
-      'Your Medium run ends here: 14 hits, 4 lives left.',
-      'Your Medium best goes up from 9 to 14 hits.',
-      'Your Medium club best goes up to 50 Cr Club.',
-    ]);
-  });
-
-  it('says the best stays when the run does not beat it, with the best that stays', () => {
-    expect(lines('hard', 3, 5, best(12, 50), null)).toEqual([
-      'Your Hard run ends here: 3 hits, 5 lives left.',
-      'Your Hard best stays at 12 hits.',
-      'Your Hard club best stays at 50 Cr Club.',
-    ]);
-    // A tie keeps the old best, and without a club there is no club line.
-    expect(lines('easy', 5, 1, best(5, null), null)).toEqual([
-      'Your Easy run ends here: 5 hits, 1 life left.',
-      'Your Easy best stays at 5 hits.',
-    ]);
-  });
-
-  it('with no earlier best, the hits line goes up from 0', () => {
-    expect(lines('easy', 2, 9, null, null)).toEqual([
-      'Your Easy run ends here: 2 hits, 9 lives left.',
-      'Your Easy best goes up from 0 to 2 hits.',
-    ]);
-  });
-
-  it('with zero hits, one line replaces both best lines', () => {
-    expect(lines('medium', 0, 7, best(9, 50), null)).toEqual([
-      'Your Medium run ends here: 0 hits, 7 lives left.',
-      'No hits yet, so nothing is recorded.',
-    ]);
-  });
-
-  it('says "stays" for the club when more hits land in the same club', () => {
-    expect(lines('medium', 12, 3, best(9, 50), 50)).toContain('Your Medium club best stays at 50 Cr Club.');
-  });
-
+describe('copy the sheets are built from', () => {
   it('gives one chip per refund over zero, named with the theme power-ups', () => {
     const names = ["Director's Cut", 'Trailer', 'Flashback', 'Censor Board'];
     expect(wordReplaced.refunds({ reveal: 1, clue: 0, remove: 0 }, names)).toEqual(["GOT BACK: 1 DIRECTOR'S CUT"]);

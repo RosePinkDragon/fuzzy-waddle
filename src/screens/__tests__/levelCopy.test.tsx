@@ -1,19 +1,18 @@
 /**
  * Classic and Adventure documents show levels (#166): "Level N" under the category in the header, "Level N
- * cleared" and "Play Level N+1" on a win, "Run over · Level N" on a flop. A difficulty document keeps the
- * hits copy.
+ * cleared" and "Play Level N+1" on a win, "Run over · Level N" on a flop.
  */
 import { render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
 import { ThemeProvider } from '@/components/ThemeContext';
-import { GAME_NAME, level, ui } from '@/copy/strings';
+import { GAME_NAME, level, type LevelMode } from '@/copy/strings';
 import { testEnv, mixedEnv } from '@/game/__tests__/helpers';
 import { clubLong } from '@/game/milestones';
 import { startDoc, type SessionEnv } from '@/game/runSession';
 import type { SlotDoc } from '@/game/runSnapshot';
 import { emptyBag } from '@/game/shuffleBag';
-import type { CategoryId, RunMode, RunScope } from '@/game/types';
+import type { CategoryId, RunScope } from '@/game/types';
 import { THEMES } from '@/themes/themes';
 
 import { FlopView } from '../FlopView';
@@ -27,7 +26,7 @@ jest.setTimeout(30000);
 const noop = () => undefined;
 
 /** A started document for a slot, its word set to `category` so the Adventure header has a known category. */
-function docFor(scope: RunScope, mode: RunMode, category: CategoryId, patch: Partial<SlotDoc['run']> = {}): SlotDoc {
+function docFor(scope: RunScope, mode: LevelMode, category: CategoryId, patch: Partial<SlotDoc['run']> = {}): SlotDoc {
   const env: SessionEnv = scope === 'adventure' ? mixedEnv(1) : testEnv(1);
   const doc = startDoc(scope, mode, { bag: emptyBag(), best: null }, env);
   if (!doc) throw new Error('empty pool');
@@ -37,22 +36,24 @@ function docFor(scope: RunScope, mode: RunMode, category: CategoryId, patch: Par
 
 const classic = (patch: Partial<SlotDoc['run']> = {}) => docFor('filmy', 'classic', 'filmy', patch);
 const adventure = (patch: Partial<SlotDoc['run']> = {}) => docFor('adventure', 'adventure', 'safar', patch);
-const difficulty = (patch: Partial<SlotDoc['run']> = {}) => docFor('filmy', 'easy', 'filmy', patch);
 
 function show(doc: SlotDoc, el: (doc: SlotDoc, theme: (typeof THEMES)[CategoryId]) => ReactElement) {
   const theme = THEMES[doc.run.current!.word.category];
   return render(<ThemeProvider value={theme}>{el(doc, theme)}</ThemeProvider>);
 }
 
+/** The document's mode, which is Classic or Adventure for every document these tests make. */
+const modeOf = (doc: SlotDoc): LevelMode => doc.mode as LevelMode;
+
 const game = (doc: SlotDoc, theme: (typeof THEMES)[CategoryId]) => (
-  <GameView theme={theme} run={doc.run} runMode={doc.mode} mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
+  <GameView theme={theme} run={doc.run} runMode={modeOf(doc)} mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
 );
 const milestone = (doc: SlotDoc, theme: (typeof THEMES)[CategoryId]) => (
-  <MilestoneView theme={theme} run={doc.run} runMode={doc.mode} onKeepPlaying={noop} onBack={noop} share={noop} />
+  <MilestoneView theme={theme} run={doc.run} runMode={modeOf(doc)} onKeepPlaying={noop} onBack={noop} share={noop} />
 );
 function flop(best: { hits: number; club: number | null } | null = null, isNewBest = false) {
   return function renderFlop(doc: SlotDoc, theme: (typeof THEMES)[CategoryId]) {
-    return <FlopView theme={theme} run={doc.run} runMode={doc.mode} best={best} isNewBest={isNewBest} onRestart={noop} onChangeDifficulty={noop} onBack={noop} share={noop} />;
+    return <FlopView theme={theme} run={doc.run} runMode={modeOf(doc)} best={best} isNewBest={isNewBest} onRestart={noop} onGoHome={noop} onBack={noop} share={noop} />;
   };
 }
 
@@ -80,24 +81,6 @@ describe('the game header', () => {
     await show(classic({ hits: 5, status: 'solved' }), game);
     expect(screen.getByText('Level 5')).toBeTruthy();
   });
-
-  it('keeps the difficulty and hits header for a difficulty document', async () => {
-    await show(difficulty({ hits: 18 }), game);
-    expect(screen.getByText('FILMY')).toBeTruthy();
-    expect(screen.getByText('Easy · 18 hits')).toBeTruthy();
-    expect(screen.queryByText(/Level/)).toBeNull();
-  });
-
-  it('keeps the difficulty header when no mode is passed', async () => {
-    const doc = classic({ hits: 4 });
-    const theme = THEMES.filmy;
-    await render(
-      <ThemeProvider value={theme}>
-        <GameView theme={theme} run={doc.run} mode="run" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />
-      </ThemeProvider>,
-    );
-    expect(screen.queryByText(/Level/)).toBeNull();
-  });
 });
 
 describe('the win screen', () => {
@@ -109,7 +92,6 @@ describe('the win screen', () => {
     expect(screen.getByText('FILMY')).toBeTruthy();
     expect(screen.getByText('Level 20 cleared')).toBeTruthy();
     expect(screen.getByText('Play Level 21')).toBeTruthy();
-    expect(screen.queryByText(ui.keepPlaying)).toBeNull();
     expect(screen.getByText(`${GAME_NAME} · Filmy · Level 20`)).toBeTruthy();
     expect(screen.getByLabelText(`${GAME_NAME}, Filmy, Level 20`)).toBeTruthy();
   });
@@ -124,14 +106,6 @@ describe('the win screen', () => {
     expect(screen.getByLabelText(`${GAME_NAME}, Adventure, Level 20`)).toBeTruthy();
   });
 
-  it('keeps Keep playing and the difficulty footer for a difficulty document', async () => {
-    const doc = difficulty(won);
-    await show({ ...doc, run: { ...doc.run, lastClub: { index: 0, crore: 100, hits: 20 } } }, milestone);
-    expect(screen.getByText('Easy · 20 hits')).toBeTruthy();
-    expect(screen.getByText(ui.keepPlaying)).toBeTruthy();
-    expect(screen.getByText(`${GAME_NAME} · Filmy · Easy`)).toBeTruthy();
-    expect(screen.queryByText(/Level/)).toBeNull();
-  });
 });
 
 describe('the flop screen', () => {
@@ -146,7 +120,6 @@ describe('the flop screen', () => {
     expect(screen.getByText('Level 25')).toBeTruthy();
     expect(screen.getByText('Level 42')).toBeTruthy();
     expect(screen.getByText(level.freshRun)).toBeTruthy();
-    expect(screen.queryByText(ui.newRandomRun)).toBeNull();
   });
 
   it('keeps hits for This run and the best in Classic, with the category in the label', async () => {
@@ -171,14 +144,5 @@ describe('the flop screen', () => {
     await show(adventure(lost), flop({ hits: 24, club: null }, true));
     expect(screen.getByText('NEW BEST!')).toBeTruthy();
     expect(screen.queryByText('YOUR BEST · ADVENTURE')).toBeNull();
-  });
-
-  it('keeps the difficulty copy for a difficulty document', async () => {
-    await show(difficulty(lost), flop({ hits: 41, club: null }));
-    expect(screen.getByText('Easy · Run over')).toBeTruthy();
-    expect(screen.getByText('YOUR BEST · EASY')).toBeTruthy();
-    expect(screen.getByText('24 hits')).toBeTruthy();
-    expect(screen.getByText(ui.newRandomRun)).toBeTruthy();
-    expect(screen.queryByText(/Level/)).toBeNull();
   });
 });

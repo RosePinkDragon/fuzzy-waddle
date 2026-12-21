@@ -196,7 +196,7 @@ export default function Home() {
           </Txt>
         </View>
         {cards && savingOff(cards) && (
-          <Notice icon="cloudOff" title={unsaved.pickerTitle} body={unsaved.pickerBody} compact={compact} testID="saving-off-notice" />
+          <Notice icon="cloudOff" title={unsaved.homeTitle} body={unsaved.homeBody} compact={compact} testID="saving-off-notice" />
         )}
         <View style={[styles.spacer, compact && styles.spacerCompact]} />
         <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>

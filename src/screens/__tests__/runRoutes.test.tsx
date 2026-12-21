@@ -175,7 +175,7 @@ describe('leaving a run', () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
-  it('on the flop the third link reads "Go to home" and goes home; a difficulty run keeps "Change difficulty"', async () => {
+  it('on the flop the third link reads "Go to home" and goes home', async () => {
     mockParams = { theme: 'safar' };
     await render(<ClassicRoute />);
     await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
@@ -185,7 +185,7 @@ describe('leaving a run', () => {
     for (const l of wrong) await press(l);
     await waitFor(() => expect(screen.getByTestId('flop-screen')).toBeTruthy(), { timeout: 4000 });
     expect(screen.getByText(ui.goHome)).toBeTruthy();
-    fireEvent.press(screen.getByTestId('change-difficulty'));
+    fireEvent.press(screen.getByTestId('go-home'));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 

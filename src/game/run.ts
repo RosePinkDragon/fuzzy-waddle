@@ -7,7 +7,7 @@ import { START_POWER_UPS } from './config';
 import { isGuessable, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, type GameConfig } from './gameConfig';
 import { ladder as defaultLadder, type Ladder } from './milestones';
-import type { Club, Difficulty, RunMode, RunScope, Word } from './types';
+import type { Club, Difficulty, RunScope, Word } from './types';
 
 export interface WordPlay {
   word: Word;
@@ -72,11 +72,6 @@ export function startRun(
  */
 export function levelOf(run: Pick<RunState, 'hits' | 'status'>): number {
   return run.status === 'solved' || run.status === 'milestone' ? run.hits : run.hits + 1;
-}
-
-/** Whether a saved run counts levels (Classic and Adventure) rather than showing a difficulty and its hits. */
-export function isLevelMode(mode: RunMode | undefined): mode is 'classic' | 'adventure' {
-  return mode === 'classic' || mode === 'adventure';
 }
 
 export function maxLives(run: Pick<RunState, 'difficulty'>, config: GameConfig = defaultGameConfig): number {

@@ -15,12 +15,11 @@ import {
   inspectHome,
   markRecoveryShown,
   noteRecovery,
-  pendingRecoveries,
+  recoveryEntry,
   recoveryShown,
   resetRecoveryRegistry,
   startFresh,
   startNewRun,
-  tapRecoveryCard,
   type SlotCard,
   type RunController,
 } from '../runController';
@@ -693,13 +692,13 @@ describe('recovery', () => {
     expect(a.controller.getSnapshot()).toMatchObject({ phase: 'recoveryPending', doc: null });
     expect(a.calls.open).toBe(0);
     expect(storage.data.get(keys.run('filmy', 'easy'))).toBe(unsupported);
-    expect(pendingRecoveries('filmy')).toEqual([{ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null }]);
+    expect(recoveryEntry('filmy', 'easy')).toEqual({ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null });
     a.controller.leave();
     await a.controller.return();
     expect(a.calls.open).toBe(0);
 
     markRecoveryShown('filmy', 'easy');
-    expect(pendingRecoveries('filmy')).toEqual([]);
+    expect(recoveryEntry('filmy', 'easy')).toBeNull();
     const b = make(storage, { seed: 2 });
     await b.controller.start();
     expect(b.controller.getSnapshot()).toMatchObject({ phase: 'ready', saved: true });
@@ -716,7 +715,7 @@ describe('recovery', () => {
     await controller.start();
     expect(controller.getSnapshot().phase).toBe('recoveryPending');
     expect(controller.getSnapshot().doc).not.toBeNull();
-    expect(pendingRecoveries('filmy')).toHaveLength(1);
+    expect(recoveryEntry('filmy', 'easy')).not.toBeNull();
   });
 
   it('a return does not clear recoveryPending while the notice is waiting', async () => {
@@ -732,7 +731,7 @@ describe('recovery', () => {
     expect(controller.getSnapshot().phase).toBe('recoveryPending');
     expect(docOf(controller)).toEqual(doc);
     expect(calls.open).toBe(1);
-    expect(pendingRecoveries('filmy')).toHaveLength(1);
+    expect(recoveryEntry('filmy', 'easy')).not.toBeNull();
   });
 
   it('an open that adopts a slot with a waiting notice stays on recoveryPending', async () => {
@@ -740,7 +739,7 @@ describe('recovery', () => {
     storage.data.set(keys.run('filmy', 'easy'), unsupported);
     const first = make(storage);
     await first.controller.start(); // records the notice; nothing opened
-    expect(pendingRecoveries('filmy')).toHaveLength(1);
+    expect(recoveryEntry('filmy', 'easy')).not.toBeNull();
     // A later controller finds a fresh run (another route replaced the data), but the notice is still unseen.
     await makeStore(storage, BANK_WORDS, 3).open('filmy', 'easy');
     const second = make(storage, { seed: 4 });
@@ -752,42 +751,17 @@ describe('recovery', () => {
     expect(third.controller.getSnapshot().phase).toBe('ready');
   });
 
-  it('a first tap on an unshown recovery card shows the notice; the second navigates and opens as recovered', async () => {
-    const storage = new FakeStorage();
-    storage.data.set(keys.run('filmy', 'easy'), unsupported);
-    const first = make(storage);
-    await first.controller.start();
-    expect(pendingRecoveries('filmy')).toHaveLength(1);
-
-    expect(tapRecoveryCard('filmy', 'easy')).toBe('show notice');
-    expect(pendingRecoveries('filmy')).toEqual([]);
-    expect(tapRecoveryCard('filmy', 'easy')).toBe('navigate');
-
-    // The route then opens the slot: it recovers once and is ready, with no new notice to bounce to.
-    const route = make(storage, { seed: 2 });
-    await route.controller.start();
-    expect(route.controller.getSnapshot()).toMatchObject({ phase: 'ready', saved: true });
-    expect(route.calls.open).toBe(1);
-    expect(pendingRecoveries('filmy')).toEqual([]);
-  });
-
-  it('a card whose notice was already shown navigates on the first tap', () => {
-    markRecoveryShown('filmy', 'easy');
-    expect(tapRecoveryCard('filmy', 'easy')).toBe('navigate');
-    expect(tapRecoveryCard('filmy', 'hard')).toBe('show notice'); // another slot is unaffected
-  });
-
   it('does not hold back a slot that is only unavailable', async () => {
     const storage = new FakeStorage();
     storage.unreadable.add(keys.run('filmy', 'easy'));
     const { controller } = make(storage);
     await controller.start();
     expect(controller.getSnapshot()).toMatchObject({ phase: 'ready', saved: false });
-    expect(pendingRecoveries('filmy')).toEqual([]);
+    expect(recoveryEntry('filmy', 'easy')).toBeNull();
   });
 });
 
-describe('picker helpers', () => {
+describe('slot helpers', () => {
   async function opened(storage: FakeStorage, seed = 1) {
     const store = makeStore(storage, BANK_WORDS, seed);
     const out = await store.open('filmy', 'easy');
@@ -842,7 +816,7 @@ describe('picker helpers', () => {
     const { store, calls } = spied(makeStore(storage));
     expect(await startNewRun('filmy', 'easy', 'seen-before', store)).toBe('changed');
     expect(calls.act).toEqual([]);
-    expect(pendingRecoveries('filmy')).toEqual([{ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null }]);
+    expect(recoveryEntry('filmy', 'easy')).toEqual({ scope: 'filmy', mode: 'easy', reason: 'unsupported', best: null });
     expect(stored(storage).revision).toBe(0);
   });
 
@@ -1118,14 +1092,14 @@ describe('a controller on any slot', () => {
     const { controller } = makeAt(storage, scope, mode);
     await controller.start();
     expect(controller.getSnapshot().phase).toBe('recoveryPending');
-    expect(pendingRecoveries('filmy')).toEqual([]);
+    expect(recoveryEntry(scope, mode)).toMatchObject({ scope, mode });
     expect(recoveryShown(scope, mode)).toBe(false);
 
-    expect(tapRecoveryCard(scope, mode)).toBe('show notice');
+    markRecoveryShown(scope, mode);
     expect(recoveryShown(scope, mode)).toBe(true);
+    expect(recoveryEntry(scope, mode)).toBeNull();
     // The same scope in a difficulty, or the other slot, is untouched.
     expect(recoveryShown(scope, 'easy')).toBe(false);
-    expect(tapRecoveryCard(scope, mode)).toBe('navigate');
 
     const again = makeAt(storage, scope, mode, 3);
     await again.controller.start();
@@ -1135,7 +1109,8 @@ describe('a controller on any slot', () => {
   it('keeps a Classic notice apart from the same theme\'s difficulty notice', () => {
     noteRecovery({ scope: 'filmy', mode: 'classic', reason: 'corrupt', best: null });
     noteRecovery({ scope: 'filmy', mode: 'easy', reason: 'corrupt', best: null });
-    expect(pendingRecoveries('filmy').map((e) => e.mode)).toEqual(['easy']);
+    expect(recoveryEntry('filmy', 'classic')).toMatchObject({ mode: 'classic' });
+    expect(recoveryEntry('filmy', 'easy')).toMatchObject({ mode: 'easy' });
     markRecoveryShown('filmy', 'easy');
     expect(recoveryShown('filmy', 'classic')).toBe(false);
     expect(recoveryShown('adventure', 'adventure')).toBe(false);

@@ -83,7 +83,7 @@ export interface RunStoreOptions {
 }
 
 export interface RunStore {
-  /** Reads a slot without drawing or writing anything (for the picker). */
+  /** Reads a slot without drawing or writing anything (for the home). */
   inspect(theme: RunScope, difficulty: RunMode): Promise<SlotView>;
   /** Resumes the saved run, or starts one, migrating or recovering as needed. */
   open(theme: RunScope, difficulty: RunMode): Promise<OpenOutcome>;

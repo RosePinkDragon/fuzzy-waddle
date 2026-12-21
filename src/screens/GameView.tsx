@@ -11,23 +11,21 @@ import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Tiles } from '@/components/Tiles';
 import { Notice } from '@/components/Notice';
-import { DIFFICULTY_LABEL, challenge, level, themeCopy, ui, unsaved } from '@/copy/strings';
+import { challenge, level, themeCopy, unsaved, type LevelMode } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
 import { lifeMarks } from '@/game/difficulty';
 import { clubShort, ladder, progressLabel } from '@/game/milestones';
 import type { PowerUpSlot } from '@/game/powerUps';
-import { isLevelMode, levelOf, livesLeft, type RunState } from '@/game/run';
+import { levelOf, livesLeft, type RunState } from '@/game/run';
 import { ladderOf, type SavedRules } from '@/game/runSnapshot';
-import type { RunMode } from '@/game/types';
 import type { Theme } from '@/themes/types';
 
 /** Below this scene height the lives sign moves above the scene so it does not cover the hero. */
 export const SIGN_INSIDE_MIN = 170;
 
-interface GameViewProps {
+interface GameViewBaseProps {
   theme: Theme;
   run: RunState;
-  mode: 'run' | 'challenge';
   onPress: (letter: string) => void;
   onPower: (slot: PowerUpSlot) => void;
   powerEnabled: boolean[];
@@ -36,9 +34,10 @@ interface GameViewProps {
   saved?: boolean;
   /** The rules a saved run started under. Without them (a challenge) the live rules apply. */
   rules?: SavedRules;
-  /** The saved run's mode. Classic and Adventure show "Level N"; a difficulty (or none) keeps the hits header. */
-  runMode?: RunMode;
 }
+
+/** A saved run names its mode (the header counts levels); a challenge is one word and has no mode. */
+type GameViewProps = GameViewBaseProps & ({ mode: 'run'; runMode: LevelMode } | { mode: 'challenge'; runMode?: undefined });
 
 export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules, runMode }: GameViewProps) {
   const { contentWidth, compact } = useScreenSize();
@@ -74,7 +73,6 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
   const sign = <LivesSign marks={marks} left={left} />;
-  const levels = isLevelMode(runMode) ? runMode : null;
   // In Adventure the header names the category of the word on screen.
   const category = themeCopy[play.word.category];
 
@@ -82,9 +80,9 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
     <Screen theme={theme} gap={compact ? 8 : 12} testID="game-screen">
       {mode === 'run' ? (
         <Header
-          label={levels ? level.headerLabel(levels, category.label) : theme.copy.label}
-          labelA11y={levels ? level.headerLabelA11y(levels, category.name) : undefined}
-          title={levels ? level.title(levelOf(run)) : `${DIFFICULTY_LABEL[run.difficulty]} · ${ui.hits(run.hits)}`}
+          label={level.headerLabel(runMode, category.label)}
+          labelA11y={level.headerLabelA11y(runMode, category.name)}
+          title={level.title(levelOf(run))}
           club={reached ? clubShort(reached) : null}
           onBack={onBack}
           status={!saved && compact ? { text: unsaved.gameChip, a11yLabel: unsaved.gameStrip } : undefined}

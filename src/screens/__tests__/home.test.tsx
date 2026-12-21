@@ -610,8 +610,8 @@ describe('a slot that cannot be saved', () => {
     await mockInner.open('filmy', 'classic');
     await render(<Home />);
     const notice = await screen.findByTestId('saving-off-notice');
-    expect(within(notice).getByText(unsaved.pickerTitle)).toBeTruthy();
-    expect(within(notice).getByText(unsaved.pickerBody)).toBeTruthy();
+    expect(within(notice).getByText(unsaved.homeTitle)).toBeTruthy();
+    expect(within(notice).getByText(unsaved.homeBody)).toBeTruthy();
     // The card must not claim the run is saved.
     const card = screen.getByTestId('category-filmy');
     expect(within(card).getByText(home.runNotSaved)).toBeTruthy();
