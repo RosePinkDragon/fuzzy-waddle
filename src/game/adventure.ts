@@ -5,7 +5,8 @@
  */
 import { DIFFICULTY_ORDER } from './config';
 import { tierForLevel } from './difficulty';
-import type { RunState } from './run';
+import type { GameConfig } from './gameConfig';
+import { livesLeft, type RunState } from './run';
 import type { CategoryId, Difficulty, Rng, TierStep } from './types';
 
 /** How likely each tier is for a draw. Weights are relative, not probabilities, so they need not sum to 1. */
@@ -91,10 +92,10 @@ export function pickTier(weights: TierWeights, rng: Rng): Difficulty {
  * The record for the word that finished between two states of one run, or null when no word finished
  * (a guess that doesn't end the word, a power-up, a continue, an abandon). `prev` is the state before the
  * action and `next` the state after it. The facts come from the word's own play, so a boss win (which resets
- * lives for the next word) still records the lives it ended with. `removeCount` is how many letters one
- * remove power-up takes off, and `maxLives` the lives the run started each word with: both from its frozen config.
+ * lives for the next word) still records the lives it ended with. `config` is the run's frozen rules: its
+ * lives say how many were left, and its `removeWrongCount` how many letters one remove power-up takes off.
  */
-export function recordOf(prev: RunState, next: RunState, removeCount: number, maxLives: number): WordRecord | null {
+export function recordOf(prev: RunState, next: RunState, config: GameConfig): WordRecord | null {
   if (prev.status !== 'playing' || !prev.current) return null;
   if (next.status !== 'solved' && next.status !== 'milestone' && next.status !== 'over') return null;
   const play = next.current;
@@ -110,8 +111,8 @@ export function recordOf(prev: RunState, next: RunState, removeCount: number, ma
     undone: play.undone.length,
     reveals: play.revealed.length,
     clues: play.cluesRevealed,
-    removes: Math.ceil(play.removed.length / removeCount),
-    livesLeft: lost ? 0 : Math.max(0, maxLives - prev.livesLost),
+    removes: Math.ceil(play.removed.length / config.removeWrongCount),
+    livesLeft: lost ? 0 : livesLeft(prev, config),
   };
 }
 
