@@ -31,12 +31,17 @@ interface BoardProps {
   /** As the scene's: a wicket only pops for a guess made on this word. */
   animate: boolean;
   reduced: boolean;
+  /** The bowled beat: keep the chase's line up until the ball hits the stumps. */
+  holdChase?: boolean;
+  /** The wicket fell as this board came up, so it pops at once. */
+  justFell?: boolean;
 }
 
-function Scoreboard({ facts, animate, reduced }: BoardProps) {
+function Scoreboard({ facts, animate, reduced, holdChase, justFell }: BoardProps) {
   const score = chaseScore(facts);
+  const result = holdChase && score.result === 'allOut' ? 'chasing' : score.result;
   const pop = useSharedValue(0);
-  const wickets = useRef(score.wickets);
+  const wickets = useRef(justFell ? score.wickets - 1 : score.wickets);
   useEffect(() => {
     const fell = score.wickets > wickets.current;
     wickets.current = score.wickets;
@@ -59,7 +64,7 @@ function Scoreboard({ facts, animate, reduced }: BoardProps) {
           {chase.score(score)}
         </Text>
       </AnimatedG>
-      {score.result === 'chasing' && (
+      {result === 'chasing' && (
         <>
           <Rect x="160" y="100.5" width="3" height="11" fill="#17A05A" />
           <Text {...font} x="167" y={BOTTOM} fontSize="13" fill={INK}>
@@ -70,7 +75,7 @@ function Scoreboard({ facts, animate, reduced }: BoardProps) {
           </Text>
         </>
       )}
-      {score.result === 'won' && (
+      {result === 'won' && (
         <>
           <Rect x="160" y="98" width="118" height="15" rx="2" fill={ACCENT} />
           <Text {...font} x={MIDDLE} y={BOTTOM} fontSize="13" fill="#0B2A1A" textAnchor="middle">
@@ -78,7 +83,7 @@ function Scoreboard({ facts, animate, reduced }: BoardProps) {
           </Text>
         </>
       )}
-      {score.result === 'allOut' && (
+      {result === 'allOut' && (
         <Text {...font} x={MIDDLE} y={BOTTOM} fontSize="13" fill="#FF8A90" textAnchor="middle">
           {chase.allOut}
         </Text>
@@ -91,6 +96,8 @@ function Scoreboard({ facts, animate, reduced }: BoardProps) {
 const sameBoard = (a: BoardProps, b: BoardProps) =>
   a.animate === b.animate &&
   a.reduced === b.reduced &&
+  a.holdChase === b.holdChase &&
+  a.justFell === b.justFell &&
   (Object.keys(a.facts) as (keyof SceneFacts)[]).every((key) => a.facts[key] === b.facts[key]);
 
 export const Board = memo(Scoreboard, sameBoard);

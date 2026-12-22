@@ -83,6 +83,10 @@ export interface ThemeScenes {
   labels: { game: string; win: string; lose: string };
   /** For game art that changes with the stage or the score: its label then. Without it, `labels.game` holds. */
   gameLabelFor?: (stage: DangerStage, facts?: SceneFacts) => string;
+  /** The same for a lost word's art. Without it, `labels.lose` holds. */
+  loseLabelFor?: (facts?: SceneFacts) => string;
+  /** A result a screen reader is told as it comes in (`useSceneMoment`), or null while there is none. */
+  statusFor?: (facts: SceneFacts) => string | null;
   /** The highest row of the game art (of 200) that a short screen must still show. */
   gameKeepTop?: number;
 }
@@ -117,7 +121,8 @@ export interface Theme {
     win: { bg: string; border?: Border };
     lose: { bg: string; border?: Border };
   };
-  stamp: { winSize: number; winRotate: number; loseSize: number };
+  /** `loseAtTop` puts the flop stamp in the sky, for art whose middle must stay clear. */
+  stamp: { winSize: number; winRotate: number; loseSize: number; loseAtTop?: boolean };
   lives: LivesStyle;
   powerUpIcons: [IconName, IconName, IconName, IconName];
   scenes: ThemeScenes;

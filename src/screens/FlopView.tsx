@@ -54,6 +54,7 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
   const miss = nearMiss(clubLong(progress.to), progress.remaining);
   const shownBest = bestToShow(best, run.hits, reached?.crore ?? null);
   const Scene = theme.scenes.Lose;
+  const facts = sceneFacts(run, rules?.config);
   const category = themeCopy[word.category];
   // Adventure counts levels in its stats; Classic keeps hits (the owner's default).
   const showLevels = runMode === 'adventure';
@@ -71,13 +72,13 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
         artHeight={220}
         bg={theme.scene.lose.bg}
         border={theme.scene.lose.border}
-        label={theme.scenes.labels.lose}
+        label={theme.scenes.loseLabelFor?.(facts) ?? theme.scenes.labels.lose}
         style={styles.scene}
         fit
         testID="flop-scene"
-        overlay={<Stamp text={copy.flopStamp} color={FLOP_STAMP} bg={colors.bg} size={theme.stamp.loseSize} rotate={6} placement="center" />}
+        overlay={<Stamp text={copy.flopStamp} color={FLOP_STAMP} bg={colors.bg} size={theme.stamp.loseSize} rotate={6} placement={theme.stamp.loseAtTop ? 'sky' : 'center'} />}
       >
-        <Scene facts={sceneFacts(run, rules?.config)} />
+        <Scene facts={facts} />
       </SceneBox>
 
       <LivesSign marks={lifeMarks(run.difficulty, 99, rules?.config.lives[run.difficulty])} left={0} boxed={false} />

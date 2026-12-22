@@ -11,8 +11,10 @@ import { ProgressRow } from '@/components/ProgressRow';
 import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Tiles } from '@/components/Tiles';
+import { Txt } from '@/components/Txt';
 import { Notice } from '@/components/Notice';
 import { useBeatMotion, useSceneAnimate } from '@/components/useBeatMotion';
+import { useSceneMoment } from '@/hooks/useSceneMoment';
 import { challenge, level, themeCopy, unsaved, type LevelMode } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
 import { sceneFacts } from '@/game/chase';
@@ -58,7 +60,8 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const stage = dangerStage(left, maxLives(run, rules?.config));
   const lastLife = stage === 'lastLife';
   // The level tells apart the same word drawn twice, and holds still through the solved pause.
-  const animate = useSceneAnimate(`${levelOf(run)}:${play.word.id}`, left);
+  const wordKey = `${levelOf(run)}:${play.word.id}`;
+  const animate = useSceneAnimate(wordKey, left);
   const reduced = useReduceMotion();
   const { sceneStyle, signStyle } = useBeatMotion(beat, reduced);
   const rungs = rules ? ladderOf(rules) : ladder;
@@ -89,6 +92,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
   const facts = sceneFacts(run, rules?.config);
+  const moment = useSceneMoment(wordKey, (facts && theme.scenes.statusFor?.(facts)) ?? null);
   const keepTop = theme.scenes.gameKeepTop;
   // The box is the content width less its border; the art is 366 wide.
   const keepHeight =
@@ -159,6 +163,13 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           disabled={!playing}
         />
       </View>
+
+      {/* Out of the layout and out of sight, and always there: a live region must exist before it has anything to say. */}
+      <View role="status" accessibilityLiveRegion="polite" style={styles.status} testID="scene-status">
+        <Txt size={1} color={theme.colors.text}>
+          {moment}
+        </Txt>
+      </View>
     </Screen>
   );
 }
@@ -168,4 +179,5 @@ const styles = StyleSheet.create({
   signInside: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center' },
   bottom: { marginTop: 'auto', gap: 12 },
   bottomTight: { gap: 8 },
+  status: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
 });

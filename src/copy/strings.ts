@@ -194,6 +194,8 @@ export const chase = {
   notOut: 'NOT OUT',
   /** The board's label while the chase is on. */
   boardA11y: ({ runs, wickets, need, pak }: ChaseScore) => `India ${runs} for ${wickets}, need ${need} to win. Pakistan made ${pak}.`,
+  /** The picture once the last wicket has fallen (design/source/CricketFlop's label); the score follows it. */
+  bowledPicture: 'The batsman sits sulking by his broken stumps as the bowler celebrates.',
   /** Announced when Undo overturns a wicket. */
   notOutA11y: ({ runs, wickets, need }: ChaseScore) => `Review: not out. India ${runs} for ${wickets}, need ${need}.`,
   allOutA11y: ({ runs, wickets }: ChaseScore) => `All out. India ${runs} for ${wickets}. Pakistan win.`,

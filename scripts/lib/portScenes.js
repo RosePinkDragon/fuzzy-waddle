@@ -18,9 +18,14 @@
  * without the art changing: left alone, `Move` draws its children as they are.
  */
 const STAGE_PARTS = ['crocodile', 'effects', 'hero'];
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
 function failFrame(frame, parts) {
-  const name = `FilmyFail${frame[0].toUpperCase()}${frame.slice(1)}`;
-  return { source: 'FilmyFailBeat', frame: `Filmy scene frame: ${frame}`, name, parts };
+  return { source: 'FilmyFailBeat', frame: `Filmy scene frame: ${frame}`, name: `FilmyFail${capital(frame)}`, parts };
+}
+/** Cricket's labels go on to describe the frame, so `frame` is only their start. Its ground shadows and tint are `Under`. */
+function bowledFrame(frame, parts) {
+  const name = `CricketFail${capital(frame)}`;
+  return { source: 'CricketFailBeat', frame: `Cricket fail frame ${frame}:`, name, parts, rest: `${name}Under` };
 }
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
@@ -29,9 +34,16 @@ const SCENES = [
   { source: 'CricketDanger', name: 'CricketDanger', parts: ['bowler', 'hero', 'ball'] },
   // Only the last life draws anything of its own in the sky (its red tint).
   { source: 'CricketLastLife', name: 'CricketLastLife', parts: ['sky', 'bowler', 'hero', 'ball'] },
-  { source: 'CricketLose', name: 'CricketLose' },
   { source: 'CricketUneasy', name: 'CricketUneasy', parts: ['bowler', 'hero'] },
   { source: 'CricketWin', name: 'CricketWin' },
+  // The bowled beat's frames (#204). The stadium, ground and board are the stages'. What lands and stays (the stumps,
+  // bails, bat and helmet) and the bowler come from the last frame only: the app moves them there. CricketFlop is the
+  // last frame 20 units lower, so it isn't ported.
+  bowledFrame('miss', ['hero', 'ball']),
+  bowledFrame('hit', ['effects', 'hero']),
+  bowledFrame('land', ['effects', 'hero']),
+  bowledFrame('dazed', ['effects', 'hero']),
+  bowledFrame('out', ['bowler', 'stumps', 'bat', 'hero', 'kit']),
   // Calm has no effects. Only the last life draws anything of its own in the sky (its red tint).
   { source: 'FilmyCalm', name: 'FilmyCalm', parts: ['crocodile', 'cliff', 'hero'], rest: 'FilmyBackdrop' },
   { source: 'FilmyDanger', name: 'FilmyDanger', parts: STAGE_PARTS },
@@ -194,13 +206,15 @@ function convert(body, indent) {
 function portScene(scene, html) {
   const { source, name } = scene;
   // A frame's label is matched as written, not as a pattern.
-  const wanted = scene.frame?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') ?? '[^"]*';
+  // One ending in ':' is the start of a label.
+  const exact = scene.frame?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') ?? '[^"]*';
+  const wanted = scene.frame?.endsWith(':') ? `${exact}[^"]*` : exact;
   const m = html.match(new RegExp(`<svg[^>]*viewBox="0 0 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
   if (!m) throw new Error(`No scene SVG in ${source}.dc.html`);
   const [, height, fullLabel, rawBody] = m;
   // A scoreboard mockup's label ends in a sample score. Only the sentence about the picture is ported: the app
   // builds the score's sentence from strings.ts.
-  const label = fullLabel.replace(/ Scoreboard:.*$/, '');
+  const label = fullLabel.replace(/ (Scoreboard:|All out, India|India \d).*$/, '');
   let stripped = rawBody;
   for (const re of STRIP[name] ?? []) stripped = stripped.replace(re, '');
 
@@ -214,15 +228,17 @@ function portScene(scene, html) {
     if (scene.rest) pieces.unshift({ comp: `${scene.rest}Scene`, body: rest });
   }
 
-  const used = new Set();
-  for (const piece of pieces) for (const t of piece.body.matchAll(/<([a-z]+)/g)) used.add(TAGS[t[1]]);
+  const converted = pieces.map(({ comp, body }) => ({ comp, body, jsx: convert(body, '      ').join('\n') }));
+  // From what is written: a group that only marks what moves leaves no `<G>` to import.
+  const used = new Set(converted.flatMap(({ jsx }) => [...jsx.matchAll(/<([A-Z][a-zA-Z]*)/g)].map((t) => t[1])));
+  used.delete('Move');
   const doc = `/** ${label}${STRIP[name] ? ' (live parts drawn separately)' : ''} */\n`;
   const moves = (body) => body.includes('data-move=');
-  const components = pieces.map(
-    ({ comp, body }) => `export function ${comp}(${moves(body) ? '{ Move = Still }: MoveProps' : ''}) {
+  const components = converted.map(
+    ({ comp, body, jsx }) => `export function ${comp}(${moves(body) ? '{ Move = Still }: MoveProps' : ''}) {
   return (
     <>
-${convert(body, '      ').join('\n')}
+${jsx}
     </>
   );
 }

@@ -2,9 +2,9 @@
  * The Cricket game scene by danger stage (#127, #203): the ground, the scoreboard, and each stage's bowler,
  * batsman and ball from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/CricketStageMotion). The shared stage player draws it. The stadium behind is
- * `CricketStadium`, and at `out` the last life's picture stays until the flop screen.
+ * `CricketStadium`, and at `out` the bowled beat plays (`CricketFail`, #204).
  */
-import { createContext, memo, useContext, type ComponentType } from 'react';
+import { createContext, memo, useContext, useEffect, useState, type ComponentType } from 'react';
 
 import { chase } from '@/copy/strings';
 import { chaseScore, type SceneFacts } from '@/game/chase';
@@ -14,10 +14,11 @@ import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
 import type { Loop, Offset } from '../hero/motion';
-import { drawn, useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
+import { useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { Board } from './Board';
+import { CricketFail, STRUCK_MS } from './CricketFail';
 import { GroundClock, GroundMove } from './CricketGround';
 
 type Slot = 'sky' | 'bowler' | 'stumps' | 'hero' | 'ball';
@@ -162,34 +163,75 @@ const CRICKET: StagedScene<Slot> = {
 
 /** What the scene is called to screen readers: the picture at this stage, then the score if it shows one. */
 export function cricketGameLabel(stage: DangerStage, facts?: SceneFacts): string {
-  const picture = STILLS[drawn(stage)].label;
+  const picture = stage === 'out' ? chase.bowledPicture : STILLS[stage].label;
   if (!facts) return picture;
   const score = chaseScore(facts);
   const say = { chasing: chase.boardA11y, won: chase.wonA11y, allOut: chase.allOutA11y }[score.result];
   return `${picture} ${say(score)}`;
 }
 
+/** What a screen reader is told once, as the result comes in; null while the chase is on. */
+export function cricketStatus(facts: SceneFacts): string | null {
+  const score = chaseScore(facts);
+  return score.result === 'allOut' ? chase.allOutA11y(score) : null;
+}
+
+/** The flop screen's picture, by name and score. */
+export function cricketLoseLabel(facts?: SceneFacts): string {
+  return cricketGameLabel('out', facts);
+}
+
 const BoardContext = createContext<Pick<SceneProps, 'facts' | 'animate'>>({ animate: false });
 
 /** The board reads the counts itself, so a guess that only changes them leaves the art alone. */
-function LiveBoard({ reduced }: { reduced: boolean }) {
+function LiveBoard({ reduced, holdChase, justFell }: { reduced: boolean; holdChase?: boolean; justFell?: boolean }) {
   const { facts, animate } = useContext(BoardContext);
-  return facts ? <Board facts={facts} animate={animate} reduced={reduced} /> : null;
+  return facts ? <Board facts={facts} animate={animate} reduced={reduced} holdChase={holdChase} justFell={justFell} /> : null;
 }
 
-/** Only the stage and `animate` change the art, so a guess that keeps them doesn't re-render it. */
-const CricketArt = memo(function CricketArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
-  const reduced = useReduceMotion();
-  const slot = useStages(CRICKET, drawn(stage), animate, reduced);
+/**
+ * The board through the bowled beat: the last wicket pops, and ALL OUT comes up as the ball hits (under reduce
+ * motion, as the fade starts). It holds its own state, so the beat's art is not rendered again for it.
+ */
+function BowledBoard({ animate, reduced }: { animate: boolean; reduced: boolean }) {
+  const [struck, setStruck] = useState(!animate);
+  useEffect(() => {
+    if (!animate) return;
+    const wait = setTimeout(() => setStruck(true), reduced ? MOTION.failHoldReducedMs : STRUCK_MS);
+    return () => clearTimeout(wait);
+  }, [animate, reduced]);
+  return <LiveBoard reduced={reduced} holdChase={!struck} justFell={animate} />;
+}
+
+function CricketStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
+  const slot = useStages(CRICKET, shown, animate, reduced);
   return (
-    <GroundClock running={!reduced}>
-      <P.CricketCalmGroundScene Move={GroundMove} />
+    <>
       {slot('sky')}
       <LiveBoard reduced={reduced} />
       {slot('bowler')}
       {slot('stumps')}
       {slot('hero')}
       {slot('ball')}
+    </>
+  );
+}
+
+/** Only the stage and `animate` change the art, so a guess that keeps them doesn't re-render it. */
+const CricketArt = memo(function CricketArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+  const reduced = useReduceMotion();
+  // A run that was already lost is a still picture, ground and all.
+  const running = !reduced && (stage !== 'out' || animate);
+  return (
+    <GroundClock running={running}>
+      <P.CricketCalmGroundScene Move={GroundMove} />
+      {stage === 'out' ? (
+        <CricketFail animate={animate} reduced={reduced}>
+          <BowledBoard animate={animate} reduced={reduced} />
+        </CricketFail>
+      ) : (
+        <CricketStages shown={stage} animate={animate} reduced={reduced} />
+      )}
     </GroundClock>
   );
 });
