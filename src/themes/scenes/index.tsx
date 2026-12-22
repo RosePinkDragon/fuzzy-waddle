@@ -1,7 +1,7 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
  * ./ported); the live parts (Filmy's, Safar's, Cricket's and Tyohar's danger stages, Cricket's scoreboard,
- * Tyohar's diyas and fuse) are layered on.
+ * Tyohar's diyas, fuse and fireworks) are layered on.
  */
 import type { ThemeScenes } from '../types';
 
@@ -13,6 +13,7 @@ import * as P from './ported';
 import { SafarFlop } from './safar/SafarFail';
 import { SafarGame, safarGameLabel } from './safar/SafarGame';
 import { SafarBackdrop } from './safar/SafarValley';
+import { TyoharSky } from './tyohar/Fireworks';
 import { TyoharBackdrop } from './tyohar/Mohalla';
 import { TyoharGame, tyoharGameLabel } from './tyohar/TyoharGame';
 
@@ -64,6 +65,7 @@ export const cricketScenes: ThemeScenes = {
 export const tyoharScenes: ThemeScenes = {
   Game: TyoharGame,
   Backdrop: TyoharBackdrop,
+  Sky: TyoharSky,
   Win: P.TyoharWinScene,
   Lose: P.TyoharLoseScene,
   labels: labels(tyoharGameLabel('calm'), P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),

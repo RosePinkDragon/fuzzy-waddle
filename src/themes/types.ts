@@ -79,6 +79,11 @@ export interface ThemeScenes {
    * frame. It is drawn on its own `Svg` behind `Game`, with the same crop.
    */
   Backdrop?: ComponentType<object>;
+  /**
+   * What moves in the game's sky on its own, behind `Game` and in front of `Backdrop`, on an `Svg` of its own so
+   * that neither is redrawn with it.
+   */
+  Sky?: ComponentType<object>;
   /** Drawn at 366x200. */
   Win: ComponentType<object>;
   /** Drawn at 366x220. */

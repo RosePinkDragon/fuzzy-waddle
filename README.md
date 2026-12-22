@@ -64,7 +64,7 @@ src/
 scripts/port-scenes.js converts the mockup SVG scenes into react-native-svg components
 ```
 
-Scene art comes straight from the mockups. To change a scene, edit the SVG in `design/source/<Screen>.dc.html` and run `npm run port-scenes`. Don't edit files in `src/themes/scenes/ported/` by hand. Only the mockups listed in `scripts/lib/portScenes.js` are ported. Some scenes respond to the game through hand-written components: Filmy's, Safar's, Cricket's and Tyohar's danger stages (`filmy/FilmyGame.tsx`, `safar/SafarGame.tsx`, `cricket/CricketGame.tsx` and `tyohar/TyoharGame.tsx`, which show the ported parts for the current stage), and Tyohar's diyas (`DiyaRow`, one per life) and fuse (`tyohar/Fuse.tsx`). Cricket also draws a live scoreboard (`cricket/Board.tsx`).
+Scene art comes straight from the mockups. To change a scene, edit the SVG in `design/source/<Screen>.dc.html` and run `npm run port-scenes`. Don't edit files in `src/themes/scenes/ported/` by hand. Only the mockups listed in `scripts/lib/portScenes.js` are ported. Some scenes respond to the game through hand-written components: Filmy's, Safar's, Cricket's and Tyohar's danger stages (`filmy/FilmyGame.tsx`, `safar/SafarGame.tsx`, `cricket/CricketGame.tsx` and `tyohar/TyoharGame.tsx`, which show the ported parts for the current stage), and Tyohar's diyas (`DiyaRow`, one per life), fuse (`tyohar/Fuse.tsx`) and fireworks (`tyohar/Fireworks.tsx`). Cricket also draws a live scoreboard (`cricket/Board.tsx`).
 
 ## Adding or editing words
 

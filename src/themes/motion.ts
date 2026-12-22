@@ -60,6 +60,15 @@ export const MOTION = Object.freeze({
   tyoharLastLifeLoopMs: 2400,
   mohallaLoopMs: 24000,
   /**
+   * Tyohar's fireworks (#224, design/source/TyoharFireworks): how long a flipbook frame stays, each launcher's
+   * wait before its first rocket, and the shortest and longest gap, picked at random, after a burst.
+   */
+  fireworkFrameMs: 70,
+  fireworkFirstLeftMs: 300,
+  fireworkFirstRightMs: 1500,
+  fireworkGapMinMs: 600,
+  fireworkGapMaxMs: 2200,
+  /**
    * Safar's toy train (#214): how long it takes to cross from just out of sight on one side to just out of
    * sight on the other, and the shortest and longest wait, picked at random, before it comes back.
    */
