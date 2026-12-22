@@ -6,7 +6,7 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
 import { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import { G } from 'react-native-svg';
 
-import type { MoveProps, SceneMove } from '../move';
+import { Still, type MoveProps, type SceneMove } from '../move';
 import { AnimatedG, groupProps, INHERITED, matrixOf } from './motion';
 
 /** A move from the art as drawn: a shift, a turn (degrees) about the track's pivot, and an opacity. */
@@ -164,6 +164,20 @@ function Follow({ name, children }: { name: string; children: ReactNode }) {
       {children}
     </Following>
   );
+}
+
+/**
+ * Art whose whole slot follows the track called `name` (#216), over the tracks of its own parts. Make it
+ * once, not in render: a new component would mount the art again.
+ */
+export function inTrack(name: string, Art: ComponentType<MoveProps>) {
+  return function InTrack({ Move = Still }: MoveProps) {
+    return (
+      <Move name={name}>
+        <Art Move={Move} />
+      </Move>
+    );
+  };
 }
 
 /** The art, with the `Move` that follows `tracks`. */

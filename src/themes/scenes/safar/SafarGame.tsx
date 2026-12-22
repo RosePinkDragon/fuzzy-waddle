@@ -2,20 +2,23 @@
  * The Safar game scene by danger stage (#118, #213): the rope bridge over the gorge, with each stage's friends,
  * deck, goat and hero from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/SafarStageMotion). The shared stage player draws it, over the valley's own clock
- * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley.
+ * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley, and
+ * an Undo mends the bridge there too (`SafarUndo`, #216).
  */
-import { memo, type ComponentType } from 'react';
+import { memo, useState, type ComponentType } from 'react';
 
 import type { DangerStage } from '@/game/danger';
+import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
 import type { Loop, Offset } from '../hero/motion';
-import { useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
+import { drawn, useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { SafarFail } from './SafarFail';
+import { CHIN, HIPS, NECK, RUMP, SafarUndo } from './SafarUndo';
 import { ValleyClock, ValleyMove } from './SafarValley';
 
 type Slot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
@@ -64,11 +67,6 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
 
 const swing = (rotate: number, pivot: Point, cycles = 1, offset = 0): Loop => ({ shape: 'swing', rotate, pivot, cycles, offset });
 const nod = (rotate: number, pivot: Point, cycles = 1): Loop => ({ shape: 'breathe', rotate, pivot, cycles });
-
-// Where the goat's neck, jaw and tail join it, in its own coordinates.
-const NECK: Point = [11, -22];
-const CHIN: Point = [19, -31];
-const RUMP: Point = [-14, -24];
 
 /** The calm bridge sways, and his feet with it. */
 const sway: Loop = { shape: 'swing', dy: 1.2, cycles: 3 };
@@ -149,9 +147,6 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
   },
 };
 
-/** Where the hero's hips are in each still. */
-const HIPS: Record<Drawn, Point> = { calm: [186, 136], uneasy: [186, 140], danger: [187, 142], lastLife: [181, 166] };
-
 const shift = (here: Point, there: Point): Offset => ({ dx: there[0] - here[0], dy: there[1] - here[1] });
 
 /** A loose plank drops out of the deck as it comes: at calm it still lies flat, `flat` degrees back. */
@@ -208,18 +203,38 @@ function SafarStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
   );
 }
 
+interface Repair {
+  /** Which Undo on this word it is, so the next one plays afresh. */
+  n: number;
+  from: Drawn;
+  to: Drawn;
+}
+
+/** The Undo repair playing now, or null. It ends on time, and at once on the next guess. */
+function useRepair(stage: DangerStage, moment?: SceneMoment): Repair | null {
+  const undos = moment?.undos ?? 0;
+  const n = useUndoBeat(undos, MOTION.reliefMs);
+  // `from` is the stage the latest Undo started at.
+  const [seen, setSeen] = useState({ stage, undos, from: stage });
+  if (seen.stage !== stage || seen.undos !== undos) setSeen({ stage, undos, from: undos > seen.undos ? seen.stage : seen.from });
+  return n && moment?.undone ? { n, from: drawn(seen.from), to: drawn(stage) } : null;
+}
+
 /**
- * Only the stage changes the picture, and `animate` matters only as it does, so a guess that keeps the stage
- * doesn't re-render the art.
+ * Only the stage and an Undo change the picture, and `animate` matters only as the stage does, so a guess that
+ * keeps the stage doesn't re-render the art.
  */
 const SafarArt = memo(
-  function SafarArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+  function SafarArt({ stage, animate, repair }: Pick<SceneProps, 'stage' | 'animate'> & { repair: Repair | null }) {
     const reduced = useReduceMotion();
+    const flags = <P.SafarCalmFlagsScene Move={ValleyMove} />;
     return (
       <ValleyClock running={!reduced}>
         <P.SafarCalmValleyScene Move={ValleyMove} />
         {stage === 'out' ? (
-          <SafarFail animate={animate} reduced={reduced} flags={<P.SafarCalmFlagsScene Move={ValleyMove} />} />
+          <SafarFail animate={animate} reduced={reduced} flags={flags} />
+        ) : repair ? (
+          <SafarUndo key={repair.n} stills={STILLS} from={repair.from} to={repair.to} reduced={reduced} flags={flags} />
         ) : (
           <SafarStages shown={stage} animate={animate} reduced={reduced} />
         )}
@@ -227,9 +242,9 @@ const SafarArt = memo(
       </ValleyClock>
     );
   },
-  (was, next) => was.stage === next.stage,
+  (was, next) => was.stage === next.stage && was.repair?.n === next.repair?.n,
 );
 
-export function SafarGame({ stage, animate }: SceneProps) {
-  return <SafarArt stage={stage} animate={animate} />;
+export function SafarGame({ stage, animate, moment }: SceneProps) {
+  return <SafarArt stage={stage} animate={animate} repair={useRepair(stage, moment)} />;
 }
