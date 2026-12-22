@@ -35,8 +35,9 @@ describe('MOTION', () => {
   const keys = Object.keys(MOTION) as (keyof typeof MOTION)[];
   const loops = keys.filter((k) => k.endsWith('LoopMs'));
 
-  // Two are not beats of a lost word: the win plays in the solved pause, and the Undo hold blocks nothing (#205).
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs'];
+  // Not beats of a lost word: the win plays in the solved pause, the Undo hold blocks nothing (#205), and
+  // Safar's train and its gaps are background that runs under play (#214).
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs'];
 
   it('fits every beat inside the game holds', () => {
     const longest = Math.max(...keys.filter((k) => !loops.includes(k) && !named.includes(k)).map((k) => MOTION[k]));

@@ -48,6 +48,13 @@ export const MOTION = Object.freeze({
   safarDangerLoopMs: 3200,
   safarLastLifeLoopMs: 2400,
   valleyLoopMs: 24000,
+  /**
+   * Safar's toy train (#214): how long it takes to cross from just out of sight on one side to just out of
+   * sight on the other, and the shortest and longest wait, picked at random, before it comes back.
+   */
+  safarTrainRunMs: 16000,
+  safarTrainGapMinMs: 4000,
+  safarTrainGapMaxMs: 12000,
   /** The wicket number on Cricket's scoreboard pops up and back as a wicket falls. */
   wicketPopMs: 160,
   /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
