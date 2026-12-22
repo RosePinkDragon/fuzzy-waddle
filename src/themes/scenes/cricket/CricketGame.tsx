@@ -12,7 +12,7 @@ import { timing } from '@/components/motion';
 import { chase } from '@/copy/strings';
 import { chaseScore, type SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
-import type { SceneMoment } from '@/hooks/useSceneMoment';
+import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
@@ -227,18 +227,6 @@ function SixBoard({ animate, reduced }: { animate: boolean; reduced: boolean }) 
   return shown ? <Board facts={shown} animate={false} reduced={reduced} /> : null;
 }
 
-/** For each new Undo on screen, its number while the ball track plays; otherwise 0. */
-function useReview(undos: number, reduced: boolean): number {
-  const [seen, setSeen] = useState({ undos, playing: 0 });
-  if (seen.undos !== undos) setSeen({ undos, playing: undos > seen.undos && !reduced ? undos : 0 });
-  useEffect(() => {
-    if (!seen.playing) return;
-    const done = setTimeout(() => setSeen((s) => ({ ...s, playing: 0 })), MOTION.reliefMs);
-    return () => clearTimeout(done);
-  }, [seen.playing]);
-  return seen.playing;
-}
-
 /** The stage's ball, out of sight while a review's ball flies and back as its track fades. */
 function StageBall({ review, children }: { review: number; children: ReactNode }) {
   const shown = useSharedValue(1);
@@ -256,7 +244,8 @@ function StageBall({ review, children }: { review: number; children: ReactNode }
 
 function CricketStages({ shown, animate, reduced, undos }: { shown: Drawn; animate: boolean; reduced: boolean; undos: number }) {
   const slot = useStages(CRICKET, shown, animate, reduced);
-  const review = useReview(undos, reduced);
+  const beat = useUndoBeat(undos, MOTION.reliefMs);
+  const review = reduced ? 0 : beat;
   return (
     <>
       {slot('sky')}

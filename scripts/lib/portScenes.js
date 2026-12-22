@@ -38,6 +38,10 @@ function drsFrame(name, frame, parts, under) {
 function fallFrame(at, name, parts, unposed) {
   return { source: 'SafarFailBeat', frame: `Safar fail frame at ${at} ms:`, name, parts, unposed };
 }
+/** A picture of Safar's Undo and win art. */
+function repairFrame(frame, name, parts) {
+  return { source: 'SafarUndoWinArt', frame: `Safar beat art: ${frame}`, name, parts };
+}
 const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
 const LIMBS = ['legL', 'legR', 'armL', 'armR'];
 const SCENES = [
@@ -93,6 +97,12 @@ const SCENES = [
     parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'hero', 'effects'],
   },
   { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'hero'] },
+  // The Undo repair (#216): the art the stage stills don't have, and each rope's glow. The rest of
+  // SafarUndoWinArt is the win's (#217).
+  repairFrame('repair', 'SafarRepair', ['friends', 'rope', 'planks', 'goat', 'spit', 'hero', 'sparks']),
+  repairFrame('glow calm', 'SafarGlowCalm', ['glow']),
+  repairFrame('glow uneasy', 'SafarGlowUneasy', ['glow']),
+  repairFrame('glow danger', 'SafarGlowDanger', ['glow']),
   // The fall (#215): what changes in it, each variant from the first frame that has it. The valley, flags, posts,
   // low cloud and last-life tint are the stages'. SafarFlop is the last frame 20 units lower under more sky, so
   // only that sky and its label are ported.

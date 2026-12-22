@@ -109,5 +109,12 @@ export const CRICKET_SIX_BEAT = Object.freeze([
   { frame: 'jump', share: 450 / 1100 },
 ] as const);
 
+/** Safar's Undo repair (#216, design/source/SafarUndoWin.tracks.js): the old stage, the mend and the new one, on `reliefMs`. */
+export const SAFAR_UNDO_BEAT = Object.freeze([
+  { frame: 'from', share: 50 / 360 },
+  { frame: 'mend', share: 200 / 360 },
+  { frame: 'to', share: 110 / 360 },
+] as const);
+
 /** The opacity the lives sign fades up from on a relief beat. */
 export const RELIEF_FADE_FROM = 0.3;
