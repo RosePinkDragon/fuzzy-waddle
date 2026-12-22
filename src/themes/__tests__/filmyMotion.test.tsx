@@ -1,4 +1,4 @@
-/** #189: the Filmy stage loops and the stage changes between them. */
+/** #189: the Filmy stage loops, the stage changes between them and the fail beat. */
 import { act, render, screen } from '@testing-library/react-native';
 import Svg from 'react-native-svg';
 
@@ -7,6 +7,7 @@ import { lifeMarks } from '@/game/difficulty';
 import { animatedPropsResults, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { MOTION } from '../motion';
+import { FAIL_FRAMES, frameAt } from '../scenes/filmy/FilmyFail';
 import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
 import { loopAt, matrixOf } from '../scenes/hero/motion';
 import { THEMES } from '../themes';
@@ -53,6 +54,7 @@ const fades = () => animations().flatMap((a) => (a.kind === 'timing' ? [a.durati
 const moves = () => animatedPropsResults as { matrix: number[]; opacity: number }[];
 const tree = () => JSON.stringify(screen.toJSON());
 const mounted = () => [...tree().matchAll(/"filmy-hero-(\w+)"/g)].map((m) => m[1]);
+const failParts = () => [...tree().matchAll(/"filmy-fail-(\w+-\w+)"/g)].map((m) => m[1]);
 const clear = () => {
   sharedValueSets.length = 0;
   animatedPropsResults.length = 0;
@@ -212,5 +214,64 @@ describe('a Filmy stage change', () => {
     expect(new Set(fades())).toEqual(new Set([MOTION.reducedFadeMs]));
     for (const move of moves()) expect(move.matrix).toEqual(IDENTITY);
     expect(loops()).toEqual([]);
+  });
+});
+
+describe('the Filmy fail beat', () => {
+  const EVERY_PART = [
+    'crocodile-slip', 'crocodile-fall', 'crocodile-splash', 'crocodile-gulp', 'crocodile-gone',
+    'effects-slip', 'effects-fall', 'effects-splash', 'effects-gulp', 'effects-gone',
+    'hero-slip', 'hero-fall',
+  ];
+
+  it('plays every frame on one clock when the last life goes', async () => {
+    const hook = await render(scene('lastLife'));
+    clear();
+    await hook.rerender(scene('out', true));
+    expect(failParts()).toEqual(EVERY_PART);
+    expect(animations()).toEqual([expect.objectContaining({ kind: 'timing', to: 1, duration: MOTION.failBeatMs })]);
+    // The last-life loop stops, and so does the beat when the flop screen takes over.
+    expect(cancelled).toHaveLength(1);
+    await hook.unmount();
+    expect(cancelled).toHaveLength(2);
+  });
+
+  it('holds the slip, then fades to the last frame, under reduce motion', async () => {
+    mockReduced = true;
+    await render(scene('out', true));
+    expect(failParts()).toEqual(['crocodile-slip', 'crocodile-gone', 'effects-slip', 'effects-gone', 'hero-slip']);
+    const [beat] = animations();
+    expect(beat).toMatchObject({ kind: 'delay', ms: MOTION.failHoldReducedMs, animation: { duration: MOTION.reducedFadeMs } });
+  });
+
+  it('shows a run that was already lost as the last frame, still', async () => {
+    await render(scene('out'));
+    expect(failParts()).toEqual([]);
+    expect(animations()).toEqual([]);
+    // The floating scarf, and no hero.
+    expect(tree()).toContain('M232 154');
+    expect(tree()).not.toContain('M183 54');
+  });
+
+  it('shows exactly one frame at any moment, in order, and ends on the last', () => {
+    const shownAt = (ms: number) => FAIL_FRAMES.filter((f) => frameAt(ms / MOTION.failBeatMs, f.from, f.to, undefined).opacity === 1).map((f) => f.frame);
+    expect([0, 140, 160, 410, 430, 610, 760, 900].flatMap(shownAt)).toEqual([
+      'slip', 'slip', 'fall', 'fall', 'splash', 'gulp', 'gone', 'gone',
+    ]);
+  });
+
+  it('speeds the fall up', () => {
+    const drop = (t: number) => frameAt(t, 0, 1, [0, 100]).dy;
+    expect([drop(0), drop(0.5), drop(1)]).toEqual([0, 25, 100]);
+  });
+
+  it('crossfades, without moving, under reduce motion', () => {
+    expect(frameAt(0.25, 0, 0.2, [-6, 0], 'out')).toEqual({ opacity: 0.75, dy: 0 });
+    expect(frameAt(0.25, 0.8, 2, undefined, 'in')).toEqual({ opacity: 0.25, dy: 0 });
+  });
+
+  it('has no writing in any frame', async () => {
+    await render(scene('out', true));
+    expect(tree()).not.toMatch(/RNSVG(Text|TSpan)/);
   });
 });

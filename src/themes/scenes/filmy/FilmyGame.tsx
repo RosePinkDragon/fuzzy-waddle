@@ -1,7 +1,7 @@
 /**
  * The Filmy game scene by danger stage (#188, #189): the still backdrop and cliff, with each stage's sky,
- * crocodile, effects and hero from the ported mockups. Each stage loops steadily, and a stage change plays
- * between two of them (design/source/FilmyStageMotion).
+ * crocodile, effects and hero from the ported mockups. Each stage loops steadily, a stage change plays
+ * between two of them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion).
  */
 import { createContext, memo, useContext, useEffect, type ComponentType, type ReactNode } from 'react';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -15,9 +15,10 @@ import type { SceneProps } from '../../types';
 import { Moving, useStageChange, useStageLoop, type Loop, type Offset } from '../hero/motion';
 import type { MoveProps } from '../move';
 import * as P from '../ported';
+import { FilmyFail } from './FilmyFail';
 
 type Slot = 'sky' | 'crocodile' | 'effects' | 'hero';
-/** `out` has no picture of its own yet: it holds the last-life one (the fail beat is next). */
+/** The stages that loop. `out` is the fail beat. */
 type Drawn = Exclude<DangerStage, 'out'>;
 
 const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
@@ -224,7 +225,11 @@ function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
 
 function FilmyScene({ stage, animate }: SceneProps) {
   const reduced = useReduceMotion();
-  return <FilmyStages shown={drawn(stage)} animate={animate} reduced={reduced} />;
+  return stage === 'out' ? (
+    <FilmyFail animate={animate} reduced={reduced} />
+  ) : (
+    <FilmyStages shown={stage} animate={animate} reduced={reduced} />
+  );
 }
 
 /** Only the stage and `animate` change the picture, so a guess that keeps them doesn't re-render it. */
