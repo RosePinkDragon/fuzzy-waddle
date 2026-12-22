@@ -200,7 +200,7 @@ export const chase = {
   wonA11y: ({ runs, wickets }: ChaseScore) => `India win! ${runs} for ${wickets}.`,
 };
 
-export const shareLineFor =(theme: ThemeId, clubLong: string) => themeCopy[theme].shareLine.replace('{club}', clubLong);
+export const shareLineFor = (theme: ThemeId, clubLong: string) => themeCopy[theme].shareLine.replace('{club}', clubLong);
 
 /** Share-sheet message for a challenge link. */
 export const challengeMessage = (category: CategoryId, url: string) =>
