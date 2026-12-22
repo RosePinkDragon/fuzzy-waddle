@@ -133,6 +133,12 @@ export const MAX_PROGRESS_SEGMENTS = 20;
  */
 export const INCLUDE_DRAFT_WORDS = true;
 
+/**
+ * The fewest lives left at which each danger stage starts, the same in every theme. Full lives always look
+ * calm, and any lives left below `danger` are the last life (`dangerStage` in `danger.ts`).
+ */
+export const DANGER_STAGES = { calm: 6, uneasy: 4, danger: 2 } as const;
+
 /** Pause on a solved word before the next one loads (ms). */
 export const SOLVED_PAUSE_MS = 1100;
 
