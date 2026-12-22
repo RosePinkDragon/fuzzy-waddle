@@ -2,7 +2,7 @@
  * The Safar game scene by danger stage (#118, #213): the rope bridge over the gorge, with each stage's friends,
  * deck, goat and hero from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/SafarStageMotion). The shared stage player draws it, over the valley's own clock
- * (`SafarValley`). At `out` the last life stays on until the fall is drawn (#216).
+ * (`SafarValley`). At `out` the last life stays on until the fall is drawn (#215).
  */
 import { memo, type ComponentType } from 'react';
 
