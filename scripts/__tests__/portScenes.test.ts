@@ -13,7 +13,7 @@ const read = (source: string) => fs.readFileSync(path.join(ROOT, `design/source/
 describe('port-scenes', () => {
   it('ports listed scene mockups only, not whole screens or motion notes', () => {
     const listed = SCENES.map((s) => s.source);
-    for (const source of ['FilmyStageMotion', 'FilmyFailBeat', 'FilmyStages700', 'CharacterSheet', 'LastLifePulse', 'Modes-Home']) {
+    for (const source of ['FilmyStageMotion', 'FilmyStages700', 'CharacterSheet', 'LastLifePulse', 'Modes-Home']) {
       expect(listed).not.toContain(source);
     }
     expect(() => portScenes(() => '<div>no art</div>')).toThrow('No scene SVG');
@@ -54,6 +54,26 @@ describe('port-scenes', () => {
 
   it('drops the data-part attribute from the output', () => {
     for (const content of portScenes(read).values()) expect(content).not.toMatch(/data-?[pP]art="/);
+  });
+
+  // #189.
+  it('ports the named frame of a storyboard, not its first one', () => {
+    const files = portScenes(read);
+    expect(files.get('FilmyFailGoneScene.tsx')).toContain('Filmy scene frame: gone');
+    expect(files.get('FilmyFailGoneScene.tsx')).not.toContain('FilmyFailGoneHeroScene');
+    expect(() => portScenes((source: string) => read(source).replace('Filmy scene frame: fall', 'x'))).toThrow('No scene SVG');
+  });
+
+  it('wraps each data-move element in Move, adding no group of its own', () => {
+    const svg = (body: string) => `<svg viewBox="0 0 366 200" aria-label="x">${body}</svg>`;
+    const body =
+      '<g data-move="a"><circle r="1"></circle></g><g data-move="b" transform="t"><path d="p"></path></g><path data-move="c" d="q"></path>';
+    // The first listed scene takes the whole SVG.
+    const art = portScenes((source: string) => (source === 'Cricket' ? svg(body) : read(source))).get('CricketScene.tsx')!;
+    expect(art).toContain('export function CricketScene({ Move = Still }: MoveProps)');
+    expect(art.replace(/\s+/g, ' ')).toContain(
+      '<Move name="a"> <Circle r="1" /> </Move> <Move name="b"> <G transform="t"> <Path d="p" /> </G> </Move> <Move name="c"> <Path d="q" /> </Move>',
+    );
   });
 
   // Only the calm mockup exports these, so an edit to them elsewhere would never reach the app.

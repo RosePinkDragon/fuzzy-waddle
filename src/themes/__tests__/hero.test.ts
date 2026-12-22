@@ -3,6 +3,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { G } from 'react-native-svg';
 
 import { HeroFigure, HERO_LOOKS, type HeroPose } from '../scenes/hero';
+import { Still, type MoveProps } from '../scenes/move';
 import * as P from '../scenes/ported';
 
 /** Every shape in an element tree, in drawing order, with its attributes as strings. */
@@ -10,12 +11,17 @@ function shapes(node: ReactNode): { type: unknown; attrs: Record<string, string>
   return Children.toArray(node).flatMap((child) => {
     if (!isValidElement<{ children?: ReactNode }>(child)) return [];
     const { children, ...props } = child.props;
-    if (child.type === Fragment || child.type === G) return shapes(children);
+    // A group or a part's `Move` wrapper (#189) draws nothing of its own.
+    if (child.type === Fragment || child.type === G || child.type === Still) return shapes(children);
     return [{ type: child.type, attrs: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, String(v)])) }];
   });
 }
 
-const STILLS: [string, () => React.JSX.Element, HeroPose][] = [
+/** The arms and body, then each part that moves on its own. */
+const DANGER_LIMBS = ['M176 53 L188 90 M185 54 L198 90 M193 88 L193 124', 'M193 124 L180 138 L185 156', 'M193 124 L208 134 L218 146'];
+const LAST_LIFE_LIMBS = ['M183 54 L190 92 M195 91 L198 126 M198 126 L185 141 L184 158 M198 126 L212 139 L224 148', 'M200 92 L212 82 L224 72'];
+
+const STILLS: [string, (props: MoveProps) => React.JSX.Element, HeroPose][] = [
   [
     'calm',
     P.FilmyCalmHeroScene,
@@ -29,18 +35,30 @@ const STILLS: [string, () => React.JSX.Element, HeroPose][] = [
   [
     'danger',
     P.FilmyDangerHeroScene,
-    { expression: 'danger', head: [193, 77], hands: [[176, 53], [185, 54]], limbs: 'M176 53 L188 90 M185 54 L198 90 M193 88 L193 124 M193 124 L180 138 L185 156 M193 124 L208 134 L218 146' },
+    { expression: 'danger', head: [193, 77], hands: [[176, 53], [185, 54]], limbs: DANGER_LIMBS },
   ],
   [
     'last life',
     P.FilmyLastLifeHeroScene,
-    { expression: 'lastLife', head: [196, 80], hands: [[183, 54], [224, 72]], limbs: 'M183 54 L190 92 M200 92 L212 82 L224 72 M195 91 L198 126 M198 126 L185 141 L184 158 M198 126 L212 139 L224 148' },
+    { expression: 'lastLife', head: [196, 80], hands: [[183, 54], [224, 72]], limbs: LAST_LIFE_LIMBS },
   ],
 ];
 
+/** #189: the fail beat's slip frame is him too, with the fail face. */
+const SLIP: HeroPose = {
+  expression: 'fail',
+  head: [197, 86],
+  hands: [[186, 66], [224, 76]],
+  limbs: 'M186 66 L191 98 M201 98 L213 86 L224 76 M196 97 L199 132 M199 132 L186 146 L186 162 M199 132 L213 145 L224 154',
+};
+
 describe('the recurring hero', () => {
-  it.each(STILLS)('is who the %s still draws', (_name, Still, pose) => {
-    expect(shapes(Still())).toEqual(shapes(HeroFigure(pose)));
+  it('is who slips in the fail beat', () => {
+    expect(shapes(P.FilmyFailSlipHeroScene())).toEqual(shapes(HeroFigure(SLIP)));
+  });
+
+  it.each(STILLS)('is who the %s still draws', (_name, Drawing, pose) => {
+    expect(shapes(Drawing({}))).toEqual(shapes(HeroFigure(pose)));
   });
 
   it('keeps one head and hand size in every expression, with a face each', () => {

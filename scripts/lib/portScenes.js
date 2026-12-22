@@ -5,13 +5,21 @@
 
 /**
  * The only mockups that are ported: `source` is design/source/<source>.dc.html and `name` names the
- * components. Other mockups (whole screens, motion notes) have no scene art of their own.
+ * components. Other mockups (whole screens, motion notes) have no scene art of their own. A storyboard
+ * entry also names its `frame`: the aria-label of the one SVG it ports.
  *
  * A danger-stage source also lists `parts`: each `<g data-part="...">` group becomes its own component,
  * so parts can change (and later move) on their own. `rest` names the component for what no part holds.
  * The backdrop and cliff are the same in every stage, so only the calm mockup exports them.
+ *
+ * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
+ * without the art changing: left alone, `Move` draws its children as they are.
  */
 const STAGE_PARTS = ['sky', 'crocodile', 'effects', 'hero'];
+function failFrame(frame, parts) {
+  const name = `FilmyFail${frame[0].toUpperCase()}${frame.slice(1)}`;
+  return { source: 'FilmyFailBeat', frame: `Filmy scene frame: ${frame}`, name, parts };
+}
 const SCENES = [
   { source: 'Cricket', name: 'Cricket' },
   { source: 'CricketLose', name: 'CricketLose' },
@@ -21,6 +29,12 @@ const SCENES = [
   { source: 'FilmyDanger', name: 'FilmyDanger', parts: STAGE_PARTS },
   { source: 'FilmyLastLife', name: 'FilmyLastLife', parts: STAGE_PARTS },
   { source: 'FilmyUneasy', name: 'FilmyUneasy', parts: STAGE_PARTS },
+  // The fail beat's frames (#189). The sky, backdrop and cliff stay those of the stage stills.
+  failFrame('slip', ['effects', 'hero']),
+  failFrame('fall', ['effects', 'hero']),
+  failFrame('splash', ['crocodile', 'effects']),
+  failFrame('gulp', ['crocodile', 'effects']),
+  failFrame('gone', ['crocodile', 'effects']),
   { source: 'Khana', name: 'Khana' },
   { source: 'KhanaLose', name: 'KhanaLose' },
   { source: 'KhanaWin', name: 'KhanaWin' },
@@ -108,6 +122,9 @@ function splitParts(body) {
 function convert(body, indent) {
   const out = [];
   let depth = 0;
+  /** For each open group: whether it has a `<G>` and a `<Move>` to close. */
+  const open = [];
+  const line = (text) => out.push(`${indent}${'  '.repeat(depth)}${text}`);
   const re = /<(\/)?([a-z]+)([^>]*?)(\/)?>/g;
   let m;
   while ((m = re.exec(body))) {
@@ -115,27 +132,52 @@ function convert(body, indent) {
     const Comp = TAGS[tag];
     if (!Comp) throw new Error(`Unsupported SVG tag <${tag}>`);
     if (closing) {
-      depth -= 1;
-      if (tag === 'g') out.push(`${indent}${'  '.repeat(depth)}</G>`);
+      if (tag !== 'g') continue;
+      const group = open.pop();
+      if (group.g) {
+        depth -= 1;
+        line('</G>');
+      }
+      if (group.move) {
+        depth -= 1;
+        line('</Move>');
+      }
       continue;
     }
-    const attrs = [...rawAttrs.matchAll(/([a-zA-Z-]+)="([^"]*)"/g)]
+    const pairs = [...rawAttrs.matchAll(/([a-zA-Z-]+)="([^"]*)"/g)];
+    const move = pairs.find(([, k]) => k === 'data-move')?.[2];
+    const attrs = pairs
+      .filter(([, k]) => k !== 'data-move')
       .map(([, k, v]) => `${camel(k)}="${v}"`)
       .join(' ');
     // Look ahead: an element immediately closed becomes self-closing JSX.
     const rest = body.slice(re.lastIndex);
     const immediatelyClosed = new RegExp(`^\\s*</${tag}>`).exec(rest);
-    if (selfClosing || (tag !== 'g' && immediatelyClosed)) {
-      out.push(`${indent}${'  '.repeat(depth)}<${Comp} ${attrs} />`);
-      if (immediatelyClosed) re.lastIndex += immediatelyClosed[0].length;
-      continue;
-    }
-    if (tag === 'g' && immediatelyClosed) {
+    if (tag === 'g' && !selfClosing && immediatelyClosed) {
       re.lastIndex += immediatelyClosed[0].length;
       continue;
     }
-    out.push(`${indent}${'  '.repeat(depth)}<${Comp}${attrs ? ' ' + attrs : ''}>`);
-    depth += 1;
+    const leaf = selfClosing || immediatelyClosed;
+    if (move) {
+      line(`<Move name="${move}">`);
+      depth += 1;
+    }
+    if (leaf) {
+      line(`<${Comp} ${attrs} />`);
+      if (immediatelyClosed) re.lastIndex += immediatelyClosed[0].length;
+      if (move) {
+        depth -= 1;
+        line('</Move>');
+      }
+      continue;
+    }
+    // A group that only marks what moves needs no `<G>` of its own.
+    const g = tag !== 'g' || !move || attrs !== '';
+    if (g) {
+      line(`<${Comp}${attrs ? ' ' + attrs : ''}>`);
+      depth += 1;
+    }
+    open.push({ g, move: Boolean(move) });
   }
   return out;
 }
@@ -143,7 +185,8 @@ function convert(body, indent) {
 /** One component file for a scene entry, from its mockup's HTML. */
 function portScene(scene, html) {
   const { source, name } = scene;
-  const m = html.match(/<svg[^>]*viewBox="0 0 366 (\d+)"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/svg>/);
+  const wanted = scene.frame ?? '[^"]*';
+  const m = html.match(new RegExp(`<svg[^>]*viewBox="0 0 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
   if (!m) throw new Error(`No scene SVG in ${source}.dc.html`);
   const [, height, label, rawBody] = m;
   let stripped = rawBody;
@@ -162,8 +205,9 @@ function portScene(scene, html) {
   const used = new Set();
   for (const piece of pieces) for (const t of piece.body.matchAll(/<([a-z]+)/g)) used.add(TAGS[t[1]]);
   const doc = `/** ${label}${STRIP[name] ? ' (live parts drawn separately)' : ''} */\n`;
+  const moves = (body) => body.includes('data-move=');
   const components = pieces.map(
-    ({ comp, body }) => `export function ${comp}() {
+    ({ comp, body }) => `export function ${comp}(${moves(body) ? '{ Move = Still }: MoveProps' : ''}) {
   return (
     <>
 ${convert(body, '      ').join('\n')}
@@ -174,7 +218,7 @@ ${convert(body, '      ').join('\n')}
   );
   return `${GENERATED_HEADER} from design/source/${source}.dc.html. Do not edit.
 import { ${[...used].sort().join(', ')} } from 'react-native-svg';
-
+${pieces.some(({ body }) => moves(body)) ? "\nimport { Still, type MoveProps } from '../move';\n" : ''}
 ${doc}${components.join('\n')}
 export const ${name}SceneHeight = ${height};
 export const ${name}SceneLabel = ${JSON.stringify(label)};

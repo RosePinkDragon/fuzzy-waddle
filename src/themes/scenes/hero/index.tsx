@@ -119,27 +119,28 @@ export interface HeroPose {
   /** Centre of the head. */
   head: Point;
   hands: readonly [Point, Point];
-  /** One path holding the arms, body and legs. */
-  limbs: string;
+  /** The arms, body and legs: one path, or one each for parts that move on their own (#189). */
+  limbs: string | readonly string[];
 }
 
 /** The hero in one pose, bare: a theme draws its costume over him without changing the head or face. */
 export function HeroFigure({ expression, head: [x, y], hands, limbs }: HeroPose) {
   const look = HERO_LOOKS[expression];
   const rim = (HERO.outline - HERO.line) / 2;
-  const limbPath = (color: string, width: number) => (
-    <Path d={limbs} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
-  );
+  const limbPaths = (color: string, width: number) =>
+    [limbs].flat().map((d) => (
+      <Path key={`${color} ${d}`} d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+    ));
   const handDots = (color: string, r: number) =>
     hands.map(([hx, hy]) => <Circle key={`${color} ${hx} ${hy}`} cx={hx} cy={hy} r={r} fill={color} />);
 
   return (
     <>
-      {limbPath(HERO.ink, HERO.outline)}
+      {limbPaths(HERO.ink, HERO.outline)}
       <Circle cx={x} cy={y} r={HERO.headR + rim} fill={HERO.ink} />
       {handDots(HERO.ink, HERO.handR + rim)}
       <Path d={look.scarf.d} transform={`translate(${n(x + look.scarf.at[0])} ${n(y + look.scarf.at[1])})`} fill={HERO.scarf} />
-      {limbPath(HERO.cream, HERO.line)}
+      {limbPaths(HERO.cream, HERO.line)}
       {handDots(HERO.cream, HERO.handR)}
       <Circle cx={x} cy={y} r={HERO.headR} fill={HERO.cream} />
       {look.face(x, y)}
