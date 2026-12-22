@@ -23,6 +23,7 @@
  * Challenges never come here (see `hooks/useChallenge`).
  */
 import { SOLVED_PAUSE_MS } from '@/game/config';
+import { livesBeat, type LivesBeat } from '@/game/danger';
 import type { PowerUpEffect, PowerUpSlot } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
 import { CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
@@ -101,6 +102,18 @@ export interface RunSnapshot {
   isNewBest: boolean;
 }
 
+/** What a guess did, and the beat it earned (`livesBeat`). */
+export interface PressOutcome {
+  result: GuessResult;
+  beat: LivesBeat | null;
+}
+
+/** What a power-up did, and the beat it earned. */
+export interface PowerOutcome {
+  effect: PowerUpEffect;
+  beat: LivesBeat | null;
+}
+
 export interface RunControllerOptions {
   store?: RunStore;
   pauseMs?: number;
@@ -117,8 +130,10 @@ export interface RunController {
   leave(): void;
   /** The app came back: re-open once and adopt the result. Repeated calls share one open. */
   return(): Promise<void>;
-  press(letter: string): Promise<GuessResult | null>;
-  usePower(slot: PowerUpSlot): Promise<PowerUpEffect | null>;
+  /** Null when the guess was dropped or ignored. */
+  press(letter: string): Promise<PressOutcome | null>;
+  /** Null when the power-up was dropped or did nothing. */
+  usePower(slot: PowerUpSlot): Promise<PowerOutcome | null>;
   /** From the milestone screen: draw the next word. */
   keepPlaying(): Promise<void>;
   /** From a finished run: start a new one. */
@@ -227,7 +242,7 @@ export function createRunController(
   function act<R = null>(
     action: SessionAction,
     allowed: (doc: SlotDoc) => boolean,
-    pick?: (result: Extract<ActResult, { kind: 'saved' | 'unsaved' }>) => R,
+    pick?: (result: Extract<ActResult, { kind: 'saved' | 'unsaved' }>, before: SlotDoc) => R,
   ): Promise<R | null> {
     const forRun = snapshot.doc?.runId;
     const forEpoch = epoch;
@@ -243,7 +258,7 @@ export function createRunController(
           notice: result.doc.runId === doc.runId ? snapshot.notice : null,
         });
         armSolved();
-        return pick ? pick(result) : null;
+        return pick ? pick(result, doc) : null;
       }
       if (result.kind === 'empty') {
         // The pool has no word to draw (it emptied mid-run): nothing to play or wait for.
@@ -317,9 +332,20 @@ export function createRunController(
       return run;
     },
 
-    press: (letter) => act({ type: 'guess', letter }, (d) => !d.terminal && d.run.status === 'playing', (r) => r.guess ?? null),
+    // The beat compares the document this action was made on with its result, so nothing else can fire one.
+    press: (letter) =>
+      act(
+        { type: 'guess', letter },
+        (d) => !d.terminal && d.run.status === 'playing',
+        (r, before) => (r.guess ? { result: r.guess, beat: livesBeat(before.run, r.doc.run, before.rules.config) } : null),
+      ),
 
-    usePower: (slot) => act({ type: 'power', slot }, (d) => !d.terminal && d.run.status === 'playing', (r) => r.effect ?? null),
+    usePower: (slot) =>
+      act(
+        { type: 'power', slot },
+        (d) => !d.terminal && d.run.status === 'playing',
+        (r, before) => (r.effect ? { effect: r.effect, beat: livesBeat(before.run, r.doc.run, before.rules.config) } : null),
+      ),
 
     async keepPlaying() {
       await act({ type: 'continue' }, (d) => !d.terminal && d.run.status === 'milestone');

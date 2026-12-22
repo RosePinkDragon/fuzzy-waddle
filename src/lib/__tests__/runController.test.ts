@@ -202,9 +202,9 @@ describe('queued actions', () => {
   it('returns the guess and the effect so the screen can react', async () => {
     const { controller } = make(new FakeStorage());
     await controller.start();
-    expect(await controller.press(wrongLetters(controller)[0])).toBe('wrong');
-    expect(await controller.press(rightLetters(controller)[0])).toBe('correct');
-    expect(await controller.usePower(0)).toMatchObject({ slot: 0 });
+    expect(await controller.press(wrongLetters(controller)[0])).toEqual({ result: 'wrong', beat: null });
+    expect(await controller.press(rightLetters(controller)[0])).toEqual({ result: 'correct', beat: null });
+    expect(await controller.usePower(0)).toMatchObject({ effect: { slot: 0 } });
   });
 
   it('drops a press that arrives for a word that is already solved', async () => {
@@ -558,6 +558,27 @@ describe('stale on the same run', () => {
     expect(calls.act.filter((a) => a.startsWith('continue'))).toEqual(['continue:empty']);
     await wait(5 * PAUSE);
     expect(calls.act.filter((a) => a.startsWith('continue'))).toEqual(['continue:empty']);
+  });
+});
+
+describe('lives beats follow the saved rules (#116)', () => {
+  // Live Medium has 7 lives and Hard 5, so these differ from the live max in both directions.
+  it.each([
+    ['medium', 5],
+    ['hard', 7],
+  ] as const)('fires lastLife only at one life on a %s run saved with %i lives', async (difficulty, lives) => {
+    const storage = new FakeStorage();
+    await make(storage, { difficulty }).controller.start();
+    const key = keys.run('filmy', difficulty);
+    const saved = JSON.parse(storage.data.get(key)!);
+    saved.rules.config.lives[difficulty] = lives;
+    storage.data.set(key, JSON.stringify(saved));
+
+    const { controller } = make(storage, { difficulty });
+    await controller.start();
+    const beats = [];
+    for (const letter of wrongLetters(controller).slice(0, lives - 1)) beats.push((await controller.press(letter))?.beat);
+    expect(beats).toEqual([...Array(lives - 2).fill(null), 'lastLife']);
   });
 });
 

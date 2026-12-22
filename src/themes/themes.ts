@@ -10,6 +10,8 @@ import { cricketScenes, filmyScenes, khanaScenes, safarScenes, tyoharScenes } fr
 import type { Theme } from './types';
 
 const STAMP = { winSize: 28, winRotate: -6, loseSize: 28 };
+/** The same in every theme (the #109 mockups), so the last life always reads alike. */
+const LAST_LIFE = { bg: '#FF5A64', text: '#2A0710', halo: 'rgba(255, 90, 100, 0.35)' };
 
 export const THEMES: Record<ThemeId, Theme> = {
   filmy: {
@@ -29,6 +31,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       keyRight: { bg: '#F2B33D', text: '#2A0710' },
       keyWrong: { bg: '#3A1018', text: '#B98C92' },
       winStamp: '#F28C28',
+      lastLife: LAST_LIFE,
       card: { bg: '#FFF4DC', text: '#2A0710', label: '#8A1C2B', dash: '#D9B98A', foot: '#6B2A33' },
     },
     scene: {
@@ -68,6 +71,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       keyRight: { bg: '#F2B705', text: '#2B1606' },
       keyWrong: { bg: '#3A1E0A', text: '#C49A6C' },
       winStamp: '#F2B705',
+      lastLife: LAST_LIFE,
       card: { bg: '#FFF4DC', text: '#2B1606', label: '#9A2A14', dash: '#D9B98A', foot: '#6B3A16' },
     },
     scene: {
@@ -107,6 +111,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       keyRight: { bg: '#F5A524', text: '#0F1E3D' },
       keyWrong: { bg: '#16264A', text: '#8FA3C7' },
       winStamp: '#F5A524',
+      lastLife: LAST_LIFE,
       card: { bg: '#F4F1E8', text: '#0F1E3D', label: '#8A4B00', dash: '#C9B98A', foot: '#2F4A80' },
     },
     scene: {
@@ -146,6 +151,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       keyRight: { bg: '#1F7A45', text: '#F4F1E8' },
       keyWrong: { bg: '#0F3622', text: '#86B597' },
       winStamp: '#E9F07A',
+      lastLife: LAST_LIFE,
       card: { bg: '#F4F1E8', text: '#0B2A1A', label: '#1F5A2E', dash: '#B9D3A8', foot: '#1F6B45' },
     },
     scene: {
@@ -185,6 +191,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       keyRight: { bg: '#FF9F1C', text: '#2A0E3A' },
       keyWrong: { bg: '#33124A', text: '#B892CF' },
       winStamp: '#FF9F1C',
+      lastLife: LAST_LIFE,
       card: { bg: '#FFF4E6', text: '#2A0E3A', label: '#8A2560', dash: '#E0C2D8', foot: '#6A2C8C' },
     },
     scene: {

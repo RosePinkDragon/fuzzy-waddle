@@ -366,6 +366,18 @@ class Shooter {
         await this.shot(`${theme}-win`);
       }
     }
+    if (want.has('game')) {
+      await this.attempt(`${theme}-game-last-life`, async () => {
+        await this.freshStorage();
+        await this.open(`/play/${theme}`, 'game-screen');
+        const answer = await this.currentAnswer();
+        // Six misses leave one of Classic's seven lives.
+        await this.press([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => !answer.includes(l)).slice(0, 6));
+        await this.page.waitForSelector(byTestId('lives-sign-last'));
+        await this.settle();
+        await this.shot(`${theme}-game-last-life`);
+      });
+    }
     if (want.has('flop')) {
       await this.freshStorage();
       await this.open(`/play/${theme}`, 'game-screen');

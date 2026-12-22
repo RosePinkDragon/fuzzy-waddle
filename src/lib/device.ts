@@ -1,5 +1,5 @@
 /**
- * Small platform helpers shared by the run hooks: the wrong-guess haptic, the
+ * Small platform helpers shared by the run hooks: the wrong-guess and last-life haptics, the
  * test hook that exposes the current run, and the app lifecycle (leave and
  * return) in one shape for native and web.
  *
@@ -13,6 +13,12 @@ import type { RunState } from '@/game/run';
 export function wrongHaptic(): void {
   if (Platform.OS === 'web') return;
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+}
+
+/** The guess that leaves one life gets this stronger buzz instead. Web can't buzz; it pulses the scene. */
+export function lastLifeHaptic(): void {
+  if (Platform.OS === 'web') return;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
 }
 
 /** Test builds expose the current answer so browser tests can play a run. */

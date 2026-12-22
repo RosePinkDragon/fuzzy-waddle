@@ -25,6 +25,7 @@ This sheet points at values rather than copying them. List conflicts under Disag
 | Screen | Mockup | Built in |
 |---|---|---|
 | Game (×5) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` | `src/screens/GameView.tsx` |
+| Danger stage cues (#116, all themes): `LastLifePulse`, `FilmyLastLife`, `FilmyFailBeat`, `FilmyStageMotion` | Last-life sign and pulse, relief and fail beat timing. The stage and fail art is #117 | `LivesSign`, `useBeatMotion.ts`, `GameView` |
 | Win, the milestone screen (×5) | `Win`, `KhanaWin`, … | `src/screens/MilestoneView.tsx` |
 | Flop (×5) | `Lose`, `KhanaLose`, … | `src/screens/FlopView.tsx` |
 | Saved-run states (×5 themes); the difficulty picker in these mockups was removed (#169) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/components/Notice.tsx` (the picker route is gone, #169), `GameView` (the unsaved strip) |
@@ -41,6 +42,8 @@ This sheet points at values rather than copying them. List conflicts under Disag
   - **Mark counts (#167):** a 7-life run (Classic and Adventure) shows 7 marks with none locked. A challenge keeps 9 marks, with its word tier's lives live and the rest locked (Easy 9 and none, Medium 7 and 2, Hard 5 and 4). `signMarkCount(savedLives)` in `difficulty.ts` picks the count: 7 for a saved 7-life run, otherwise 9. `lifeMarks` takes a mark count.
   - **Filmy** spells its sign with letters: `PICTURE` for 7 marks, `BOLLYWOOD` for 9 (`lives.runGroups` and `lives.groups` in `themes.ts`).
   - **Tyohar** shows one diya per mark: a missing mark is no diya, so a 7-life run shows exactly 7, with the two end spots left empty and the row centred. A challenge shows 9.
+- **Last life** (#116): at 1 life the boxed sign takes a 2.5px border and puts "1 LEFT" in a filled tag, both in the `lastLife` token (the same in every theme), without changing size. On web the scene pulses once on the drop (`LAST_LIFE_PULSE` over `MOTION.pulseMs`); phones get a stronger buzz instead. Under reduce motion, web shows a still halo (`lastLife.halo`) while lives stay at 1.
+- **Motion keys** (`MOTION` in `src/themes/motion.ts`): `pulseMs`, `reliefMs` (the sign fades in when Undo adds a life; `reducedFadeMs` under reduce motion) and `failBeatMs` (for the #117 art; a test keeps it within `FLOP_DELAY_MS`). Scenes get `stage` and `animate` (`SceneProps`): with `animate` false, draw the stage still.
 - **Tiles:** sized between the `maxSize` and `minSize` defaults in `tileLayout.ts`. They wrap only at word breaks. `MilestoneView` passes its own `maxSize`.
 - **Keyboard:** QWERTY, with `KEY_HEIGHT` in `Keyboard.tsx`.
   - Correct keys take the accent and lock.

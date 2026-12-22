@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import type { ThemeCopy } from '@/copy/strings';
+import type { DangerStage } from '@/game/danger';
 import type { LifeMark } from '@/game/difficulty';
 import type { ThemeId } from '@/game/types';
 
@@ -52,6 +53,10 @@ export type LivesStyle =
 
 export interface SceneProps {
   marks: LifeMark[];
+  /** How much danger the run is in; art may draw it (#117). */
+  stage: DangerStage;
+  /** False on mount and on a new word: show `stage` as it is. True: a change of stage may animate. */
+  animate: boolean;
 }
 
 export interface ThemeScenes {
@@ -85,6 +90,8 @@ export interface Theme {
     keyRight: Pair;
     keyWrong: Pair;
     winStamp: string;
+    /** The lives sign on the last life: the border and filled tag (`bg`), the tag's text and the still halo. */
+    lastLife: Pair & { halo: string };
     card: { bg: string; text: string; label: string; dash: string; foot: string };
   };
   scene: {
