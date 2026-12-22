@@ -14,6 +14,9 @@
  *
  * Text is not ported: a part that holds writing (Cricket's `board`) is left out of `parts`.
  *
+ * A source also lists `unposed` move names: a storyboard frame draws those parts where its moment has them, so
+ * their `transform` is dropped and the app's tracks pose them.
+ *
  * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
  * without the art changing: left alone, `Move` draws its children as they are.
  */
@@ -31,6 +34,12 @@ function bowledFrame(frame, parts) {
 function drsFrame(name, frame, parts, under) {
   return { source: 'CricketDRS', frame: `Cricket ${frame}:`, name, parts, ...(under && { rest: `${name}Under` }) };
 }
+/** A frame of Safar's fail storyboard (#215), labelled by its time. */
+function fallFrame(at, name, parts, unposed) {
+  return { source: 'SafarFailBeat', frame: `Safar fail frame at ${at} ms:`, name, parts, unposed };
+}
+const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7'];
+const LIMBS = ['legL', 'legR', 'armL', 'armR'];
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
   // is what moves in it. The stumps never change either, and the board is live text (`cricket/Board`).
@@ -84,7 +93,14 @@ const SCENES = [
     parts: ['tint', 'friends', 'ledge', 'wreckL', 'wreckR', 'rail', 'goat', 'hero', 'effects'],
   },
   { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'goat', 'hero'] },
-  { source: 'SafarLose', name: 'SafarLose' },
+  // The fall (#215): what changes in it, each variant from the first frame that has it. The valley, flags, posts,
+  // low cloud and last-life tint are the stages'. SafarFlop is the last frame 20 units lower under more sky, so
+  // only that sky and its label are ported.
+  fallFrame(0, 'SafarFailHang', ['friends', 'ledge', 'wreckL', 'wreckR', 'planks', 'hero'], PLANKS),
+  fallFrame(130, 'SafarFailSnap', ['rail', 'goat', 'snap', 'bag', 'hero'], ['rail', 'goat', 'bag', 'hero', ...LIMBS]),
+  fallFrame(620, 'SafarFailDrop', ['goat', 'hero'], ['hero', ...LIMBS]),
+  fallFrame(1200, 'SafarFailOut', ['rail', 'goat', 'bag', 'ghost']),
+  { source: 'SafarFlop', name: 'SafarFlop', parts: ['headroom'] },
   { source: 'SafarWin', name: 'SafarWin' },
   { source: 'Tyohar', name: 'Tyohar' },
   { source: 'TyoharLose', name: 'TyoharLose' },
@@ -226,6 +242,11 @@ function convert(body, indent) {
   return out;
 }
 
+/** Drops the `transform` of each group that moves under one of `names`. */
+function unpose(body, names) {
+  return body.replace(/<g\b[^>]*\bdata-move="([^"]*)"[^>]*>/g, (tag, name) => (names.includes(name) ? tag.replace(/ transform="[^"]*"/, '') : tag));
+}
+
 /** One component file for a scene entry, from its mockup's HTML. */
 function portScene(scene, html) {
   const { source, name } = scene;
@@ -241,6 +262,7 @@ function portScene(scene, html) {
   const label = fullLabel.replace(/ (Scoreboard:|All out, India|India \d).*$/, '');
   let stripped = rawBody;
   for (const re of STRIP[name] ?? []) stripped = stripped.replace(re, '');
+  if (scene.unposed) stripped = unpose(stripped, scene.unposed);
 
   let pieces = [{ comp: `${name}Scene`, body: stripped }];
   if (scene.parts) {

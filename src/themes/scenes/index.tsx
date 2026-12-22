@@ -11,6 +11,7 @@ import { CricketStadium } from './cricket/CricketGround';
 import { DiyaRow } from './DiyaRow';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
 import * as P from './ported';
+import { SafarFlop } from './safar/SafarFail';
 import { SafarGame, safarGameLabel } from './safar/SafarGame';
 import { SafarBackdrop } from './safar/SafarValley';
 
@@ -37,9 +38,11 @@ export const safarScenes: ThemeScenes = {
   Game: SafarGame,
   Backdrop: SafarBackdrop,
   Win: P.SafarWinScene,
-  Lose: P.SafarLoseScene,
-  labels: labels(safarGameLabel('calm'), P.SafarWinSceneLabel, P.SafarLoseSceneLabel),
+  Lose: SafarFlop,
+  labels: labels(safarGameLabel('calm'), P.SafarWinSceneLabel, safarGameLabel('out')),
   gameLabelFor: safarGameLabel,
+  // Nothing may grow or shrink as he falls (#215).
+  failUnzoomed: true,
   // Above the goat's horns and the hero's head at every stage (the crop line of SafarStages700).
   gameKeepTop: 74,
 };

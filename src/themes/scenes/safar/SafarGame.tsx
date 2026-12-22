@@ -2,7 +2,7 @@
  * The Safar game scene by danger stage (#118, #213): the rope bridge over the gorge, with each stage's friends,
  * deck, goat and hero from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/SafarStageMotion). The shared stage player draws it, over the valley's own clock
- * (`SafarValley`). At `out` the last life stays on until the fall is drawn (#215).
+ * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley.
  */
 import { memo, type ComponentType } from 'react';
 
@@ -12,9 +12,10 @@ import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
 import type { Loop, Offset } from '../hero/motion';
-import { drawn, useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
+import { useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
+import { SafarFail } from './SafarFail';
 import { ValleyClock, ValleyMove } from './SafarValley';
 
 type Slot = 'tint' | 'friends' | 'deck' | 'ledge' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
@@ -191,7 +192,7 @@ const SAFAR: StagedScene<Slot> = {
 
 /** What the scene is called to screen readers. */
 export function safarGameLabel(stage: DangerStage): string {
-  return STILLS[drawn(stage)].label;
+  return stage === 'out' ? P.SafarFlopSceneLabel : STILLS[stage].label;
 }
 
 function SafarStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
@@ -225,7 +226,11 @@ const SafarArt = memo(
     return (
       <ValleyClock running={!reduced}>
         <P.SafarCalmValleyScene Move={ValleyMove} />
-        <SafarStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+        {stage === 'out' ? (
+          <SafarFail animate={animate} reduced={reduced} flags={<P.SafarCalmFlagsScene Move={ValleyMove} />} />
+        ) : (
+          <SafarStages shown={stage} animate={animate} reduced={reduced} />
+        )}
         <P.SafarCalmLowcloudScene Move={ValleyMove} />
       </ValleyClock>
     );

@@ -76,6 +76,24 @@ describe('port-scenes', () => {
     );
   });
 
+  // #215: a storyboard frame draws a part where its moment has it; the app poses it from the art as drawn.
+  it("drops the transform of the parts a scene lists as unposed, and keeps every other", () => {
+    const svg = (body: string) => `<svg viewBox="0 0 366 200" aria-label="Safar fail frame at 620 ms: x">${body}</svg>`;
+    const body =
+      '<g data-part="goat"><g transform="kept" data-move="goat"><path d="g"></path></g></g>' +
+      '<g data-part="hero"><g transform="posed" data-move="hero"><g transform="inner"><path d="h"></path></g></g></g>';
+    const drop = SCENES.find((s) => s.name === 'SafarFailDrop')!;
+    expect(drop.unposed).toContain('hero');
+    expect(drop.unposed).not.toContain('goat');
+    const files = portScenes((source: string) =>
+      source === 'SafarFailBeat' ? [0, 130, 1200].map((at) => read(source).match(new RegExp(`<svg[^>]*aria-label="Safar fail frame at ${at} ms:[\\s\\S]*?</svg>`))![0]).join('') + svg(body) : read(source),
+    );
+    const art = files.get('SafarFailDropScene.tsx')!;
+    expect(art).toContain('<G transform="kept">');
+    expect(art).toContain('<G transform="inner">');
+    expect(art).not.toContain('posed');
+  });
+
   // Only the calm mockup exports these, so an edit to them elsewhere would never reach the app.
   it('has one backdrop and one cliff across the four stage mockups', () => {
     const still = (source: string) => {

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import type { Beat } from '@/hooks/useBeat';
 import { LAST_LIFE_PULSE, MOTION, RELIEF_FADE_FROM } from '@/themes/motion';
@@ -14,8 +14,9 @@ import { timing } from './motion';
 /**
  * Animated styles for the scene region and the lives sign. A beat plays once, when its `n` changes: one
  * that was already there when the screen mounted is old news and stays still. Neither style blocks touches.
+ * While `unzoomed`, a zoom still playing is stopped at once and the scene is its own size (#215).
  */
-export function useBeatMotion(beat: Beat | null, reduced: boolean) {
+export function useBeatMotion(beat: Beat | null, reduced: boolean, unzoomed = false) {
   const scale = useSharedValue(1);
   const signOpacity = useSharedValue(1);
   const played = useRef(beat?.n);
@@ -32,6 +33,12 @@ export function useBeatMotion(beat: Beat | null, reduced: boolean) {
       signOpacity.set(withTiming(1, timing(reduced ? MOTION.reducedFadeMs : MOTION.reliefMs)));
     }
   }, [beat, reduced, scale, signOpacity]);
+
+  useEffect(() => {
+    if (!unzoomed) return;
+    cancelAnimation(scale);
+    scale.set(1);
+  }, [unzoomed, scale]);
 
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const signStyle = useAnimatedStyle(() => ({ opacity: signOpacity.get() }));

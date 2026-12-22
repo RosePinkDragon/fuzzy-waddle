@@ -125,10 +125,11 @@ describe('the Safar stages', () => {
     expect(THEMES.safar.scenes.gameLabelFor!(stage)).toBe(mockupSvg(stage)[1]);
   });
 
-  it('keeps the last life on screen once the lives are gone, until the fall is drawn', async () => {
+  it('takes the stages away once the lives are gone, for the fall', async () => {
     await render(scene('out'));
-    expect(mounted('hero')).toEqual(['lastLife']);
-    expect(safarGameLabel('out')).toBe(safarGameLabel('lastLife'));
+    for (const slot of ['hero', 'goat', 'rail', 'friends']) expect(mounted(slot)).toEqual([]);
+    expect(safarGameLabel('out')).toBe(THEMES.safar.scenes.labels.lose);
+    expect(safarGameLabel('out')).not.toBe(safarGameLabel('lastLife'));
     expect(THEMES.safar.scenes.labels.game).toBe(safarGameLabel('calm'));
   });
 
@@ -207,7 +208,8 @@ describe('the Safar loops', () => {
 
   it('has a loop for every part the art marks to move, bar the walking goat and the train, which runs on its own', () => {
     const dir = path.resolve(__dirname, '../scenes/ported');
-    const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    // The fall's parts move on tracks, not loops: safarFall.test.tsx.
+    const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar') && !f.startsWith('SafarFail')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
     const marked = new Set([...art.join('').matchAll(/<Move name="(\w+)">/g)].map((m) => m[1]));
     const looped = new Set([VALLEY_LOOPS, ...STILL_STAGES.map((s) => SAFAR_LOOPS[s].parts)].flatMap(Object.keys));
     expect([...looped, 'goat', 'train'].sort()).toEqual([...marked].sort());

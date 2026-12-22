@@ -63,7 +63,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const wordKey = `${levelOf(run)}:${play.word.id}`;
   const animate = useSceneAnimate(wordKey, left);
   const reduced = useReduceMotion();
-  const { sceneStyle, signStyle } = useBeatMotion(beat, reduced);
+  const { sceneStyle, signStyle } = useBeatMotion(beat, reduced, stage === 'out' && theme.scenes.failUnzoomed);
   const rungs = rules ? ladderOf(rules) : ladder;
   const signAbove = sceneHeight < SIGN_INSIDE_MIN;
   const playing = run.status === 'playing';
