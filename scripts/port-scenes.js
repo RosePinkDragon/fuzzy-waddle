@@ -7,7 +7,7 @@
  *
  * The output is generated: edit the mockup (or the script), not the output.
  * The list of scene mockups and the conversion are in scripts/lib/portScenes.js.
- * Parts of a scene that react to game state (Tyohar's diyas) are stripped
+ * Parts of a scene that follow game state (Tyohar's diyas and fuse) are left out
  * there and drawn by hand-written components instead.
  */
 const fs = require('fs');
