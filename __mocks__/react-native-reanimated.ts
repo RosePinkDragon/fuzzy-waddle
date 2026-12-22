@@ -8,7 +8,7 @@
  * `reduceMotionV` (the field the real builders use). A shared value keeps what it was last set to, nothing
  * moves over time, and every `set` is listed in `sharedValueSets`. Each `useAnimatedProps` result is listed in
  * `animatedPropsResults`, its worklet in `animatedPropsUpdaters` and each cancelled shared value in
- * `cancelled` (#189).
+ * `cancelled` (#189), and each derived value's worklet in `derivedUpdaters` (#224).
  */
 const { View } = jest.requireActual('react-native');
 const { useState } = jest.requireActual('react');
@@ -60,6 +60,14 @@ export function useSharedValue<T>(initial: T) {
     };
   });
   return shared;
+}
+
+/** The worklets behind derived values. A derived value is worked out each time it is read. */
+export const derivedUpdaters: unknown[] = [];
+
+export function useDerivedValue<T>(updater: () => T) {
+  derivedUpdaters.push(updater);
+  return { get: updater };
 }
 
 export const useAnimatedStyle = <T,>(style: () => T) => style();

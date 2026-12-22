@@ -117,7 +117,8 @@ const SCENES = [
   { source: 'SafarWin', name: 'SafarWin' },
   // Tyohar's stages (#223). `backdrop` never moves, and it, `sky`, `lamps`, `street`, `string` and `bomb` are the
   // same in every stage, so only calm exports them. The diyas and the fuse follow the lives, so they are drawn live
-  // (`DiyaRow`, `tyohar/Fuse`), and one `spark` moves along the fuse. `fireworks` comes later.
+  // (`DiyaRow`, `tyohar/Fuse`), and one `spark` moves along the fuse. `fireworks` are drawn from their recipe
+  // (`tyohar/fireworks`), not ported.
   { source: 'TyoharCalm', name: 'TyoharCalm', parts: ['backdrop', 'sky', 'lamps', 'street', 'string', 'monkey', 'bomb', 'hero'] },
   { source: 'TyoharDanger', name: 'TyoharDanger', parts: ['monkey', 'hero', 'effects'] },
   { source: 'TyoharLastLife', name: 'TyoharLastLife', parts: ['tint', 'monkey', 'hero', 'effects'] },

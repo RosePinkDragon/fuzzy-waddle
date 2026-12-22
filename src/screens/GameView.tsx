@@ -91,6 +91,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
+  const Sky = theme.scenes.Sky;
   // Always there: the run has a word on screen.
   const facts = sceneFacts(run, rules?.config)!;
   const moment = useSceneMoment(wordKey, facts);
@@ -142,6 +143,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           testID="game-scene"
           keepHeight={keepHeight}
           backdrop={Backdrop && <Backdrop />}
+          sky={Sky && <Sky />}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
           <Scene marks={marks} stage={stage} animate={animate} facts={facts} moment={moment} />

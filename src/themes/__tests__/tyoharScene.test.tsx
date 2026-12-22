@@ -115,7 +115,7 @@ const art = (markup: string) => ({
 const MOTION_VALUES = JSON.parse(/<!-- motion values\s*([\s\S]*?)-->/.exec(source('TyoharStageMotion'))![1]);
 
 describe('the Tyohar stages', () => {
-  // Path for path and in order, diyas and fuse included. Fireworks come in a later slice.
+  // Path for path and in order, diyas and fuse included. The fireworks are tested in tyoharFireworks.
   it.each(STILL_STAGES)('draws the %s still as the mockup has it', async (stage) => {
     await render(scene(stage, run(LIVES[stage])));
     const parts = splitParts(mockupSvg(stage)[2]).parts as Record<string, string>;

@@ -13,6 +13,8 @@ interface SceneBoxProps {
   children: ReactNode;
   /** Art that never moves, drawn on its own `Svg` behind `children`, so it isn't redrawn with them. */
   backdrop?: ReactNode;
+  /** Art that moves on its own, on a third `Svg` between `backdrop` and `children`. */
+  sky?: ReactNode;
   /** Absolutely positioned things on top of the art (lives sign, stamps). */
   overlay?: ReactNode;
   /** The art is never drawn shorter than this many px, so a shorter box loses its bottom, not its top. */
@@ -30,7 +32,7 @@ interface SceneBoxProps {
  * from the top when the box is shorter (SVG "xMidYMax slice"). With `fit`, a short
  * box gets narrower instead, so the whole picture stays in view.
  */
-export function SceneBox({ artHeight, bg, border, label, children, backdrop, overlay, keepHeight, fit, shortLift = 0, style, testID }: SceneBoxProps) {
+export function SceneBox({ artHeight, bg, border, label, children, backdrop, sky, overlay, keepHeight, fit, shortLift = 0, style, testID }: SceneBoxProps) {
   // The room the screen leaves for the scene, measured only when the scene has to fit in it.
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const short = fit && room ? shortFit(room, artHeight, border?.width ?? 0) : null;
@@ -40,16 +42,22 @@ export function SceneBox({ artHeight, bg, border, label, children, backdrop, ove
       {children}
     </Svg>
   );
-  const art = backdrop ? (
-    <>
-      <View style={StyleSheet.absoluteFill} aria-hidden testID="scene-backdrop">
-        <Svg {...crop}>{backdrop}</Svg>
+  const behind = (art: ReactNode, id: string) =>
+    art ? (
+      <View style={StyleSheet.absoluteFill} aria-hidden testID={id}>
+        <Svg {...crop}>{art}</Svg>
       </View>
-      <View style={StyleSheet.absoluteFill}>{picture}</View>
-    </>
-  ) : (
-    picture
-  );
+    ) : null;
+  const art =
+    backdrop || sky ? (
+      <>
+        {behind(backdrop, 'scene-backdrop')}
+        {behind(sky, 'scene-sky')}
+        <View style={StyleSheet.absoluteFill}>{picture}</View>
+      </>
+    ) : (
+      picture
+    );
   const box = (
     <View
       testID={fit && testID ? `${testID}-box` : testID}
