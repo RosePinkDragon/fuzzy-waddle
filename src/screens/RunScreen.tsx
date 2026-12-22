@@ -32,11 +32,12 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   const game = useRun(scope, mode);
   const { run, doc } = game;
   // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads).
-  const theme = themeFor(scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope);
+  const category = scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope;
+  const theme = themeFor(category);
   const { share, prompt } = useChallengeShare(theme);
 
   // Hold the game screen briefly when the last life goes, then show the flop.
-  const showFlop = useFlopDelay(run?.status === 'over');
+  const showFlop = useFlopDelay(run?.status === 'over', category);
 
   const home = () => router.replace('/');
 
