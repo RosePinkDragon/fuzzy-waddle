@@ -97,12 +97,14 @@ const SCENES = [
     parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'hero', 'effects'],
   },
   { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'hero'] },
-  // The Undo repair (#216): the art the stage stills don't have, and each rope's glow. The rest of
-  // SafarUndoWinArt is the win's (#217).
+  // The Undo repair (#216) and the win (#217): the art the stage stills don't have, and each rope's glow.
   repairFrame('repair', 'SafarRepair', ['friends', 'rope', 'planks', 'goat', 'spit', 'hero', 'sparks']),
   repairFrame('glow calm', 'SafarGlowCalm', ['glow']),
   repairFrame('glow uneasy', 'SafarGlowUneasy', ['glow']),
   repairFrame('glow danger', 'SafarGlowDanger', ['glow']),
+  repairFrame('run', 'SafarRun', ['kicks', 'hero']),
+  repairFrame('leap', 'SafarLeap', ['hero']),
+  repairFrame('party', 'SafarParty', ['fireworks', 'petals', 'hero']),
   // The fall (#215): what changes in it, each variant from the first frame that has it. The valley, flags, posts,
   // low cloud and last-life tint are the stages'. SafarFlop is the last frame 20 units lower under more sky, so
   // only that sky and its label are ported.

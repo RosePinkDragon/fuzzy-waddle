@@ -116,5 +116,24 @@ export const SAFAR_UNDO_BEAT = Object.freeze([
   { frame: 'to', share: 110 / 360 },
 ] as const);
 
+/**
+ * Safar's win (#217, design/source/SafarUndoWin.tracks.js), on `winBeatMs`: the stage, the run, the leap and
+ * the knee slide. From the last life the bridge mends before the run.
+ */
+export const SAFAR_WIN_BEAT = Object.freeze([
+  { frame: 'from', share: 60 / 1100 },
+  { frame: 'run', share: 320 / 1100 },
+  { frame: 'leap', share: 300 / 1100 },
+  { frame: 'kneel', share: 420 / 1100 },
+] as const);
+
+export const SAFAR_WIN_LAST_LIFE_BEAT = Object.freeze([
+  { frame: 'from', share: 30 / 1100 },
+  { frame: 'mend', share: 160 / 1100 },
+  { frame: 'run', share: 190 / 1100 },
+  { frame: 'leap', share: 300 / 1100 },
+  { frame: 'kneel', share: 420 / 1100 },
+] as const);
+
 /** The opacity the lives sign fades up from on a relief beat. */
 export const RELIEF_FADE_FROM = 0.3;
