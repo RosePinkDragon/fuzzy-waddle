@@ -171,10 +171,11 @@ const clocks = () =>
   (derivedUpdaters as Updater<number>[]).flatMap((update) =>
     Object.values(update.__closure as object).filter((v): v is Shared => isPass(v?.get?.())),
   );
-type Props = { matrix?: number[]; d?: string; fill?: string };
+type Props = { matrix?: number[]; opacity?: number; d?: string; fill?: string };
 /** What launcher `i` draws now: where, and its three paths. */
 const drawnBy = (i: number) => {
   const [place, ...paths] = (animatedPropsUpdaters as Updater<Props>[]).slice(i * 4, i * 4 + 4).map((update) => update());
+  expect(place.opacity).toBe(1);
   return { matrix: place.matrix, paths: paths.map((p) => [p.d, p.fill]) };
 };
 const shown = (i: number) => drawnBy(i).paths.filter(([d]) => d !== '');
