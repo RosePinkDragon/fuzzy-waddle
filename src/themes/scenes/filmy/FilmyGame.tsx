@@ -12,7 +12,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
-import { Moving, useStageChange, useStageLoop, type Loop, type Offset } from '../hero/motion';
+import { Moving, useStageChange, useStageLoop, type Loop, type Offset, type StageClock } from '../hero/motion';
 import type { MoveProps } from '../move';
 import * as P from '../ported';
 import { FilmyFail } from './FilmyFail';
@@ -128,7 +128,7 @@ export const filmyGameLabel = (stage: DangerStage): string => STILLS[drawn(stage
 /** What a moving part inside a layer needs to know about it. */
 const LayerContext = createContext<{
   stage: Drawn;
-  clock: SharedValue<number>;
+  clock: StageClock;
   presence: SharedValue<number>;
   croc?: Offset;
 } | null>(null);
@@ -153,7 +153,7 @@ interface LayerProps {
   /** The other stage of a change that is playing: the layer fades. Null: it is set at once. */
   other: Drawn | null;
   ms: number;
-  clock: SharedValue<number>;
+  clock: StageClock;
   reduced: boolean;
   children: ReactNode;
 }

@@ -2,6 +2,9 @@
  * How the hero's scenes move (#189), for Filmy now and later themes. A scene has one repeating clock for
  * its stage's loop, and each moving part derives only a transform and an opacity from it, on the UI thread:
  * no path is redrawn and nothing re-renders per frame. At rest every part is exactly its still.
+ *
+ * react-native-svg's native group can drop a `matrix` on a later React commit once its animation has
+ * settled, so a part must settle as its still or invisible.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -11,7 +14,6 @@ import Animated, {
   ReduceMotion,
   useAnimatedProps,
   useSharedValue,
-  withDelay,
   withRepeat,
   withTiming,
   type SharedValue,
@@ -72,10 +74,16 @@ export function groupProps(matrix: number[], opacity: number): { opacity: number
 
 export const AnimatedG = Animated.createAnimatedComponent(G);
 
+/** The scene's loop clock: where the cycle is (0 to 1), and how much of each loop's amounts shows (0 to 1). */
+export interface StageClock {
+  phase: SharedValue<number>;
+  amplitude: SharedValue<number>;
+}
+
 interface MovingProps {
   /** The part's loop, driven by the scene's `clock`. */
   loop?: Loop;
-  clock: SharedValue<number>;
+  clock: StageClock;
   /** Where the part is when its stage is wholly gone: it travels from or to there as `presence` changes. */
   away?: Offset;
   /** 1 when the part's stage is fully shown, 0 when it is gone. */
@@ -88,10 +96,13 @@ interface MovingProps {
 
 /** A group that moves with its loop and its stage change. */
 export function Moving({ loop, clock, away, presence, fade, testID, children }: MovingProps) {
+  // A part with no loop must not capture the clock: Reanimated would update it on every frame.
+  const phase = loop ? clock.phase : undefined;
+  const amplitude = loop ? clock.amplitude : undefined;
   const animatedProps = useAnimatedProps(() => {
     const here = presence ? presence.get() : 1;
     const gone = 1 - here;
-    const s = loop ? loopAt(loop.shape, clock.get()) : 0;
+    const s = loop && phase && amplitude ? loopAt(loop.shape, phase.get()) * amplitude.get() : 0;
     const matrix = matrixOf(
       (away?.dx ?? 0) * gone + (loop?.dx ?? 0) * s,
       (away?.dy ?? 0) * gone + (loop?.dy ?? 0) * s,
@@ -110,20 +121,44 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
 }
 
 /**
- * The scene's one repeating clock, 0 to 1 each `periodMs`. It restarts at rest when `stage` changes, after
- * waiting `delayMs` for the change to play, and stays at rest while `running` is false.
+ * The scene's one repeating clock, `periodMs` a cycle. When `stage` changes, the old cycle runs on while its
+ * amplitude fades out over `delayMs`, then the new one starts from rest, so no part jumps. While `running`
+ * is false it stays at rest.
  */
-export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number): SharedValue<number> {
-  const clock = useSharedValue(0);
+export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number): StageClock {
+  const phase = useSharedValue(0);
+  const amplitude = useSharedValue(1);
+
+  useEffect(
+    () => () => {
+      cancelAnimation(phase);
+      cancelAnimation(amplitude);
+    },
+    [phase, amplitude],
+  );
+
   useEffect(() => {
-    clock.set(0);
-    if (!running) return;
-    const cycle = withTiming(1, { ...timing(periodMs), easing: Easing.linear });
-    const loop = withRepeat(cycle, -1, false, undefined, ReduceMotion.Never);
-    clock.set(delayMs > 0 ? withDelay(delayMs, loop, ReduceMotion.Never) : loop);
-    return () => cancelAnimation(clock);
-  }, [stage, periodMs, running, delayMs, clock]);
-  return clock;
+    if (!running) {
+      cancelAnimation(phase);
+      phase.set(0);
+      return;
+    }
+    const start = () => {
+      phase.set(0);
+      amplitude.set(1);
+      const cycle = withTiming(1, { ...timing(periodMs), easing: Easing.linear });
+      phase.set(withRepeat(cycle, -1, false, undefined, ReduceMotion.Never));
+    };
+    if (delayMs === 0) {
+      start();
+      return;
+    }
+    amplitude.set(withTiming(0, timing(delayMs)));
+    const wait = setTimeout(start, delayMs);
+    return () => clearTimeout(wait);
+  }, [stage, periodMs, running, delayMs, phase, amplitude]);
+
+  return { phase, amplitude };
 }
 
 export interface StageChange<S> {

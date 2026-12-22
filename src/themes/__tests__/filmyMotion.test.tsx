@@ -4,12 +4,12 @@ import Svg from 'react-native-svg';
 
 import type { DangerStage } from '@/game/danger';
 import { lifeMarks } from '@/game/difficulty';
-import { animatedPropsResults, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
+import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { MOTION } from '../motion';
 import { FAIL_FRAMES, frameAt } from '../scenes/filmy/FilmyFail';
 import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
-import { loopAt, matrixOf } from '../scenes/hero/motion';
+import { loopAt, matrixOf, Moving } from '../scenes/hero/motion';
 import { THEMES } from '../themes';
 
 let mockReduced = false;
@@ -43,13 +43,9 @@ interface Recorded {
   animation?: Recorded;
 }
 const animations = () => sharedValueSets.filter((v): v is Recorded => typeof v === 'object');
-/** The stage loops started, with the wait before each. */
-const loops = () =>
-  animations().flatMap((a) => {
-    const [delay, repeat] = a.kind === 'delay' ? [a.ms, a.animation!] : [0, a];
-    return repeat.kind === 'repeat' ? [{ delay, period: repeat.animation!.duration, reps: repeat.reps }] : [];
-  });
-/** The durations of the layers' fades. */
+/** The stage loops started. */
+const loops = () => animations().flatMap((a) => (a.kind === 'repeat' ? [{ period: a.animation!.duration, reps: a.reps }] : []));
+/** The durations of the layers' and the loop amplitude's fades. */
 const fades = () => animations().flatMap((a) => (a.kind === 'timing' ? [a.duration] : []));
 const moves = () => animatedPropsResults as { matrix: number[]; opacity: number }[];
 const tree = () => JSON.stringify(screen.toJSON());
@@ -86,7 +82,7 @@ const PERIODS = [
 describe('the Filmy stage loops', () => {
   it.each(PERIODS)('starts one repeating clock at %s, from its still', async (stage, period) => {
     await render(scene(stage));
-    expect(loops()).toEqual([{ delay: 0, period, reps: -1 }]);
+    expect(loops()).toEqual([{ period, reps: -1 }]);
     expect(fades()).toEqual([]);
     expect(moves().length).toBeGreaterThan(0);
     for (const move of moves()) expect(move).toEqual({ matrix: IDENTITY, opacity: 1 });
@@ -101,12 +97,44 @@ describe('the Filmy stage loops', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
 
-  it('cancels the loop on a new stage and on leaving the screen', async () => {
+  it('cancels the loop and its amplitude on leaving the screen', async () => {
     const hook = await render(scene('calm'));
-    await hook.rerender(scene('uneasy'));
-    expect(cancelled).toHaveLength(1);
     await hook.unmount();
     expect(cancelled).toHaveLength(2);
+  });
+
+  it('fades the old loop out over a change, and only then puts the clock back to rest', async () => {
+    jest.useFakeTimers();
+    const hook = await render(scene('danger'));
+    clear();
+    await hook.rerender(scene('lastLife', true));
+    // No bare 0 yet: that would snap every moving part from mid-cycle to its still.
+    expect(sharedValueSets).not.toContain(0);
+    expect(cancelled).toEqual([]);
+    expect(animations()).toContainEqual(expect.objectContaining({ to: 0, duration: MOTION.lastLifeChangeMs }));
+    expect(loops()).toEqual([]);
+    await act(async () => jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
+    expect(sharedValueSets).toContain(0);
+    expect(loops()).toEqual([{ period: MOTION.lastLifeLoopMs, reps: -1 }]);
+  });
+
+  it('subscribes only looping parts to the clock, so still ones are not redrawn every frame', async () => {
+    const value = () => ({ get: () => 0, set: () => {} }) as never;
+    const clock = { phase: value(), amplitude: value() };
+    const reads = async (loop?: Parameters<typeof Moving>[0]['loop']) => {
+      animatedPropsUpdaters.length = 0;
+      await render(
+        <Svg>
+          <Moving loop={loop} clock={clock}>
+            {null}
+          </Moving>
+        </Svg>,
+      );
+      const closure: unknown[] = Object.values((animatedPropsUpdaters[0] as { __closure: object }).__closure);
+      return [clock, clock.phase, clock.amplitude].filter((v) => closure.includes(v)).length;
+    };
+    expect(await reads()).toBe(0);
+    expect(await reads({ shape: 'swing', rotate: 4 })).toBe(2);
   });
 
   it('has no loop under reduce motion, and drops a running one when it is switched on', async () => {
@@ -159,7 +187,7 @@ describe('a Filmy stage change', () => {
     await hook.rerender(scene(to, true));
     expect(mounted()).toEqual([from, to]);
     expect(new Set(fades())).toEqual(new Set([ms]));
-    expect(loops()).toEqual([expect.objectContaining({ delay: ms })]);
+    expect(loops()).toEqual([]);
     await act(async () => jest.advanceTimersByTime(ms));
     expect(mounted()).toEqual([to]);
     // Dropping the outgoing stage does not restart the loop.
@@ -203,7 +231,7 @@ describe('a Filmy stage change', () => {
     await hook.rerender(scene('calm'));
     expect(mounted()).toEqual(['calm']);
     expect(fades()).toEqual([]);
-    expect(loops()).toEqual([expect.objectContaining({ delay: 0 })]);
+    expect(loops()).toHaveLength(1);
   });
 
   it('is a short plain fade under reduce motion', async () => {
@@ -230,10 +258,10 @@ describe('the Filmy fail beat', () => {
     await hook.rerender(scene('out', true));
     expect(failParts()).toEqual(EVERY_PART);
     expect(animations()).toEqual([expect.objectContaining({ kind: 'timing', to: 1, duration: MOTION.failBeatMs })]);
-    // The last-life loop stops, and so does the beat when the flop screen takes over.
-    expect(cancelled).toHaveLength(1);
-    await hook.unmount();
+    // The last-life clock and its amplitude stop, and so does the beat when the flop screen takes over.
     expect(cancelled).toHaveLength(2);
+    await hook.unmount();
+    expect(cancelled).toHaveLength(3);
   });
 
   it('holds the slip, then fades to the last frame, under reduce motion', async () => {

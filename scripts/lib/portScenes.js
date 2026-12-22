@@ -185,7 +185,8 @@ function convert(body, indent) {
 /** One component file for a scene entry, from its mockup's HTML. */
 function portScene(scene, html) {
   const { source, name } = scene;
-  const wanted = scene.frame ?? '[^"]*';
+  // A frame's label is matched as written, not as a pattern.
+  const wanted = scene.frame?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') ?? '[^"]*';
   const m = html.match(new RegExp(`<svg[^>]*viewBox="0 0 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
   if (!m) throw new Error(`No scene SVG in ${source}.dc.html`);
   const [, height, label, rawBody] = m;

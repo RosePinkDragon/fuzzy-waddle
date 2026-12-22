@@ -7,7 +7,8 @@
  * there. The animation builders are chainable and only record what was asked: `kind`, `ms` and
  * `reduceMotionV` (the field the real builders use). A shared value keeps what it was last set to, nothing
  * moves over time, and every `set` is listed in `sharedValueSets`. Each `useAnimatedProps` result is listed in
- * `animatedPropsResults` and each cancelled shared value in `cancelled` (#189).
+ * `animatedPropsResults`, its worklet in `animatedPropsUpdaters` and each cancelled shared value in
+ * `cancelled` (#189).
  */
 const { View } = jest.requireActual('react-native');
 const { useState } = jest.requireActual('react');
@@ -65,7 +66,11 @@ export const useAnimatedStyle = <T,>(style: () => T) => style();
 /** What each `useAnimatedProps` worked out, at render time. */
 export const animatedPropsResults: unknown[] = [];
 
+/** The worklets behind them: `__closure` holds what each one subscribes to. */
+export const animatedPropsUpdaters: unknown[] = [];
+
 export function useAnimatedProps<T>(props: () => T) {
+  animatedPropsUpdaters.push(props);
   const result = props();
   animatedPropsResults.push(result);
   return result;
