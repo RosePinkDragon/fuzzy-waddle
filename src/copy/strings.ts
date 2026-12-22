@@ -4,6 +4,7 @@
  * waiting on a review by real fans, so edit freely here.
  */
 import game from '@/config/game.json';
+import type { ChaseScore } from '@/game/chase';
 import type { CategoryId, RunMode, ThemeId } from '@/game/types';
 
 /** The game name (Desi Hangman); change it in src/config/game.json. */
@@ -179,7 +180,27 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
   },
 };
 
-export const shareLineFor = (theme: ThemeId, clubLong: string) => themeCopy[theme].shareLine.replace('{club}', clubLong);
+/**
+ * The Cricket scoreboard (#127): the words on the board, then what a screen reader says for it. Waiting on a
+ * review by real fans, like the themed lines.
+ */
+export const chase = {
+  india: 'IND',
+  score: ({ runs, wickets }: ChaseScore) => `${runs}/${wickets}`,
+  pakistan: ({ pak }: ChaseScore) => `PAK ${pak}`,
+  need: ({ need }: ChaseScore) => `NEED ${need}`,
+  won: 'INDIA WINS!',
+  allOut: 'ALL OUT',
+  notOut: 'NOT OUT',
+  /** The board's label while the chase is on. */
+  boardA11y: ({ runs, wickets, need, pak }: ChaseScore) => `India ${runs} for ${wickets}, need ${need} to win. Pakistan made ${pak}.`,
+  /** Announced when Undo overturns a wicket. */
+  notOutA11y: ({ runs, wickets, need }: ChaseScore) => `Review: not out. India ${runs} for ${wickets}, need ${need}.`,
+  allOutA11y: ({ runs, wickets }: ChaseScore) => `All out. India ${runs} for ${wickets}. Pakistan win.`,
+  wonA11y: ({ runs, wickets }: ChaseScore) => `India win! ${runs} for ${wickets}.`,
+};
+
+export const shareLineFor =(theme: ThemeId, clubLong: string) => themeCopy[theme].shareLine.replace('{club}', clubLong);
 
 /** Share-sheet message for a challenge link. */
 export const challengeMessage = (category: CategoryId, url: string) =>
