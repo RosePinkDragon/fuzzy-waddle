@@ -2,26 +2,23 @@
  * The Filmy game scene by danger stage (#188, #189): the backdrop and cliff, with each stage's crocodile,
  * effects and hero from the ported mockups. Each stage loops steadily, a stage change plays between two of
  * them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion). The sky and the water
- * move under all of it on their own clock (#192, `FilmySky`).
+ * move under all of it on their own clock (#192, `FilmySky`). The shared stage player draws it.
  */
-import { createContext, memo, useContext, useEffect, type ComponentType, type ReactNode } from 'react';
-import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { memo, type ComponentType } from 'react';
 
-import { timing } from '@/components/motion';
 import type { DangerStage } from '@/game/danger';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
-import { Moving, useStageChange, useStageLoop, type Loop, type Offset, type StageClock } from '../hero/motion';
+import type { Loop, Offset } from '../hero/motion';
+import { drawn, saferThan, useStages, type Drawn, type StagedScene } from '../hero/stages';
 import type { MoveProps } from '../move';
 import * as P from '../ported';
 import { FilmyFail } from './FilmyFail';
 import { SkyClock, SkyMove } from './FilmySky';
 
 type Slot = 'sky' | 'crocodile' | 'effects' | 'hero';
-/** The stages that loop. `out` is the fail beat. */
-type Drawn = Exclude<DangerStage, 'out'>;
 
 const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
   calm: {
@@ -54,11 +51,11 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
 const scarf = (x: number, y: number, rotate = 4): Loop => ({ shape: 'swing', rotate, pivot: [x, y] });
 
 /**
- * Each stage's steady loop: the round its clock takes, and what moves by how much. The keys are the mockups'
- * `data-move` names, in their art coordinates, except `body`: the whole hero, swaying from his grip in the
- * scene's coordinates. Calm makes several cycles of most parts in one long round, and stays the calmest.
+ * The keys are the mockups' `data-move` names, in their art coordinates, except `body`: the whole hero,
+ * swaying from his grip in the scene's coordinates. Calm makes several cycles of most parts in one long
+ * round, and stays the calmest.
  */
-export const FILMY_LOOPS: Record<Drawn, { periodMs: number; parts: Readonly<Record<string, Loop>> }> = {
+export const FILMY_LOOPS: StagedScene<Slot>['loops'] = {
   calm: {
     periodMs: MOTION.calmLoopMs,
     parts: {
@@ -108,8 +105,6 @@ export const FILMY_LOOPS: Record<Drawn, { periodMs: number; parts: Readonly<Reco
   },
 };
 
-const ORDER: readonly Drawn[] = ['calm', 'uneasy', 'danger', 'lastLife'];
-
 /** Where the crocodile's body is in each still, and how far it has reared. */
 const CROC: Record<Drawn, { at: readonly [number, number]; tilt: number }> = {
   calm: { at: [310, 154], tilt: 0 },
@@ -126,105 +121,22 @@ function crocAway(own: Drawn, other: Drawn): Offset {
 
 /** At danger the grip slides to the fingertips: from a safer stage, the body drops these 5 units. */
 const heroAway = (own: Drawn, other: Drawn): Offset | undefined =>
-  own === 'danger' && ORDER.indexOf(other) < ORDER.indexOf(own) ? { dy: -5 } : undefined;
-
-function changeMs(from: Drawn, to: Drawn, reduced: boolean): number {
-  if (reduced) return MOTION.reducedFadeMs;
-  if (ORDER.indexOf(to) < ORDER.indexOf(from)) return MOTION.reliefMs;
-  return to === 'lastLife' ? MOTION.lastLifeChangeMs : MOTION.stageChangeMs;
-}
-
-const drawn = (stage: DangerStage): Drawn => (stage === 'out' ? 'lastLife' : stage);
+  own === 'danger' && saferThan(other, own) ? { dy: -5 } : undefined;
 
 /** What the scene is called to screen readers at each stage. */
 export const filmyGameLabel = (stage: DangerStage): string => STILLS[drawn(stage)].label;
 
-/** What a moving part inside a layer needs to know about it. */
-const LayerContext = createContext<{
-  stage: Drawn;
-  clock: StageClock;
-  presence: SharedValue<number>;
-  croc?: Offset;
-} | null>(null);
-
-/** Moves one named part of the ported art, if it moves at this stage. */
-function FilmyMove({ name, children }: { name: string; children: ReactNode }) {
-  const { stage, clock, presence, croc } = useContext(LayerContext)!;
-  const loop = FILMY_LOOPS[stage].parts[name];
-  // The crocodile also travels between stages, so it is always wrapped: a change never remounts it.
-  if (!loop && name !== 'croc') return <SkyMove name={name}>{children}</SkyMove>;
-  return (
-    <Moving loop={loop} clock={clock} away={name === 'croc' ? croc : undefined} presence={presence}>
-      {children}
-    </Moving>
-  );
-}
-
-interface LayerProps {
-  stage: Drawn;
-  slot: Slot;
-  visible: boolean;
-  /** The other stage of a change that is playing: the layer fades. Null: it is set at once. */
-  other: Drawn | null;
-  ms: number;
-  clock: StageClock;
-  reduced: boolean;
-  children: ReactNode;
-}
-
-/** One stage's part. It only ever animates opacity and transform. */
-function Layer({ stage, slot, visible, other, ms, clock, reduced, children }: LayerProps) {
-  const fading = other !== null;
-  const presence = useSharedValue(visible && fading ? 0 : 1);
-  useEffect(() => {
-    const to = visible ? 1 : 0;
-    presence.set(fading ? withTiming(to, timing(ms)) : to);
-  }, [visible, fading, ms, presence]);
-  // Under reduce motion a change is a plain fade: nothing travels.
-  const travels = other !== null && !reduced;
-
-  return (
-    <Moving
-      loop={slot === 'hero' ? FILMY_LOOPS[stage].parts.body : undefined}
-      clock={clock}
-      away={travels && slot === 'hero' ? heroAway(stage, other) : undefined}
-      presence={presence}
-      fade
-      testID={`filmy-${slot}-${stage}`}
-    >
-      <LayerContext.Provider value={{ stage, clock, presence, croc: travels ? crocAway(stage, other) : undefined }}>
-        {children}
-      </LayerContext.Provider>
-    </Moving>
-  );
-}
+const FILMY: StagedScene<Slot> = {
+  id: 'filmy',
+  stills: STILLS,
+  loops: FILMY_LOOPS,
+  heroTravel: heroAway,
+  partTravel: { croc: crocAway },
+  Move: SkyMove,
+};
 
 function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
-  const { from, ms } = useStageChange(shown, animate, (a, b) => changeMs(a, b, reduced));
-  const clock = useStageLoop(shown, FILMY_LOOPS[shown].periodMs, !reduced, ms);
-
-  // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one.
-  const slot = (name: Slot) => {
-    const changes = from !== null && STILLS[from][name] !== STILLS[shown][name];
-    return (changes ? [from, shown] : [shown]).map((s) => {
-      const Part = STILLS[s][name];
-      return Part ? (
-        <Layer
-          key={s}
-          stage={s}
-          slot={name}
-          visible={s === shown}
-          other={!changes ? null : s === shown ? from : shown}
-          ms={ms}
-          clock={clock}
-          reduced={reduced}
-        >
-          <Part Move={FilmyMove} />
-        </Layer>
-      ) : null;
-    });
-  };
-
+  const slot = useStages(FILMY, shown, animate, reduced);
   return (
     <>
       {slot('sky')}

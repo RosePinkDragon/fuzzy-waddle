@@ -55,7 +55,7 @@ src/
   themes/              a theme is config: colours, lives sign, scenes, power-up names and icons
     themes.ts          the five themes
     scenes/ported/     scene art ported from the mockups (generated, see below)
-    scenes/hero/       the recurring hero of the danger scenes
+    scenes/hero/       the recurring hero of the danger scenes, and the shared stage and frame players
   copy/strings.ts      every line of copy, including all themed lines
   config/game.json     game name, web origin and bundle IDs (the bundle IDs are placeholders)
   components/          shared UI
