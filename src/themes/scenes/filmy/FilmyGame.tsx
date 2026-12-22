@@ -1,7 +1,8 @@
 /**
- * The Filmy game scene by danger stage (#188, #189): the still backdrop and cliff, with each stage's sky,
- * crocodile, effects and hero from the ported mockups. Each stage loops steadily, a stage change plays
- * between two of them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion).
+ * The Filmy game scene by danger stage (#188, #189): the backdrop and cliff, with each stage's crocodile,
+ * effects and hero from the ported mockups. Each stage loops steadily, a stage change plays between two of
+ * them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion). The sky and the water
+ * move under all of it on their own clock (#192, `FilmySky`).
  */
 import { createContext, memo, useContext, useEffect, type ComponentType, type ReactNode } from 'react';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -16,6 +17,7 @@ import { Moving, useStageChange, useStageLoop, type Loop, type Offset, type Stag
 import type { MoveProps } from '../move';
 import * as P from '../ported';
 import { FilmyFail } from './FilmyFail';
+import { SkyClock, SkyMove } from './FilmySky';
 
 type Slot = 'sky' | 'crocodile' | 'effects' | 'hero';
 /** The stages that loop. `out` is the fail beat. */
@@ -23,21 +25,17 @@ type Drawn = Exclude<DangerStage, 'out'>;
 
 const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
   calm: {
-    sky: P.FilmyCalmSkyScene,
     crocodile: P.FilmyCalmCrocodileScene,
     hero: P.FilmyCalmHeroScene,
     label: P.FilmyCalmSceneLabel,
   },
   uneasy: {
-    // The same sky until the last life: one component, so a change doesn't fade the moon over itself.
-    sky: P.FilmyCalmSkyScene,
     crocodile: P.FilmyUneasyCrocodileScene,
     effects: P.FilmyUneasyEffectsScene,
     hero: P.FilmyUneasyHeroScene,
     label: P.FilmyUneasySceneLabel,
   },
   danger: {
-    sky: P.FilmyCalmSkyScene,
     crocodile: P.FilmyDangerCrocodileScene,
     effects: P.FilmyDangerEffectsScene,
     hero: P.FilmyDangerHeroScene,
@@ -53,41 +51,57 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
 };
 
 /** The scarf sways about the point where it is tied on. */
-const scarf = (x: number, y: number): Loop => ({ shape: 'swing', rotate: 4, pivot: [x, y] });
+const scarf = (x: number, y: number, rotate = 4): Loop => ({ shape: 'swing', rotate, pivot: [x, y] });
 
 /**
- * Each stage's steady loop: its period, and what moves by how much. The keys are the mockups' `data-move`
- * names, in their art coordinates, except `body`: the whole hero, swaying from his grip.
+ * Each stage's steady loop: the round its clock takes, and what moves by how much. The keys are the mockups'
+ * `data-move` names, in their art coordinates, except `body`: the whole hero, swaying from his grip in the
+ * scene's coordinates. Calm makes several cycles of most parts in one long round, and stays the calmest.
  */
 export const FILMY_LOOPS: Record<Drawn, { periodMs: number; parts: Readonly<Record<string, Loop>> }> = {
   calm: {
     periodMs: MOTION.calmLoopMs,
-    parts: { scarf: scarf(186, 83), bubbles: { shape: 'ramp', dy: -6, opacity: -1 } },
+    parts: {
+      body: { shape: 'swing', rotate: 2, pivot: [105, 84], cycles: 3 },
+      // His legs trail the sway, and his scarf swings against it.
+      legs: { shape: 'swing', rotate: -4, pivot: [118, 118], cycles: 3 },
+      scarf: { ...scarf(114, 83, -4), cycles: 3 },
+      eyes: { shape: 'blink', opacity: -1, cycles: 3 },
+      // The crocodile drifts once a round, bobbing and dozing.
+      croc: { shape: 'swing', dx: 12 },
+      bob: { shape: 'swing', dy: 1.2, rotate: 1.5, pivot: [310, 154], cycles: 3 },
+      lids: { shape: 'blink', opacity: -1, cycles: 2 },
+      bubbles: { shape: 'ramp', dy: -12, opacity: -1, cycles: 3 },
+      shallows: { shape: 'swing', dx: -6, cycles: 2 },
+    },
   },
   uneasy: {
     periodMs: MOTION.uneasyLoopMs,
     parts: {
-      scarf: scarf(186, 84),
-      body: { shape: 'swing', rotate: 3, pivot: [177, 85] },
+      scarf: scarf(114, 84),
+      body: { shape: 'swing', rotate: 3, pivot: [105, 85] },
       // The inner ring (26 wide) grows to the outer one (40) as it fades.
-      ripple: { shape: 'ramp', scale: 14 / 26, opacity: -1, pivot: [272, 156] },
+      ripple: { shape: 'ramp', scale: 14 / 26, opacity: -1, pivot: [234, 156] },
+      croc: { shape: 'swing', dx: 5 },
     },
   },
   danger: {
     periodMs: MOTION.dangerLoopMs,
     parts: {
-      scarf: scarf(189, 89),
-      legA: { shape: 'swing', rotate: 8, pivot: [193, 124] },
-      legB: { shape: 'swing', rotate: -8, pivot: [193, 124] },
+      scarf: scarf(117, 89),
+      legA: { shape: 'swing', rotate: 8, pivot: [121, 124] },
+      legB: { shape: 'swing', rotate: -8, pivot: [121, 124] },
       // Drawn open at 22 degrees: it shuts to 16 and opens again.
       jaw: { shape: 'breathe', rotate: -6 },
+      // It lunges at him and draws back.
+      croc: { shape: 'breathe', dx: -5 },
     },
   },
   lastLife: {
     periodMs: MOTION.lastLifeLoopMs,
     parts: {
-      scarf: scarf(191, 92),
-      arm: { shape: 'swing', rotate: 10, pivot: [200, 92] },
+      scarf: scarf(119, 92),
+      arm: { shape: 'swing', rotate: 10, pivot: [128, 92] },
       sparks: { shape: 'breathe', opacity: -0.3 },
       croc: { shape: 'breathe', dy: -3 },
     },
@@ -99,9 +113,9 @@ const ORDER: readonly Drawn[] = ['calm', 'uneasy', 'danger', 'lastLife'];
 /** Where the crocodile's body is in each still, and how far it has reared. */
 const CROC: Record<Drawn, { at: readonly [number, number]; tilt: number }> = {
   calm: { at: [310, 154], tilt: 0 },
-  uneasy: { at: [300, 153], tilt: 0 },
-  danger: { at: [276, 153], tilt: 0 },
-  lastLife: { at: [272, 154], tilt: 16 },
+  uneasy: { at: [262, 153], tilt: 0 },
+  danger: { at: [210, 153], tilt: 0 },
+  lastLife: { at: [200, 154], tilt: 16 },
 };
 
 /** The crocodile of `own` stage, moved to where `other` has it. */
@@ -138,7 +152,7 @@ function FilmyMove({ name, children }: { name: string; children: ReactNode }) {
   const { stage, clock, presence, croc } = useContext(LayerContext)!;
   const loop = FILMY_LOOPS[stage].parts[name];
   // The crocodile also travels between stages, so it is always wrapped: a change never remounts it.
-  if (!loop && name !== 'croc') return <>{children}</>;
+  if (!loop && name !== 'croc') return <SkyMove name={name}>{children}</SkyMove>;
   return (
     <Moving loop={loop} clock={clock} away={name === 'croc' ? croc : undefined} presence={presence}>
       {children}
@@ -214,7 +228,7 @@ function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
   return (
     <>
       {slot('sky')}
-      <P.FilmyBackdropScene />
+      <P.FilmyBackdropScene Move={SkyMove} />
       {slot('crocodile')}
       <P.FilmyCalmCliffScene />
       {slot('effects')}
@@ -225,10 +239,16 @@ function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
 
 function FilmyScene({ stage, animate }: SceneProps) {
   const reduced = useReduceMotion();
-  return stage === 'out' ? (
-    <FilmyFail animate={animate} reduced={reduced} />
-  ) : (
-    <FilmyStages shown={stage} animate={animate} reduced={reduced} />
+  // A run that was already lost is a still picture, sky and all.
+  const running = !reduced && (stage !== 'out' || animate);
+  return (
+    <SkyClock running={running}>
+      {stage === 'out' ? (
+        <FilmyFail animate={animate} reduced={reduced} />
+      ) : (
+        <FilmyStages shown={stage} animate={animate} reduced={reduced} />
+      )}
+    </SkyClock>
   );
 }
 

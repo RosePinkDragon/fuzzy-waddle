@@ -1,7 +1,8 @@
 /**
- * How the hero's scenes move (#189), for Filmy now and later themes. A scene has one repeating clock for
- * its stage's loop, and each moving part derives only a transform and an opacity from it, on the UI thread:
- * no path is redrawn and nothing re-renders per frame. At rest every part is exactly its still.
+ * How the hero's scenes move (#189), for Filmy now and later themes. A repeating clock drives a set of
+ * loops (a scene may have more than one, #192), and each moving part derives only a transform and an opacity
+ * from it, on the UI thread: no path is redrawn and nothing re-renders per frame. At rest every part is
+ * exactly its still.
  *
  * react-native-svg's native group can drop a `matrix` on a later React commit once its animation has
  * settled, so a part must settle as its still or invisible.
@@ -35,20 +36,38 @@ export interface Offset {
 
 /**
  * One part's loop: the amounts it reaches, and the shape of a cycle. `swing` goes both ways, `breathe` goes
- * out and back, and `ramp` runs out and starts again. All start and end at the still (a ramp by restarting).
+ * out and back, `ramp` runs out and starts again, and `blink` jumps there for a moment in mid-cycle. All
+ * start and end at the still (a ramp by restarting).
  */
 export interface Loop extends Offset {
-  shape: 'swing' | 'breathe' | 'ramp';
-  /** Added to an opacity of 1 at the far end of the shape. */
+  shape: 'swing' | 'breathe' | 'ramp' | 'blink';
+  /**
+   * Added to an opacity of 1 at the far end of the shape. It fades each drawn shape's fill and stroke, not the
+   * group: on Android a group that isn't fully opaque is drawn through a bitmap the size of the scene.
+   */
   opacity?: number;
+  /** Whole cycles in one round of the clock (1 by default), so nothing jumps when the clock wraps. */
+  cycles?: number;
+  /** Where in its cycle the part starts, 0 to 1. Such a part is off its still while the clock runs. */
+  offset?: number;
 }
+
+/** Half the share of a cycle a blink stays shut. */
+const BLINK_HALF = 0.02;
 
 /** How far along its amounts a loop is, at `phase` (0 to 1) of a cycle. */
 export function loopAt(shape: Loop['shape'], phase: number): number {
   'worklet';
   if (shape === 'swing') return Math.sin(2 * Math.PI * phase);
   if (shape === 'breathe') return (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  if (shape === 'blink') return Math.abs(phase - 0.5) < BLINK_HALF ? 1 : 0;
   return phase;
+}
+
+/** Where a loop is in its own cycle when its clock is at `round` (0 to 1). */
+export function phaseOf(loop: Loop, round: number): number {
+  'worklet';
+  return (round * (loop.cycles ?? 1) + (loop.offset ?? 0)) % 1;
 }
 
 /** The SVG matrix for a move: translate to the pivot, rotate and scale, translate back, then shift. */
@@ -63,14 +82,33 @@ export function matrixOf(dx: number, dy: number, rotate: number, scale: number, 
 
 const WEB = Platform.OS === 'web';
 
+interface GroupMove {
+  opacity: number;
+  transform?: string;
+  matrix?: number[];
+  fillOpacity?: number;
+  strokeOpacity?: number;
+}
+
 /**
  * The props that move an SVG group. The web shape reads a `transform` string; the native group takes only a
- * `matrix`, which Reanimated passes straight to it.
+ * `matrix`, which Reanimated passes straight to it. `paint` fades the fills and strokes inside the group.
  */
-export function groupProps(matrix: number[], opacity: number): { opacity: number; transform?: string; matrix?: number[] } {
+export function groupProps(matrix: number[], opacity: number, paint?: number): GroupMove {
   'worklet';
-  return WEB ? { transform: `matrix(${matrix.join(' ')})`, opacity } : { matrix, opacity };
+  const move: GroupMove = WEB ? { transform: `matrix(${matrix.join(' ')})`, opacity } : { matrix, opacity };
+  if (paint !== undefined) {
+    move.fillOpacity = paint;
+    move.strokeOpacity = paint;
+  }
+  return move;
 }
+
+/**
+ * A native group only hands its children the props it was rendered with, so a group whose paint is animated
+ * is rendered with them too.
+ */
+export const INHERITED = { fillOpacity: 1, strokeOpacity: 1 };
 
 export const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -102,7 +140,7 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
   const animatedProps = useAnimatedProps(() => {
     const here = presence ? presence.get() : 1;
     const gone = 1 - here;
-    const s = loop && phase && amplitude ? loopAt(loop.shape, phase.get()) * amplitude.get() : 0;
+    const s = loop && phase && amplitude ? loopAt(loop.shape, phaseOf(loop, phase.get())) * amplitude.get() : 0;
     const matrix = matrixOf(
       (away?.dx ?? 0) * gone + (loop?.dx ?? 0) * s,
       (away?.dy ?? 0) * gone + (loop?.dy ?? 0) * s,
@@ -110,24 +148,24 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
       1 + (loop?.scale ?? 0) * s,
       away?.pivot ?? loop?.pivot ?? [0, 0],
     );
-    return groupProps(matrix, (fade ? here : 1) * (1 + (loop?.opacity ?? 0) * s));
+    return groupProps(matrix, fade ? here : 1, loop?.opacity === undefined ? undefined : 1 + loop.opacity * s);
   });
 
   return (
-    <AnimatedG animatedProps={animatedProps} testID={testID}>
+    <AnimatedG {...(loop?.opacity !== undefined && INHERITED)} animatedProps={animatedProps} testID={testID}>
       {children}
     </AnimatedG>
   );
 }
 
 /**
- * The scene's one repeating clock, `periodMs` a cycle. When `stage` changes, the old cycle runs on while its
- * amplitude fades out over `delayMs`, then the new one starts from rest, so no part jumps. While `running`
- * is false it stays at rest.
+ * A repeating clock, `periodMs` a round. When `stage` changes, the old round runs on while its amplitude
+ * fades out over `delayMs`, then the new one starts from rest, so no part jumps. While `running` is false
+ * the amplitude is 0, from the first render, so every part is its still, offset ones too.
  */
 export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number): StageClock {
   const phase = useSharedValue(0);
-  const amplitude = useSharedValue(1);
+  const amplitude = useSharedValue(0);
 
   useEffect(
     () => () => {
@@ -140,7 +178,9 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
   useEffect(() => {
     if (!running) {
       cancelAnimation(phase);
+      cancelAnimation(amplitude);
       phase.set(0);
+      amplitude.set(0);
       return;
     }
     const start = () => {

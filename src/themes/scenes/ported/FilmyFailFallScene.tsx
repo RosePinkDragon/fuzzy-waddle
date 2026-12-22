@@ -6,8 +6,8 @@ export function FilmyFailFallEffectsScene() {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M168 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M150 48 l3 7 l-4 5" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M96 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M78 48 l3 7 l-4 5" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </G>
     </>
   );
@@ -17,18 +17,18 @@ export function FilmyFailFallHeroScene() {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M200 78 L207 109 M224 78 L217 109 M212 109 L212 142 M212 142 L204 156 L206 168 M212 142 L220 156 L218 168" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="212" cy="98" r="10.5" fill="#1A0409" />
-        <Circle cx="200" cy="78" r="5.5" fill="#1A0409" />
-        <Circle cx="224" cy="78" r="5.5" fill="#1A0409" />
-        <Path d="M0 2 Q -4 -14 6 -30 Q 8 -20 9 -14 Q 9 -6 5 4 Z" transform="translate(208 110)" fill="#E0343F" />
-        <Path d="M200 78 L207 109 M224 78 L217 109 M212 109 L212 142 M212 142 L204 156 L206 168 M212 142 L220 156 L218 168" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="200" cy="78" r="4" fill="#FFF4DC" />
-        <Circle cx="224" cy="78" r="4" fill="#FFF4DC" />
-        <Circle cx="212" cy="98" r="9" fill="#FFF4DC" />
-        <Path d="M207 95 l2.6 1.6 l-2.6 1.6" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M217 95 l-2.6 1.6 l2.6 1.6" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Ellipse cx="212" cy="103" rx="2.6" ry="3" fill="#1A0409" />
+        <Path d="M128 78 L135 109 M152 78 L145 109 M140 109 L140 142 M140 142 L132 156 L134 168 M140 142 L148 156 L146 168" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="140" cy="98" r="10.5" fill="#1A0409" />
+        <Circle cx="128" cy="78" r="5.5" fill="#1A0409" />
+        <Circle cx="152" cy="78" r="5.5" fill="#1A0409" />
+        <Path d="M0 2 Q -4 -14 6 -30 Q 8 -20 9 -14 Q 9 -6 5 4 Z" transform="translate(136 110)" fill="#E0343F" />
+        <Path d="M128 78 L135 109 M152 78 L145 109 M140 109 L140 142 M140 142 L132 156 L134 168 M140 142 L148 156 L146 168" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="128" cy="78" r="4" fill="#FFF4DC" />
+        <Circle cx="152" cy="78" r="4" fill="#FFF4DC" />
+        <Circle cx="140" cy="98" r="9" fill="#FFF4DC" />
+        <Path d="M135 95 l2.6 1.6 l-2.6 1.6" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M145 95 l-2.6 1.6 l2.6 1.6" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Ellipse cx="140" cy="103" rx="2.6" ry="3" fill="#1A0409" />
       </G>
     </>
   );

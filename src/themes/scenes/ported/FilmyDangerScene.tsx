@@ -4,25 +4,17 @@ import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { Still, type MoveProps } from '../move';
 
 /** The hero hangs by his fingertips, legs kicking, as the crocodile swims below with its jaws open */
-export function FilmyDangerSkyScene() {
-  return (
-    <>
-      <G transform="translate(0 34)">
-        <Circle cx="322" cy="34" r="14" fill="#FFF4DC" opacity="0.9" />
-      </G>
-    </>
-  );
-}
-
 export function FilmyDangerCrocodileScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M160 150 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
+        <Move name="water">
+          <Path d="M48 150 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
+        </Move>
         <Move name="croc">
-          <Ellipse cx="276" cy="153" rx="30" ry="7" fill="#3E7B45" />
-          <Path d="M260 147 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
-          <G transform="translate(266 150) rotate(0)">
+          <Ellipse cx="210" cy="153" rx="30" ry="7" fill="#3E7B45" />
+          <Path d="M194 147 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
+          <G transform="translate(200 150) rotate(0)">
             <Polygon points="4,0 -46,0 -42.3,-18.2 4,-4" fill="#7A1B24" />
             <Path d="M-10 1 l4 -5 l4 5 l4 -5 l4 5 M-40 1 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5" fill="#FFF4DC" />
             <Polygon points="4,0 -46,0 -44,6 4,8" fill="#3E7B45" />
@@ -41,8 +33,8 @@ export function FilmyDangerCrocodileScene({ Move = Still }: MoveProps) {
             </Move>
           </G>
         </Move>
-        <Rect x="202" y="158" width="120" height="18" fill="#0E3B4A" />
-        <Path d="M202 158 H322" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
+        <Rect x="136" y="158" width="120" height="18" fill="#0E3B4A" />
+        <Path d="M136 158 H256" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
       </G>
     </>
   );
@@ -52,11 +44,11 @@ export function FilmyDangerEffectsScene() {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M168 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="178" cy="72" r="2.2" fill="#8A4A2C" />
-        <Circle cx="172" cy="100" r="1.8" fill="#8A4A2C" />
-        <Circle cx="168" cy="124" r="1.5" fill="#8A4A2C" />
-        <Path d="M172 44 l-4 -6 M180 42 l0 -7 M188 44 l4 -6" stroke="#F2B33D" strokeWidth="2" strokeLinecap="round" />
+        <Path d="M96 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="106" cy="72" r="2.2" fill="#8A4A2C" />
+        <Circle cx="100" cy="100" r="1.8" fill="#8A4A2C" />
+        <Circle cx="96" cy="124" r="1.5" fill="#8A4A2C" />
+        <Path d="M100 44 l-4 -6 M108 42 l0 -7 M116 44 l4 -6" stroke="#F2B33D" strokeWidth="2" strokeLinecap="round" />
       </G>
     </>
   );
@@ -66,36 +58,36 @@ export function FilmyDangerHeroScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M176 53 L188 90 M185 54 L198 90 M193 88 L193 124" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M104 53 L116 90 M113 54 L126 90 M121 88 L121 124" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         <Move name="legA">
-          <Path d="M193 124 L180 138 L185 156" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M121 124 L108 138 L113 156" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
         <Move name="legB">
-          <Path d="M193 124 L208 134 L218 146" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M121 124 L136 134 L146 146" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
-        <Circle cx="193" cy="77" r="10.5" fill="#1A0409" />
-        <Circle cx="176" cy="53" r="5.5" fill="#1A0409" />
-        <Circle cx="185" cy="54" r="5.5" fill="#1A0409" />
+        <Circle cx="121" cy="77" r="10.5" fill="#1A0409" />
+        <Circle cx="104" cy="53" r="5.5" fill="#1A0409" />
+        <Circle cx="113" cy="54" r="5.5" fill="#1A0409" />
         <Move name="scarf">
-          <Path d="M0 0 Q 14 -4 30 6 Q 21 9 15 13 Q 8 7 0 5 Z" transform="translate(189 89)" fill="#E0343F" />
+          <Path d="M0 0 Q 14 -4 30 6 Q 21 9 15 13 Q 8 7 0 5 Z" transform="translate(117 89)" fill="#E0343F" />
         </Move>
-        <Path d="M176 53 L188 90 M185 54 L198 90 M193 88 L193 124" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M104 53 L116 90 M113 54 L126 90 M121 88 L121 124" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         <Move name="legA">
-          <Path d="M193 124 L180 138 L185 156" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M121 124 L108 138 L113 156" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
         <Move name="legB">
-          <Path d="M193 124 L208 134 L218 146" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M121 124 L136 134 L146 146" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
-        <Circle cx="176" cy="53" r="4" fill="#FFF4DC" />
-        <Circle cx="185" cy="54" r="4" fill="#FFF4DC" />
-        <Circle cx="193" cy="77" r="9" fill="#FFF4DC" />
-        <Circle cx="190" cy="76.5" r="1.3" fill="#1A0409" />
-        <Circle cx="196" cy="76.5" r="1.3" fill="#1A0409" />
-        <Path d="M189 83.5 q4 -3 8 0" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M187 73 l4 -2" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M199 73 l-4 -2" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M208 66 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
-        <Path d="M178 68 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Circle cx="104" cy="53" r="4" fill="#FFF4DC" />
+        <Circle cx="113" cy="54" r="4" fill="#FFF4DC" />
+        <Circle cx="121" cy="77" r="9" fill="#FFF4DC" />
+        <Circle cx="118" cy="76.5" r="1.3" fill="#1A0409" />
+        <Circle cx="124" cy="76.5" r="1.3" fill="#1A0409" />
+        <Path d="M117 83.5 q4 -3 8 0" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M115 73 l4 -2" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M127 73 l-4 -2" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M136 66 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Path d="M106 68 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
       </G>
     </>
   );

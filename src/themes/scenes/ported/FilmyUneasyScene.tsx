@@ -4,29 +4,21 @@ import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { Still, type MoveProps } from '../move';
 
 /** The hero looks down nervously as pebbles fall; the crocodile is awake and has moved closer */
-export function FilmyUneasySkyScene() {
-  return (
-    <>
-      <G transform="translate(0 34)">
-        <Circle cx="322" cy="34" r="14" fill="#FFF4DC" opacity="0.9" />
-      </G>
-    </>
-  );
-}
-
 export function FilmyUneasyCrocodileScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M160 150 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
-        <Move name="ripple">
-          <Ellipse cx="272" cy="156" rx="26" ry="4" fill="none" stroke="#2B6F85" strokeWidth="2" />
+        <Move name="water">
+          <Path d="M48 150 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
         </Move>
-        <Ellipse cx="272" cy="156" rx="40" ry="7" fill="none" stroke="#2B6F85" strokeWidth="1.5" opacity="0.7" />
+        <Move name="ripple">
+          <Ellipse cx="234" cy="156" rx="26" ry="4" fill="none" stroke="#2B6F85" strokeWidth="2" />
+        </Move>
+        <Ellipse cx="234" cy="156" rx="40" ry="7" fill="none" stroke="#2B6F85" strokeWidth="1.5" opacity="0.7" />
         <Move name="croc">
-          <Ellipse cx="300" cy="153" rx="30" ry="7" fill="#3E7B45" />
-          <Path d="M284 147 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
-          <G transform="translate(290 151) rotate(0)">
+          <Ellipse cx="262" cy="153" rx="30" ry="7" fill="#3E7B45" />
+          <Path d="M246 147 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
+          <G transform="translate(252 151) rotate(0)">
             <Path d="M-10 1 l4 -5 l4 5 l4 -5 l4 5 M-40 1 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5" fill="#FFF4DC" />
             <Polygon points="4,0 -46,0 -44,6 4,8" fill="#3E7B45" />
             <G transform="rotate(0)">
@@ -42,8 +34,8 @@ export function FilmyUneasyCrocodileScene({ Move = Still }: MoveProps) {
             </G>
           </G>
         </Move>
-        <Rect x="226" y="158" width="120" height="18" fill="#0E3B4A" />
-        <Path d="M226 158 H346" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
+        <Rect x="188" y="158" width="120" height="18" fill="#0E3B4A" />
+        <Path d="M188 158 H308" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
       </G>
     </>
   );
@@ -53,8 +45,8 @@ export function FilmyUneasyEffectsScene() {
   return (
     <>
       <G transform="translate(0 34)">
-        <Circle cx="176" cy="74" r="2" fill="#8A4A2C" />
-        <Circle cx="171" cy="96" r="1.6" fill="#8A4A2C" />
+        <Circle cx="104" cy="74" r="2" fill="#8A4A2C" />
+        <Circle cx="99" cy="96" r="1.6" fill="#8A4A2C" />
       </G>
     </>
   );
@@ -64,23 +56,23 @@ export function FilmyUneasyHeroScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M172 51 L176 70 L185 85 M182 51 L192 66 L195 85 M190 83 L190 119 M190 119 L182 134 L190 146 M190 119 L201 134 L208 148" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="190" cy="72" r="10.5" fill="#1A0409" />
-        <Circle cx="172" cy="51" r="5.5" fill="#1A0409" />
-        <Circle cx="182" cy="51" r="5.5" fill="#1A0409" />
+        <Path d="M100 51 L104 70 L113 85 M110 51 L120 66 L123 85 M118 83 L118 119 M118 119 L110 134 L118 146 M118 119 L129 134 L136 148" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="118" cy="72" r="10.5" fill="#1A0409" />
+        <Circle cx="100" cy="51" r="5.5" fill="#1A0409" />
+        <Circle cx="110" cy="51" r="5.5" fill="#1A0409" />
         <Move name="scarf">
-          <Path d="M0 0 Q 14 -4 30 6 Q 21 9 15 13 Q 8 7 0 5 Z" transform="translate(186 84)" fill="#E0343F" />
+          <Path d="M0 0 Q 14 -4 30 6 Q 21 9 15 13 Q 8 7 0 5 Z" transform="translate(114 84)" fill="#E0343F" />
         </Move>
-        <Path d="M172 51 L176 70 L185 85 M182 51 L192 66 L195 85 M190 83 L190 119 M190 119 L182 134 L190 146 M190 119 L201 134 L208 148" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="172" cy="51" r="4" fill="#FFF4DC" />
-        <Circle cx="182" cy="51" r="4" fill="#FFF4DC" />
-        <Circle cx="190" cy="72" r="9" fill="#FFF4DC" />
-        <Circle cx="187" cy="72" r="1.3" fill="#1A0409" />
-        <Circle cx="193" cy="72" r="1.3" fill="#1A0409" />
-        <Path d="M187 77.5 h6" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M184 67 l4 -1" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M196 67 l-4 -1" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M205 62 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Path d="M100 51 L104 70 L113 85 M110 51 L120 66 L123 85 M118 83 L118 119 M118 119 L110 134 L118 146 M118 119 L129 134 L136 148" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="100" cy="51" r="4" fill="#FFF4DC" />
+        <Circle cx="110" cy="51" r="4" fill="#FFF4DC" />
+        <Circle cx="118" cy="72" r="9" fill="#FFF4DC" />
+        <Circle cx="115" cy="72" r="1.3" fill="#1A0409" />
+        <Circle cx="121" cy="72" r="1.3" fill="#1A0409" />
+        <Path d="M115 77.5 h6" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M112 67 l4 -1" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M124 67 l-4 -1" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M133 62 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
       </G>
     </>
   );

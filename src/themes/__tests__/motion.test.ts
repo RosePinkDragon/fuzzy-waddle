@@ -44,8 +44,9 @@ describe('MOTION', () => {
     expect(MOTION.failBeatMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
   });
 
-  it('keeps every stage loop under one cycle a second, so nothing flashes (#189)', () => {
-    expect(loops).toHaveLength(4);
+  // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
+  it('keeps every loop round a second or longer: four stages and the sky (#189, #192)', () => {
+    expect(loops).toHaveLength(5);
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 
