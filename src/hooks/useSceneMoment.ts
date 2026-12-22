@@ -23,7 +23,8 @@ const NOTHING: SceneMoment = { undos: 0, undone: false };
 /** The moment after the counts for the word in view went from `from` to `to`. */
 function momentAfter(moment: SceneMoment, from: SceneFacts, to: SceneFacts): SceneMoment {
   const solvedFrom = to.solved && !from.solved ? from : moment.solvedFrom;
-  if (to.livesLost < from.livesLost) return { undos: moment.undos + 1, undone: true, solvedFrom };
+  // A solved word wins lives back too (a boss refill): that is no Undo.
+  if (to.livesLost < from.livesLost && !to.solved) return { undos: moment.undos + 1, undone: true, solvedFrom };
   const counted = to.livesLost !== from.livesLost || to.openTiles !== from.openTiles;
   return { ...moment, undone: moment.undone && !counted, solvedFrom };
 }
@@ -44,6 +45,21 @@ export function useSceneMoment(wordKey: string, facts: SceneFacts): SceneMoment 
   }, [undone, undos]);
 
   return seen.moment;
+}
+
+/**
+ * The number of the newest Undo for the `ms` its beat lasts, and 0 otherwise: 0 too for the count that was
+ * there at mount, and once a new word takes the count back.
+ */
+export function useUndoBeat(undos: number, ms: number): number {
+  const [seen, setSeen] = useState({ undos, playing: 0 });
+  if (seen.undos !== undos) setSeen({ undos, playing: undos > seen.undos ? undos : 0 });
+  useEffect(() => {
+    if (!seen.playing) return;
+    const done = setTimeout(() => setSeen((s) => ({ ...s, playing: 0 })), ms);
+    return () => clearTimeout(done);
+  }, [seen.playing, ms]);
+  return seen.playing;
 }
 
 /**
