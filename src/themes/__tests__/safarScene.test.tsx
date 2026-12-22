@@ -15,7 +15,7 @@ import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets
 import { splitParts } from '../../../scripts/lib/portScenes';
 
 import { MOTION } from '../motion';
-import { matrixOf } from '../scenes/hero/motion';
+import { loopAt, matrixOf, movedBy, phaseOf } from '../scenes/hero/motion';
 import { SAFAR_LOOPS, safarGameLabel } from '../scenes/safar/SafarGame';
 import { VALLEY_LOOPS } from '../scenes/safar/SafarValley';
 import { THEMES } from '../themes';
@@ -114,12 +114,12 @@ const mockupArt = (stage: Still) => {
 };
 
 describe('the Safar stages', () => {
-  // The exact count: nothing lost, nothing doubled, and no backdrop among what is redrawn.
+  // Path for path and in order: nothing lost, doubled or drawn under what it covers, and no backdrop redrawn.
   it.each(STILL_STAGES)('draws the %s still in front of the backdrop, as the mockup has it', async (stage) => {
     await render(scene(stage));
     const { front } = mockupArt(stage);
     expect(shapes()).toHaveLength(front.count);
-    expect(paths().sort()).toEqual(front.paths.sort());
+    expect(paths()).toEqual(front.paths);
     expect(mounted('hero')).toEqual([stage]);
     expect(THEMES.safar.scenes.gameLabelFor!(stage)).toBe(mockupSvg(stage)[1]);
   });
@@ -154,6 +154,10 @@ describe('the Safar stages', () => {
     await render(scene(stage));
     expect(shapes().length).toBeGreaterThan(80);
     expect(shapes().length).toBeLessThanOrEqual(limit);
+  });
+
+  it('does not draw the still gorge again when the screen around it re-renders', () => {
+    expect((THEMES.safar.scenes.Backdrop as unknown as { $$typeof: symbol }).$$typeof).toBe(Symbol.for('react.memo'));
   });
 
   it('keeps the red tint off the cliffs and grass, following their outline', () => {
@@ -219,6 +223,31 @@ describe('the Safar loops', () => {
       expect(all.filter((m) => !isRigid(m))).toEqual([]);
       await hook.unmount();
     }
+  });
+
+  it.each(STILL_STAGES)('moves the valley, the flags and both cloud layers at %s', async (stage) => {
+    const phase = 0.3;
+    holdAt(phase);
+    const hook = await render(scene(stage));
+    const all = now();
+    // The clouds above him and below him, a share of their 480 units along.
+    expect(all.filter((m) => Math.abs(m.matrix[4] - 480 * phase) < 1e-9 && m.matrix[5] === 0)).toHaveLength(2);
+    // Every other valley part, by the shift or the fade its own loop gives it at this phase.
+    for (const [name, loop] of Object.entries(VALLEY_LOOPS)) {
+      if (loop.shape === 'ramp') continue;
+      const s = loopAt(loop.shape, phaseOf(loop, phase));
+      const shifted = movedBy(loop, s, undefined, 0);
+      const paint = loop.opacity === undefined ? undefined : 1 + loop.opacity * s;
+      const found = all.filter((m) => m.fillOpacity === paint && m.matrix.every((v, i) => Math.abs(v - shifted[i]) < 1e-9));
+      expect([name, found.length > 0]).toEqual([name, true]);
+    }
+    await hook.unmount();
+  });
+
+  it('sways the calm hero with the deck and rail, so his feet stay on the planks', () => {
+    const { deck, rail, hero } = SAFAR_LOOPS.calm.parts;
+    expect(rail).toEqual(deck);
+    expect(hero).toEqual(deck);
   });
 
   it('carries the clouds by their own spacing in a round, so they wrap without a jump', () => {
