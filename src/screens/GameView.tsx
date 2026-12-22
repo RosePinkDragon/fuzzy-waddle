@@ -86,6 +86,12 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
 
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
+  const keepTop = theme.scenes.gameKeepTop;
+  // The box is the content width less its border; the art is 366 wide.
+  const keepHeight =
+    keepTop === undefined ? undefined : ((200 - keepTop) * (contentWidth - 2 * (theme.scene.game.border?.width ?? 0))) / 366;
+  // On a short screen, art with rows to keep also takes space from the gaps: it needs about 130px.
+  const tight = compact && keepTop !== undefined;
   const sign = (
     <Animated.View style={signStyle}>
       <LivesSign marks={marks} left={left} lastLife={lastLife} halo={reduced && Platform.OS === 'web'} />
@@ -95,7 +101,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const category = themeCopy[play.word.category];
 
   return (
-    <Screen theme={theme} gap={compact ? 8 : 12} testID="game-screen">
+    <Screen theme={theme} gap={tight ? 6 : compact ? 8 : 12} testID="game-screen">
       {mode === 'run' ? (
         <Header
           label={level.headerLabel(runMode, category.label)}
@@ -125,6 +131,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           border={theme.scene.game.border}
           label={theme.scenes.gameLabelFor?.(stage) ?? theme.scenes.labels.game}
           testID="game-scene"
+          keepHeight={keepHeight}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
           <Scene marks={marks} stage={stage} animate={animate} />
@@ -135,7 +142,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
 
       <CluePanel word={play.word} difficulty={run.difficulty} cluesRevealed={play.cluesRevealed} clues={rules?.clues} />
 
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, tight && styles.bottomTight]}>
         <PowerUpBar counts={run.powerUps} enabled={playing ? powerEnabled : [false, false, false, false]} onUse={onPower} />
         <Keyboard
           stateOf={(l) => {
@@ -156,4 +163,5 @@ const styles = StyleSheet.create({
   sceneRegion: { flex: 1, minHeight: 64, maxHeight: 200, gap: 6 },
   signInside: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center' },
   bottom: { marginTop: 'auto', gap: 12 },
+  bottomTight: { gap: 8 },
 });

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { SCENES, portScenes } = require('./lib/portScenes');
+const { SCENES, portScenes, staleFiles } = require('./lib/portScenes');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'design/source');
@@ -22,6 +22,7 @@ const OUT = path.join(ROOT, 'src/themes/scenes/ported');
 // Everything is built before anything is written, so a bad mockup leaves the folder as it was.
 const files = portScenes((source) => fs.readFileSync(path.join(SRC, `${source}.dc.html`), 'utf8'));
 fs.mkdirSync(OUT, { recursive: true });
-for (const file of fs.readdirSync(OUT)) if (!files.has(file)) fs.unlinkSync(path.join(OUT, file));
+const stale = staleFiles(fs.readdirSync(OUT, { withFileTypes: true }), files, (name) => fs.readFileSync(path.join(OUT, name), 'utf8'));
+for (const file of stale) fs.unlinkSync(path.join(OUT, file));
 for (const [file, content] of files) fs.writeFileSync(path.join(OUT, file), content);
 console.log(`Ported ${SCENES.length} scenes to ${path.relative(ROOT, OUT)}`);

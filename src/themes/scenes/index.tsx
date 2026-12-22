@@ -16,6 +16,8 @@ export const filmyScenes: ThemeScenes = {
   Lose: P.LoseScene,
   labels: labels(filmyGameLabel('calm'), P.WinSceneLabel, P.LoseSceneLabel),
   gameLabelFor: filmyGameLabel,
+  // Above the cliff edge and the hero's hands at every stage (the crop line of FilmyStages700).
+  gameKeepTop: 74,
 };
 
 export const khanaScenes: ThemeScenes = {

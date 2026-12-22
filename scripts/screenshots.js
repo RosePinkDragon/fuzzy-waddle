@@ -49,6 +49,8 @@ const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery
 const SETTLE_MS = 700;
 /** Themes whose game art changes with the danger stage, so each stage is shot too. */
 const STAGED_THEMES = ['filmy'];
+/** Their game shots all use one word on two tile rows with a two-line clue: the shortest the scene gets. */
+const CROP_WORDS = { filmy: 'filmy-035' };
 /** Per-wait timeout, so a broken build fails in seconds rather than minutes. */
 const WAIT_MS = 10000;
 
@@ -349,6 +351,10 @@ class Shooter {
     if (want.has('game') || want.has('win')) {
       await this.freshStorage();
       await this.open(`/play/${theme}`, 'game-screen');
+      await this.currentAnswer();
+      if (want.has('game') && STAGED_THEMES.includes(theme)) {
+        await this.pinWord(theme);
+      }
       const first = await this.currentAnswer();
       await this.settle();
       if (want.has('game')) await this.shot(`${theme}-game`);
@@ -373,6 +379,8 @@ class Shooter {
       await this.attempt(`${theme}-game-last-life`, async () => {
         await this.freshStorage();
         await this.open(`/play/${theme}`, 'game-screen');
+        await this.currentAnswer();
+        await this.pinWord(theme);
         const answer = await this.currentAnswer();
         const wrong = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => !answer.includes(l));
         // Of Classic's seven lives: calm at 6, uneasy at 4 and danger at 2.
@@ -400,6 +408,26 @@ class Shooter {
     if (want.has('recovery')) await this.recovery(theme);
     if (want.has('replaced')) await this.replaced(theme);
     if (want.has('prompt')) await this.prompts(theme);
+  }
+
+  /** Swaps the word in play for the theme's crop word, in the saved run, and reloads. */
+  async pinWord(theme) {
+    const word = this.words.find((w) => w.id === CROP_WORDS[theme]);
+    if (!word) return;
+    await this.page.evaluate(
+      ({ key, word }) => {
+        const doc = JSON.parse(localStorage.getItem(key));
+        const old = doc.run.current.word.id;
+        doc.bag.remaining = doc.bag.remaining.map((id) => (id === word.id ? old : id));
+        doc.bag.last = word.id;
+        doc.run.current.word = word;
+        localStorage.setItem(key, JSON.stringify(doc));
+      },
+      { key: `hangman:v1:run:${theme}:classic`, word: { ...word, category: theme } },
+    );
+    await this.open(`/play/${theme}`, 'game-screen');
+    const playing = await this.currentAnswer();
+    if (playing !== word.answer) throw new Error(`expected ${word.answer} in play, got ${playing}`);
   }
 
   /** A saved Classic run that can't be read: the run route shows the recovery sheet. */

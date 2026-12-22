@@ -69,6 +69,8 @@ export interface ThemeScenes {
   labels: { game: string; win: string; lose: string };
   /** For game art that changes with the stage: its label then. Without it, `labels.game` holds. */
   gameLabelFor?: (stage: DangerStage) => string;
+  /** The highest row of the game art (of 200) that a short screen must still show. */
+  gameKeepTop?: number;
 }
 
 export interface Theme {
