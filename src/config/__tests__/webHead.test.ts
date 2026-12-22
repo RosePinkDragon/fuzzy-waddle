@@ -57,6 +57,10 @@ describe('web page head', () => {
     expect(html).not.toContain('name="theme-color"');
   });
 
+  it('keeps the JavaScript-off line readable on that background', () => {
+    expect(/noscript\s*\{[^}]*\bcolor:\s*(#[0-9a-f]{6})/i.exec(html)?.[1]?.toUpperCase()).toBe(THEMES.filmy.colors.text);
+  });
+
   it('carries no word or answer in any tag', () => {
     const tags = html.match(/<(meta|link)\b[^>]*>/g) ?? [];
     expect(tags.length).toBeGreaterThan(10);
