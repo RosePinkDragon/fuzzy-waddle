@@ -108,7 +108,7 @@ export function groupProps(matrix: number[], opacity: number, paint?: number): G
  * A native group only hands its children the props it was rendered with, so a group whose paint is animated
  * is rendered with them too.
  */
-const INHERITED = { fillOpacity: 1, strokeOpacity: 1 };
+export const INHERITED = { fillOpacity: 1, strokeOpacity: 1 };
 
 export const AnimatedG = Animated.createAnimatedComponent(G);
 

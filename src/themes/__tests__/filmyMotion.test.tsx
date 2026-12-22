@@ -432,6 +432,29 @@ describe('the Filmy fail beat', () => {
     expect(frameAt(0.25, 0.8, 2, undefined, 'in')).toEqual({ opacity: 0.25, dy: 0 });
   });
 
+  it.each([
+    ['', false, 9],
+    [' under reduce motion', true, 2],
+  ])('hides a frame through its fills and strokes, never its group%s', async (_name, reduced, hidden) => {
+    mockReduced = reduced;
+    await render(scene('out', true));
+    // At the start: the slip shows, and every other frame is hidden.
+    expect(moves().filter((m) => m.opacity !== 1)).toEqual([]);
+    expect(moves().filter((m) => m.fillOpacity === 0 && m.strokeOpacity === 0)).toHaveLength(hidden);
+
+    type Node = { props: { testID?: string; propList?: string[] }; children: Node[] | null };
+    const all = (node: Node): Node[] => [node, ...(node.children ?? []).flatMap(all)];
+    const frames = all(screen.toJSON() as unknown as Node).filter((n) => n.props.testID?.startsWith('filmy-fail-'));
+    expect(frames).toHaveLength(failParts().length);
+    for (const frame of frames) {
+      // A native group only hands these to its shapes when it is rendered with them.
+      expect(frame.props.propList).toEqual(expect.arrayContaining(['fillOpacity', 'strokeOpacity']));
+      // A shape or group with its own would show through a hidden frame.
+      const own = all(frame).slice(1).filter((n) => 'fillOpacity' in n.props || 'strokeOpacity' in n.props);
+      expect(own).toEqual([]);
+    }
+  });
+
   it('has no writing in any frame', async () => {
     await render(scene('out', true));
     expect(tree()).not.toMatch(/RNSVG(Text|TSpan)/);
