@@ -11,6 +11,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
+import { BrowserColor } from '@/components/BrowserColor';
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
 import { Txt } from '@/components/Txt';
 import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
@@ -57,6 +58,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   if (game.phase === 'recoveryPending') {
     return (
       <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-recovery">
+        <BrowserColor color={theme.colors.bg} />
         <NoticeSheet
           theme={theme}
           visible
@@ -73,7 +75,11 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   }
   // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
   if (game.phase === 'loading' || !run?.current || !doc) {
-    return <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading" />;
+    return (
+      <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading">
+        <BrowserColor color={theme.colors.bg} />
+      </View>
+    );
   }
 
   if (run.status === 'milestone') {
