@@ -1,7 +1,7 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
- * ./ported); the live parts (Tyohar's diyas, Filmy's and Cricket's danger stages, Cricket's scoreboard) are
- * layered on.
+ * ./ported); the live parts (Tyohar's diyas, Filmy's, Safar's and Cricket's danger stages, Cricket's
+ * scoreboard) are layered on.
  */
 import type { SceneProps, ThemeScenes } from '../types';
 
@@ -11,6 +11,8 @@ import { CricketStadium } from './cricket/CricketGround';
 import { DiyaRow } from './DiyaRow';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
 import * as P from './ported';
+import { SafarGame, safarGameLabel } from './safar/SafarGame';
+import { SafarBackdrop } from './safar/SafarValley';
 
 const labels = (game: string, win: string, lose: string) => ({ game, win, lose });
 
@@ -32,10 +34,14 @@ export const khanaScenes: ThemeScenes = {
 };
 
 export const safarScenes: ThemeScenes = {
-  Game: P.SafarScene,
+  Game: SafarGame,
+  Backdrop: SafarBackdrop,
   Win: P.SafarWinScene,
   Lose: P.SafarLoseScene,
-  labels: labels(P.SafarSceneLabel, P.SafarWinSceneLabel, P.SafarLoseSceneLabel),
+  labels: labels(safarGameLabel('calm'), P.SafarWinSceneLabel, P.SafarLoseSceneLabel),
+  gameLabelFor: safarGameLabel,
+  // Above the goat's horns and the hero's head at every stage (the crop line of SafarStages700).
+  gameKeepTop: 74,
 };
 
 export const cricketScenes: ThemeScenes = {
