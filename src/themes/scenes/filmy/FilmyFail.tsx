@@ -19,12 +19,14 @@ import { timing } from '@/components/motion';
 import { FAIL_BEAT, MOTION } from '@/themes/motion';
 
 import { AnimatedG, groupProps, matrixOf } from '../hero/motion';
+import type { MoveProps } from '../move';
 import * as P from '../ported';
+import { SkyMove } from './FilmySky';
 
 type Frame = (typeof FAIL_BEAT)[number]['frame'];
 type Slot = 'crocodile' | 'effects' | 'hero';
 
-const ART: Record<Frame, Partial<Record<Slot, ComponentType>>> = {
+const ART: Record<Frame, Partial<Record<Slot, ComponentType<MoveProps>>>> = {
   // The slip and the fall keep the last life's reared crocodile.
   slip: { crocodile: P.FilmyLastLifeCrocodileScene, effects: P.FilmyFailSlipEffectsScene, hero: P.FilmyFailSlipHeroScene },
   fall: { crocodile: P.FilmyLastLifeCrocodileScene, effects: P.FilmyFailFallEffectsScene, hero: P.FilmyFailFallHeroScene },
@@ -107,17 +109,17 @@ export function FilmyFail({ animate, reduced }: { animate: boolean; reduced: boo
           fade={reduced ? (frame === FAIL_FRAMES[0].frame ? 'out' : 'in') : undefined}
           testID={`filmy-fail-${name}-${frame}`}
         >
-          <Part />
+          <Part Move={SkyMove} />
         </Shown>
       ) : (
-        <Part key={frame} />
+        <Part key={frame} Move={SkyMove} />
       );
     });
 
   return (
     <>
       <P.FilmyLastLifeSkyScene />
-      <P.FilmyBackdropScene />
+      <P.FilmyBackdropScene Move={SkyMove} />
       {slot('crocodile')}
       <P.FilmyCalmCliffScene />
       {slot('effects')}

@@ -1,7 +1,8 @@
 /**
- * The Filmy game scene by danger stage (#188, #189): the still backdrop and cliff, with each stage's sky,
- * crocodile, effects and hero from the ported mockups. Each stage loops steadily, a stage change plays
- * between two of them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion).
+ * The Filmy game scene by danger stage (#188, #189): the backdrop and cliff, with each stage's crocodile,
+ * effects and hero from the ported mockups. Each stage loops steadily, a stage change plays between two of
+ * them, and the last wrong guess plays the fail beat (design/source/FilmyStageMotion). The sky and the water
+ * move under all of it on their own clock (#192, `FilmySky`).
  */
 import { createContext, memo, useContext, useEffect, type ComponentType, type ReactNode } from 'react';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -16,6 +17,7 @@ import { Moving, useStageChange, useStageLoop, type Loop, type Offset, type Stag
 import type { MoveProps } from '../move';
 import * as P from '../ported';
 import { FilmyFail } from './FilmyFail';
+import { SkyClock, SkyMove } from './FilmySky';
 
 type Slot = 'sky' | 'crocodile' | 'effects' | 'hero';
 /** The stages that loop. `out` is the fail beat. */
@@ -150,7 +152,7 @@ function FilmyMove({ name, children }: { name: string; children: ReactNode }) {
   const { stage, clock, presence, croc } = useContext(LayerContext)!;
   const loop = FILMY_LOOPS[stage].parts[name];
   // The crocodile also travels between stages, so it is always wrapped: a change never remounts it.
-  if (!loop && name !== 'croc') return <>{children}</>;
+  if (!loop && name !== 'croc') return <SkyMove name={name}>{children}</SkyMove>;
   return (
     <Moving loop={loop} clock={clock} away={name === 'croc' ? croc : undefined} presence={presence}>
       {children}
@@ -226,7 +228,7 @@ function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
   return (
     <>
       {slot('sky')}
-      <P.FilmyBackdropScene />
+      <P.FilmyBackdropScene Move={SkyMove} />
       {slot('crocodile')}
       <P.FilmyCalmCliffScene />
       {slot('effects')}
@@ -237,10 +239,16 @@ function FilmyStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
 
 function FilmyScene({ stage, animate }: SceneProps) {
   const reduced = useReduceMotion();
-  return stage === 'out' ? (
-    <FilmyFail animate={animate} reduced={reduced} />
-  ) : (
-    <FilmyStages shown={stage} animate={animate} reduced={reduced} />
+  // A run that was already lost is a still picture, sky and all.
+  const running = !reduced && (stage !== 'out' || animate);
+  return (
+    <SkyClock running={running}>
+      {stage === 'out' ? (
+        <FilmyFail animate={animate} reduced={reduced} />
+      ) : (
+        <FilmyStages shown={stage} animate={animate} reduced={reduced} />
+      )}
+    </SkyClock>
   );
 }
 
