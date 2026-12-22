@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tyohar stage motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&amp;family=Yatra+One&amp;display=swap">
+<style>
+body{margin:0;background:#2A0E3A}
+a{color:#FF9F1C}a:hover{color:#FFB95C}
+h1{margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:22px;line-height:1.2}
+p{margin:0;font-size:12.5px;line-height:1.35}
+.k{font-size:11px;font-weight:800;letter-spacing:.1em;color:#FF9F1C}
+.g{display:grid;gap:8px 10px}.f{display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.25}.f b{color:#FF9F1C}
+.t{position:relative;border-radius:10px;overflow:hidden;background:#2A0E3A}.o{position:absolute;top:0;left:0;width:366px;height:200px;transform-origin:top left}
+.sign{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;background:#2A0E3A;border:1.5px solid #FF9F1C;white-space:nowrap;color:#FFF4E6}
+.sign.above{position:relative;top:0;left:0;transform:none;align-self:center}
+.sign em{font:800 11px/1.2 Mukta;letter-spacing:.08em;color:#FF9F1C;margin-right:4px}
+.sign i{width:10px;height:10px;box-sizing:border-box;border-radius:5px;background:#FFC93C}.sign i.u{background:none;border:2px solid #B892CF}
+.sign b{font:800 11px/1.2 Mukta;letter-spacing:.06em;margin-left:6px;color:#FFF4E6}
+.sign.last{border:2.5px solid #FF5A64;padding:4px 9px}.sign.last b{background:#FF5A64;color:#2A0710;border-radius:6px;padding:0 7px;line-height:1.6;margin-top:-3px;margin-bottom:-3px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;font-weight:800;letter-spacing:.06em;color:#FF9F1C;padding:3px 4px;border-bottom:1px solid #6A2C8C}
+td{vertical-align:top;font-size:12px;line-height:1.25;padding:3px 4px;border-bottom:1px solid #3B1652}td:first-child{font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 14px 12px 14px; display: flex; flex-direction: column; gap: 9px; background: #2A0E3A; color: #FFF4E6; font-family: 'Mukta', system-ui, sans-serif; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: #FF9F1C">TYOHAR · MOTION</span>
+<h1>Every stage is alive</h1>
+<p style="color: #F3D6FF">Slow on purpose. Shift, turn and fade only; nothing changes size.</p>
+</div>
+<span class="k">MOHALLA: ONE 24 S CLOCK, NEVER RESTARTS</span><table><tr><th>Part</th><th>Move</th><th>Period</th><th>Amplitude</th></tr><tr><td>Stars; sparkles</td><td>fade</td><td>3–4.8 s</td><td>to 40%; to 30%</td></tr><tr><td>Fireworks ×3</td><td>appear, sink, fade</td><td>6–8 s each</td><td>5 units; to 0%</td></tr><tr><td>Bulb chase; windows</td><td>fade in turn</td><td>2.4 s; 4.8–8 s</td><td>to 35%; to 65%</td></tr><tr><td>Diya flames; kandeel</td><td>sway from the base</td><td>2.4–3.4 s; 4.8 s</td><td>±7°; ±5°</td></tr><tr><td>Auto-rickshaw</td><td>leaves, random gap</td><td>11.9 s + 4–12 s</td><td>30 units a second</td></tr></table><span class="k">STAGE LOOPS</span><table><tr><th>Stage</th><th>What moves</th><th>Period</th><th>Amplitude</th></tr><tr><td>Calm<br>9.6 s</td><td>waves sparkler, swings legs, blinks; monkey munches</td><td>2.4–3.2 s; munch 1.2 s</td><td>arm ±10°; legs ±8°; paw 14°</td></tr><tr><td>Uneasy<br>4 s</td><td>he leans to look; monkey giggles; spark spits embers</td><td>4 s; spark, giggle 2 s</td><td>lean ±2.5°; giggle 2 units; embers 9</td></tr><tr><td>Danger<br>3.2 s</td><td>he tugs, arms grab; bomb rocks; monkey sways</td><td>3.2 s; arms, bomb 1.6 s</td><td>body ±4°; arms ±12°; bomb ±3°</td></tr><tr><td>Last<br>2.4 s</td><td>he puffs at the spark, kicks; bomb rocks; kadhai lifts</td><td>1.2 s; kadhai 2.4 s</td><td>bomb, him ±2°; legs ±10°; puff 6</td></tr></table><span class="k">CHANGES (KEYS STAY LIVE; REDUCE MOTION: 150 MS FADE)</span><table><tr><th>Change</th><th>Time</th><th>What happens</th></tr><tr><td>Each life</td><td>400 ms</td><td>a diya goes out; spark moves on (x 84, 112, 146, 190, 200)</td></tr><tr><td>→ Uneasy</td><td>400 ms</td><td>monkey stands and lights the fuse; he turns</td></tr><tr><td>→ Danger</td><td>400 ms</td><td>he hops off, 24 units right; twine has his foot</td></tr><tr><td>→ Last life</td><td>450 ms</td><td>twine pulls him back, 24 left; sky tints, moon doesn’t</td></tr><tr><td>→ Out</td><td>1200 ms</td><td>bang, up, down, ghost</td></tr></table>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+<!-- motion values
+{
+"note": "Loops: s shape, x y r amounts, o added to opacity, c cycles per round, l offset, p pivot (base = foot of the flame). Tracks, bottom layer first: [ms, value, ease] with s step, l linear, i in, o out, e in and out.",
+"mohallaMs": 24000,
+"mohalla": {"starsA": {"s": "breathe", "o": -0.6, "c": 6}, "starsB": {"s": "breathe", "o": -0.6, "c": 8, "l": 0.45}, "twinkle1": {"s": "breathe", "o": -0.7, "c": 7, "l": 0.2}, "twinkle2": {"s": "breathe", "o": -0.7, "c": 5, "l": 0.8}, "burstA": {"s": "ramp", "o": -1, "y": 5, "c": 4, "l": 0.1}, "burstB": {"s": "ramp", "o": -1, "y": 5, "c": 3, "l": 0.45}, "burstC": {"s": "ramp", "o": -1, "y": 5, "c": 4, "l": 0.65}, "lampA": {"s": "breathe", "o": -0.35, "c": 5}, "lampB": {"s": "breathe", "o": -0.35, "c": 3, "l": 0.5}, "bulbA": {"s": "breathe", "o": -0.65, "c": 10}, "bulbB": {"s": "breathe", "o": -0.65, "c": 10, "l": 0.333}, "bulbC": {"s": "breathe", "o": -0.65, "c": 10, "l": 0.667}, "door": {"s": "breathe", "o": -0.15, "c": 3}, "kandeel": {"s": "swing", "r": 5, "c": 5, "p": [164, 97]}, "wisp": {"s": "breathe", "y": -3, "o": -0.4, "c": 8}, "flame0": {"s": "swing", "r": 7, "c": 7, "l": 0, "p": "base"}, "flame1": {"s": "swing", "r": 7, "c": 9, "l": 0.3, "p": "base"}, "flame2": {"s": "swing", "r": 7, "c": 10, "l": 0.6, "p": "base"}},
+"auto": {"enters": -142, "leaves": 214, "runMs": 11867, "gapMs": [4000, 12000]},
+"sparkByLives": {"5": [84, 177], "4": [112, 178.5], "3": [146, 177.5], "2": [190, 154], "1": [200, 124]},
+"loops": {"calm": {"T": 9600, "upper": {"s": "breathe", "y": 1.2, "c": 3}, "armR": {"s": "swing", "r": 10, "c": 4, "p": [232, 103]}, "phulA": {"s": "breathe", "o": -0.6, "c": 8}, "phulB": {"s": "breathe", "o": -0.7, "c": 8, "l": 0.5}, "head": {"s": "swing", "r": 4, "c": 3, "p": [232, 100]}, "legL": {"s": "swing", "r": 8, "c": 4, "p": [232, 127]}, "legR": {"s": "swing", "r": -8, "c": 4, "l": 0.15, "p": [232, 127]}, "eyes": {"s": "blink", "o": -1, "c": 3}, "scarf": {"s": "swing", "r": 6, "c": 3, "p": [228, 103]}, "mArm": {"s": "breathe", "r": -14, "c": 4, "p": [47, 166]}, "jaw": {"s": "breathe", "y": 1, "c": 8}, "mTail": {"s": "swing", "r": 8, "c": 4, "p": [34, 175]}, "mEyes": {"s": "blink", "o": -1, "c": 2}}, "uneasy": {"T": 4000, "upper": {"s": "swing", "r": 2.5, "c": 1, "p": [233, 127]}, "head": {"s": "breathe", "x": -2, "r": -5, "c": 1, "p": [228, 101]}, "legL": {"s": "swing", "r": 6, "c": 1, "p": [233, 127]}, "scarf": {"s": "swing", "r": 8, "c": 2, "p": [233, 103]}, "drops": {"s": "ramp", "y": 9, "o": -1, "c": 2}, "mArm": {"s": "swing", "r": 6, "c": 2, "p": [47, 162]}, "mHead": {"s": "swing", "r": 4, "c": 2, "p": [43, 158]}, "monkey": {"s": "breathe", "y": -2, "c": 2}, "mTail": {"s": "swing", "r": 9, "c": 2, "p": [35, 172]}, "glow": {"s": "breathe", "o": -0.5, "c": 2}, "sparkA": {"s": "breathe", "o": -0.5, "r": 12, "c": 2, "p": [112, 178.5]}, "sparkB": {"s": "breathe", "o": -0.5, "r": -14, "c": 2, "l": 0.5, "p": [112, 178.5]}, "ember1": {"s": "ramp", "x": -3, "y": -9, "o": -1, "c": 2}, "ember2": {"s": "ramp", "x": 4, "y": -8, "o": -1, "c": 2, "l": 0.5}}, "danger": {"T": 3200, "body": {"s": "swing", "r": 4, "c": 1, "p": [295, 177]}, "armR": {"s": "swing", "r": 12, "c": 2, "p": [300, 115]}, "armB": {"s": "swing", "r": -10, "c": 2, "p": [300, 115]}, "scarf": {"s": "swing", "r": 8, "c": 2, "p": [296, 114]}, "drops": {"s": "ramp", "y": 9, "o": -1, "c": 2}, "tether": {"s": "breathe", "y": 1.4, "c": 2}, "bomb": {"s": "swing", "r": 3, "c": 2, "p": [232, 179]}, "puffA": {"s": "breathe", "o": -0.8, "c": 2}, "monkey": {"s": "swing", "r": 2.5, "c": 1, "p": [34, 180]}, "mTail": {"s": "swing", "r": 8, "c": 2, "p": [27, 172]}, "glow": {"s": "breathe", "o": -0.5, "c": 2}, "sparkA": {"s": "breathe", "o": -0.5, "r": 12, "c": 2, "p": [190, 154]}, "sparkB": {"s": "breathe", "o": -0.5, "r": -14, "c": 2, "l": 0.5, "p": [190, 154]}, "ember1": {"s": "ramp", "x": -3, "y": -9, "o": -1, "c": 2}, "ember2": {"s": "ramp", "x": 4, "y": -8, "o": -1, "c": 2, "l": 0.5}}, "last": {"T": 2400, "hero": {"s": "swing", "r": 2, "c": 2, "p": [232, 179]}, "bomb": {"s": "swing", "r": 2, "c": 2, "p": [232, 179]}, "tie": {"s": "swing", "r": 2, "c": 2, "p": [232, 179]}, "head": {"s": "breathe", "x": -2.5, "r": -6, "c": 2, "p": [227, 102]}, "legL": {"s": "swing", "r": 10, "c": 2, "p": [233, 127]}, "legR": {"s": "swing", "r": -10, "c": 2, "l": 0.2, "p": [233, 127]}, "scarf": {"s": "swing", "r": 9, "c": 2, "p": [233, 103]}, "drops": {"s": "ramp", "y": 8, "o": -1, "c": 2}, "blow": {"s": "ramp", "x": -5, "y": 5, "o": -1, "c": 2}, "smoke": {"s": "breathe", "y": -4, "o": -0.5, "c": 1}, "shake": {"s": "breathe", "o": -0.8, "c": 2}, "monkey": {"s": "swing", "x": 0.8, "c": 2}, "pot": {"s": "breathe", "y": -2.4, "c": 1}, "mTail": {"s": "swing", "r": 6, "c": 1, "p": [22, 177]}, "glow": {"s": "breathe", "o": -0.5, "c": 2}, "sparkA": {"s": "breathe", "o": -0.5, "r": 12, "c": 2, "p": [200, 124]}, "sparkB": {"s": "breathe", "o": -0.5, "r": -14, "c": 2, "l": 0.5, "p": [200, 124]}, "ember1": {"s": "ramp", "x": -3, "y": -9, "o": -1, "c": 2}, "ember2": {"s": "ramp", "x": 4, "y": -8, "o": -1, "c": 2, "l": 0.5}}},
+"fail": [
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 1, "s"], [130, 1, "l"], [320, 0, "l"]]},
+{"part": "lamps", "pivot": [0, 0], "o": [[0, 1, "s"], [180, 1, "l"], [240, 0.3, "l"], [300, 0.8, "l"], [420, 0, "l"]]},
+{"part": "street", "pivot": [0, 0], "o": [[0, 1, "s"], [260, 1, "l"], [420, 0, "l"]]},
+{"part": "string", "pivot": [0, 0], "o": [[0, 1, "s"], [220, 1, "l"], [400, 0, "l"]]},
+{"part": "string", "pivot": [0, 0], "o": [[0, 1, "s"], [240, 1, "l"], [420, 0, "l"]]},
+{"part": "diyas", "pivot": [0, 0], "o": [[0, 1, "s"], [150, 0, "s"]]},
+{"part": "diyas", "pivot": [0, 0], "o": [[0, 0, "s"], [150, 1, "s"]]},
+{"part": "night", "pivot": [0, 0], "o": [[0, 0, "s"], [260, 0, "l"], [460, 1, "l"]]},
+{"part": "tint", "pivot": [0, 0], "o": [[0, 1, "s"], [130, 1, "l"], [380, 0, "l"]]},
+{"part": "fuse", "pivot": [0, 0], "o": [[0, 1, "s"], [130, 0, "s"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 1, "s"], [860, 0, "s"]], "y": [[0, 0, "s"], [130, 0, "l"], [190, -5, "o"], [270, 0, "i"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 0, "s"], [860, 1, "s"]]},
+{"part": "hole", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"]]},
+{"part": "bomb", "pivot": [232, 179], "o": [[0, 1, "s"], [130, 0, "s"]], "r": [[0, 0, "l"], [40, 3, "l"], [80, -3, "l"], [120, 2, "l"]]},
+{"part": "hero", "pivot": [232, 179], "o": [[0, 1, "s"], [130, 0, "s"]], "r": [[0, 0, "l"], [40, 3, "l"], [80, -3, "l"], [120, 2, "l"]]},
+{"part": "spark", "pivot": [0, 0], "o": [[0, 1, "s"], [130, 0, "s"]], "x": [[0, 0, "l"], [110, 8, "l"]], "y": [[0, 0, "l"], [50, -1, "l"], [110, 8, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [760, 0, "l"]], "x": [[130, -18.5, "s"], [520, -74, "o"], [960, -81.4, "l"]], "y": [[130, -1.0, "s"], [520, -4, "o"], [960, -14, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [785, 0, "l"]], "x": [[130, 18.5, "s"], [520, 74, "o"], [960, 81.4, "l"]], "y": [[130, -2.0, "s"], [520, -8, "o"], [960, -18, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [810, 0, "l"]], "x": [[130, -13.0, "s"], [520, -52, "o"], [960, -57.2, "l"]], "y": [[130, -11.0, "s"], [520, -44, "o"], [960, -54, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [835, 0, "l"]], "x": [[130, 13.5, "s"], [520, 54, "o"], [960, 59.400000000000006, "l"]], "y": [[130, -11.5, "s"], [520, -46, "o"], [960, -56, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [860, 0, "l"]], "x": [[130, -22.0, "s"], [520, -88, "o"], [960, -96.80000000000001, "l"]], "y": [[130, 6.5, "s"], [520, 26, "o"], [960, 16, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [885, 0, "l"]], "x": [[130, 22.0, "s"], [520, 88, "o"], [960, 96.80000000000001, "l"]], "y": [[130, 6.0, "s"], [520, 24, "o"], [960, 14, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [910, 0, "l"]], "x": [[130, -5.0, "s"], [520, -20, "o"], [960, -22.0, "l"]], "y": [[130, -5.5, "s"], [520, -22, "o"], [960, -32, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [480, 1, "l"], [935, 0, "l"]], "x": [[130, 5.5, "s"], [520, 22, "o"], [960, 24.200000000000003, "l"]], "y": [[130, -6.5, "s"], [520, -26, "o"], [960, -36, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"], [270, 1, "l"], [430, 0, "l"]]},
+{"part": "shell", "pivot": [220, 154], "o": [[0, 0, "s"], [130, 1, "s"]], "x": [[130, 0, "s"], [560, -62, "l"]], "y": [[130, 0, "s"], [320, -46, "o"], [560, 20, "i"], [610, 16, "o"], [660, 20, "i"]], "r": [[130, 0, "s"], [560, -262, "l"]]},
+{"part": "shell", "pivot": [244, 154], "o": [[0, 0, "s"], [130, 1, "s"]], "x": [[130, 0, "s"], [600, 66, "l"]], "y": [[130, 0, "s"], [340, -54, "o"], [600, 22, "i"], [650, 17, "o"], [700, 22, "i"]], "r": [[130, 0, "s"], [600, 248, "l"]]},
+{"part": "hero", "pivot": [232, 125], "o": [[0, 0, "s"], [130, 1, "s"], [490, 0, "s"]], "y": [[130, -8, "s"], [170, -12, "l"], [480, -205, "i"]], "r": [[130, 0, "s"], [480, 14, "l"]]},
+{"part": "hero", "pivot": [232, 125], "o": [[0, 0, "s"], [610, 1, "s"], [870, 0, "s"]], "y": [[610, -178, "s"], [860, 112, "i"]], "r": [[610, -5, "s"], [860, 3, "l"]]},
+{"part": "ghost", "pivot": [0, 0], "o": [[0, 0, "s"], [890, 1, "s"]], "x": [[890, 3, "s"], [1040, -3, "e"], [1180, 0, "e"]], "y": [[890, 86, "s"], [1170, 0, "o"]]},
+{"part": "hole", "pivot": [0, 0], "o": [[0, 0, "s"], [130, 1, "s"]]},
+{"part": "hole", "pivot": [0, 0], "o": [[0, 0, "s"], [260, 0, "l"], [460, 1, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [850, 1, "s"], [960, 1, "l"], [1090, 0, "l"]], "y": [[850, 4, "s"], [1000, -7, "o"]]}
+],
+"win": [
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [560, 1, "s"]], "y": [[560, 6, "s"], [760, 0, "o"]]},
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [680, 1, "s"]], "y": [[680, 6, "s"], [880, 0, "o"]]},
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [800, 1, "s"]], "y": [[800, 6, "s"], [1000, 0, "o"]]},
+{"part": "fuse", "pivot": [0, 0], "o": [[0, 1, "s"], [300, 1, "l"], [460, 0, "l"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 1, "s"], [300, 0, "s"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 0, "s"], [300, 1, "s"]], "y": [[300, 0, "l"], [400, -12, "o"], [500, 0, "i"], [640, 0, "l"], [740, -12, "o"], [840, 0, "i"]]},
+{"part": "bomb", "pivot": [0, 0], "o": [[0, 1, "s"]]},
+{"part": "bomb", "pivot": [232, 179], "o": [[0, 1, "s"], [440, 0, "s"]], "r": [[0, 0, "l"], [300, 0, "l"], [350, 4, "l"], [400, -4, "l"], [440, 0, "l"]]},
+{"part": "anaar", "pivot": [0, 0], "o": [[0, 0, "s"], [480, 0, "l"], [620, 1, "l"]], "y": [[480, 14, "s"], [640, 0, "o"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [450, 1, "s"]], "x": [[450, 0, "s"], [760, -34, "o"], [1100, -39.099999999999994, "l"]], "y": [[450, 0, "s"], [760, -58, "o"], [1100, -40, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [450, 1, "s"]], "x": [[450, 0, "s"], [760, -10, "o"], [1100, -11.5, "l"]], "y": [[450, 0, "s"], [760, -72, "o"], [1100, -54, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [450, 1, "s"]], "x": [[450, 0, "s"], [760, 16, "o"], [1100, 18.4, "l"]], "y": [[450, 0, "s"], [760, -64, "o"], [1100, -46, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [450, 1, "s"]], "x": [[450, 0, "s"], [760, 40, "o"], [1100, 46.0, "l"]], "y": [[450, 0, "s"], [760, -48, "o"], [1100, -30, "i"]]},
+{"part": "shell", "pivot": [232, 179], "o": [[0, 0, "s"], [440, 1, "s"]], "r": [[440, 0, "s"], [640, -66, "o"], [720, -60, "e"]]},
+{"part": "shell", "pivot": [232, 179], "o": [[0, 0, "s"], [440, 1, "s"]], "r": [[440, 0, "s"], [640, 66, "o"], [720, 60, "e"]]},
+{"part": "spark", "pivot": [0, 0], "o": [[0, 1, "s"], [30, 1, "l"], [170, 0, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [60, 0, "l"], [160, 1, "l"], [300, 1, "l"], [520, 0, "l"]], "y": [[60, 4, "s"], [520, -12, "o"]]},
+{"part": "hero", "pivot": [0, 0], "o": [[0, 1, "s"], [160, 0, "s"]]},
+{"part": "hero", "pivot": [292, 120], "o": [[0, 0, "s"], [160, 1, "s"], [520, 0, "s"]], "x": [[160, -58, "s"], [520, 7, "l"]], "y": [[160, -6, "s"], [330, -26, "o"], [520, 16, "i"]], "r": [[160, -10, "s"], [520, 4, "l"]]},
+{"part": "hero", "pivot": [290, 178], "o": [[0, 0, "s"], [520, 1, "s"]], "y": [[520, 0, "l"], [630, -13, "o"], [740, 0, "i"], [800, 0, "l"], [900, -13, "o"], [1010, 0, "i"]]}
+],
+"winFromLastLife": [
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [560, 1, "s"]], "y": [[560, 6, "s"], [760, 0, "o"]]},
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [680, 1, "s"]], "y": [[680, 6, "s"], [880, 0, "o"]]},
+{"part": "fireworks", "pivot": [0, 0], "o": [[0, 0, "s"], [800, 1, "s"]], "y": [[800, 6, "s"], [1000, 0, "o"]]},
+{"part": "tint", "pivot": [0, 0], "o": [[0, 1, "s"], [60, 1, "l"], [280, 0, "l"]]},
+{"part": "fuse", "pivot": [0, 0], "o": [[0, 1, "s"], [360, 1, "l"], [520, 0, "l"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 1, "s"], [300, 0, "s"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 0, "s"], [300, 1, "s"]], "y": [[300, 0, "l"], [400, -12, "o"], [500, 0, "i"], [640, 0, "l"], [740, -12, "o"], [840, 0, "i"]]},
+{"part": "bomb", "pivot": [0, 0], "o": [[0, 1, "s"]]},
+{"part": "bomb", "pivot": [232, 179], "o": [[0, 1, "s"], [500, 0, "s"]], "r": [[0, 0, "l"], [360, 0, "l"], [410, 4, "l"], [460, -4, "l"], [500, 0, "l"]]},
+{"part": "anaar", "pivot": [0, 0], "o": [[0, 0, "s"], [540, 0, "l"], [680, 1, "l"]], "y": [[540, 14, "s"], [700, 0, "o"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [510, 1, "s"]], "x": [[510, 0, "s"], [820, -34, "o"], [1100, -39.099999999999994, "l"]], "y": [[510, 0, "s"], [820, -58, "o"], [1100, -40, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [510, 1, "s"]], "x": [[510, 0, "s"], [820, -10, "o"], [1100, -11.5, "l"]], "y": [[510, 0, "s"], [820, -72, "o"], [1100, -54, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [510, 1, "s"]], "x": [[510, 0, "s"], [820, 16, "o"], [1100, 18.4, "l"]], "y": [[510, 0, "s"], [820, -64, "o"], [1100, -46, "i"]]},
+{"part": "petals", "pivot": [0, 0], "o": [[0, 0, "s"], [510, 1, "s"]], "x": [[510, 0, "s"], [820, 40, "o"], [1100, 46.0, "l"]], "y": [[510, 0, "s"], [820, -48, "o"], [1100, -30, "i"]]},
+{"part": "shell", "pivot": [232, 179], "o": [[0, 0, "s"], [500, 1, "s"]], "r": [[500, 0, "s"], [700, -66, "o"], [780, -60, "e"]]},
+{"part": "shell", "pivot": [232, 179], "o": [[0, 0, "s"], [500, 1, "s"]], "r": [[500, 0, "s"], [700, 66, "o"], [780, 60, "e"]]},
+{"part": "spark", "pivot": [0, 0], "o": [[0, 1, "s"], [30, 1, "l"], [170, 0, "l"]]},
+{"part": "effects", "pivot": [0, 0], "o": [[0, 0, "s"], [60, 0, "l"], [160, 1, "l"], [300, 1, "l"], [520, 0, "l"]], "y": [[60, 4, "s"], [520, -12, "o"]]},
+{"part": "hero", "pivot": [0, 0], "o": [[0, 1, "s"], [220, 0, "s"]]},
+{"part": "ropes", "pivot": [0, 0], "o": [[0, 0, "s"], [200, 1, "s"], [420, 1, "l"], [500, 0, "l"]], "y": [[200, -48, "s"], [330, 0, "i"]]},
+{"part": "hero", "pivot": [292, 120], "o": [[0, 0, "s"], [220, 1, "s"], [580, 0, "s"]], "x": [[220, -58, "s"], [580, 7, "l"]], "y": [[220, -6, "s"], [390, -26, "o"], [580, 16, "i"]], "r": [[220, -10, "s"], [580, 4, "l"]]},
+{"part": "hero", "pivot": [290, 178], "o": [[0, 0, "s"], [580, 1, "s"]], "y": [[580, 0, "l"], [690, -13, "o"], [800, 0, "i"], [860, 0, "l"], [960, -13, "o"], [1070, 0, "i"]]}
+],
+"undo": [
+{"part": "diyas", "pivot": [0, 0], "o": [[0, 1, "s"], [60, 0, "s"]]},
+{"part": "diyas", "pivot": [0, 0], "o": [[0, 0, "s"], [60, 1, "s"]]},
+{"part": "diyas", "pivot": [0, 0], "o": [[0, 0, "s"], [60, 1, "s"], [200, 1, "l"], [360, 0, "l"]]},
+{"part": "tint", "pivot": [0, 0], "o": [[0, 1, "s"], [0, 1, "l"], [300, 0, "l"]]},
+{"part": "fuse", "pivot": [0, 0], "o": [[0, 1, "s"], [150, 0, "s"]]},
+{"part": "fuse", "pivot": [0, 0], "o": [[0, 0, "s"], [150, 1, "s"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 1, "s"], [100, 1, "l"], [240, 0, "l"]]},
+{"part": "monkey", "pivot": [0, 0], "o": [[0, 0, "s"], [100, 0, "l"], [240, 1, "l"]]},
+{"part": "hero", "pivot": [0, 0], "o": [[0, 1, "s"], [120, 1, "l"], [240, 0, "l"]], "x": [[80, 0, "s"], [240, 14, "i"]], "y": [[80, 0, "s"], [240, -6, "o"]]},
+{"part": "hero", "pivot": [0, 0], "o": [[0, 0, "s"], [120, 0, "l"], [240, 1, "l"]], "x": [[120, -24, "s"], [340, 0, "o"]], "y": [[120, -8, "s"], [230, -10, "o"], [340, 0, "i"]]},
+{"part": "spark", "pivot": [0, 0], "o": [[0, 1, "s"]], "x": [[0, 10, "l"], [60, 3, "l"], [110, -0.5, "l"], [200, 0, "l"]], "y": [[0, -30, "l"], [60, -29, "l"], [110, -20, "l"], [200, 0, "o"]]}
+]
+}
+-->
+</body>
+</html>
