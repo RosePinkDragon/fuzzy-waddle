@@ -21,6 +21,12 @@ export const MOTION = Object.freeze({
   failBeatMs: 900,
   /** Safar's fall (#215): longer, as is Safar's `flopDelayMs`, which it must end by. */
   safarFailBeatMs: 1200,
+  /** Tyohar's blast (#225), which `flopDelayMs('tyohar')` must hold for. */
+  tyoharFailBeatMs: 1200,
+  /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
+  tyoharFailBangMs: 130,
+  /** By now the last sparks of a burst already in the sky are gone (#225). */
+  tyoharFailSparksGoneMs: 640,
   /** Under reduce motion, the fail beat holds its first still this long, then fades to its last (#189). */
   failHoldReducedMs: 300,
   /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */

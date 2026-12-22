@@ -2,8 +2,8 @@
  * The Tyohar game scene by danger stage (#126, #223): the hero tied to the sutli bomb in the mohalla, with each
  * stage's monkey and hero from the ported mockups. Each stage loops steadily and a stage change plays between
  * two of them (design/source/TyoharStageMotion). The shared stage player draws it, over the mohalla's own clock
- * (`Mohalla`). The diyas, fuse and spark follow every life, not only the stage. At `out` the last life stays on
- * until the blast is built.
+ * (`Mohalla`). The diyas, fuse and spark follow every life, not only the stage. At `out` the blast plays in the
+ * stages' place (`TyoharFail`).
  */
 import { createContext, memo, useContext, useState, type ComponentType } from 'react';
 
@@ -20,6 +20,7 @@ import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { Fuse, FuseContext, Spark, sparkPlace, UNLIT } from './Fuse';
 import { mohalla } from './Mohalla';
+import { TyoharFail } from './TyoharFail';
 
 type Slot = 'tint' | 'monkey' | 'bomb' | 'hero' | 'effects' | 'spark';
 type Point = readonly [number, number];
@@ -167,7 +168,7 @@ const TYOHAR: StagedScene<Slot> = {
 
 /** What the scene is called to screen readers. */
 export function tyoharGameLabel(stage: DangerStage): string {
-  return STILLS[drawn(stage)].label;
+  return stage === 'out' ? P.TyoharFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
 const DiyaContext = createContext<Pick<SceneProps, 'marks' | 'animate'> & { reduced: boolean }>({
@@ -196,6 +197,11 @@ function TyoharStages({ shown, animate, reduced }: { shown: Drawn; animate: bool
   );
 }
 
+/** The blast, or its last frame. Its diyas are the lives as the run leaves them. */
+function Fallen({ animate, reduced }: { animate: boolean; reduced: boolean }) {
+  return <TyoharFail marks={useContext(DiyaContext).marks} animate={animate} reduced={reduced} />;
+}
+
 /**
  * Only the stage changes the picture, and `animate` matters only as it does, so a guess that keeps the stage
  * doesn't re-render the art.
@@ -206,11 +212,17 @@ const TyoharArt = memo(
     return (
       <mohalla.Clock running={!reduced}>
         <P.TyoharCalmSkyScene Move={mohalla.Move} />
-        <P.TyoharCalmLampsScene Move={mohalla.Move} />
-        <P.TyoharCalmStreetScene Move={mohalla.Move} />
-        <P.TyoharCalmStringScene Move={mohalla.Move} />
-        <Diyas />
-        <TyoharStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+        {stage === 'out' ? (
+          <Fallen animate={animate} reduced={reduced} />
+        ) : (
+          <>
+            <P.TyoharCalmLampsScene Move={mohalla.Move} />
+            <P.TyoharCalmStreetScene Move={mohalla.Move} />
+            <P.TyoharCalmStringScene Move={mohalla.Move} />
+            <Diyas />
+            <TyoharStages shown={stage} animate={animate} reduced={reduced} />
+          </>
+        )}
       </mohalla.Clock>
     );
   },

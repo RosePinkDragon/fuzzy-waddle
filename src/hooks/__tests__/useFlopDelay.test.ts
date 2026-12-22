@@ -20,8 +20,8 @@ afterEach(() => {
 });
 
 describe('useFlopDelay', () => {
-  // Safar's fall is longer (#215).
-  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' ? 1200 : 900] as const))('holds %s for %i ms', async (category, ms) => {
+  // Safar's fall (#215) and Tyohar's blast (#225) are longer.
+  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' || c === 'tyohar' ? 1200 : 900] as const))('holds %s for %i ms', async (category, ms) => {
     const hook = await mount(category);
     await wait(ms - 1);
     expect(hook.result.current).toBe(false);

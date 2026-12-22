@@ -163,6 +163,8 @@ export const FLOP_DELAY_MS = 900;
 export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
   // The rope snaps, he drops and his ghost rises (#215).
   safar: 1200,
+  // The bomb bangs, he flies and falls, and his ghost rises (#225).
+  tyohar: 1200,
 };
 
 /** The hold for a lost word of this category (ms). */

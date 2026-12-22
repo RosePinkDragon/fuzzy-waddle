@@ -170,7 +170,7 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
     blurb: 'Festivals',
     winStamp: 'Badhai Ho!',
     flopStamp: 'Light Chali Gayi!',
-    flopLine: 'Mehmaan aa gaye, ghar mein andhera.',
+    flopLine: 'Bandar ne apni Diwali bana li.',
     restart: 'Diye phir jalao',
     shareLine: 'Saare diye jalte rahe. Tu bata?',
     cardLabel: 'GREETINGS',

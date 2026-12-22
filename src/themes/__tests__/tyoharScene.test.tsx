@@ -146,12 +146,11 @@ describe('the Tyohar stages', () => {
     expect(moves()).toEqual([]);
   });
 
-  it('keeps the last life on screen once the lives are gone, every diya out', async () => {
+  it('has no stage left once the lives are gone, and says what the blast left', async () => {
     await render(scene('out', run(0)));
-    expect(mounted('hero')).toEqual(['lastLife']);
+    for (const slot of ['hero', 'monkey', 'bomb', 'spark']) expect(mounted(slot)).toEqual([]);
     expect(flames()).toEqual([]);
-    expect(starts('diya-used')).toHaveLength(7);
-    expect(tyoharGameLabel('out')).toBe(tyoharGameLabel('lastLife'));
+    expect(tyoharGameLabel('out')).toBe(THEMES.tyohar.scenes.labels.lose);
     expect(THEMES.tyohar.scenes.labels.game).toBe(tyoharGameLabel('calm'));
     expect(THEMES.tyohar.scenes.gameKeepTop).toBe(74);
   });

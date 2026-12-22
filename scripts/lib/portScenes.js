@@ -15,7 +15,7 @@
  * Text is not ported: a part that holds writing (Cricket's `board`) is left out of `parts`.
  *
  * A source also lists `unposed` move names: a storyboard frame draws those parts where its moment has them, so
- * their `transform` is dropped and the app's tracks pose them.
+ * their `transform` and `opacity` are dropped and the app's tracks pose them.
  *
  * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
  * without the art changing: left alone, `Move` draws its children as they are.
@@ -42,6 +42,11 @@ function fallFrame(at, name, parts, unposed) {
 function repairFrame(frame, name, parts) {
   return { source: 'SafarUndoWinArt', frame: `Safar beat art: ${frame}`, name, parts };
 }
+/** A frame of Tyohar's blast (#225), labelled by its time. */
+function blastFrame(at, name, parts, unposed) {
+  return { source: 'TyoharFailBeat', frame: `Tyohar fail frame at ${at} ms:`, name, parts, unposed };
+}
+const CHUNKS = ['chunk1', 'chunk2', 'chunk3', 'chunk4', 'chunk5', 'chunk6', 'chunk7', 'chunk8'];
 const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
 const LIMBS = ['legL', 'legR', 'armL', 'armR'];
 const SCENES = [
@@ -122,7 +127,16 @@ const SCENES = [
   { source: 'TyoharCalm', name: 'TyoharCalm', parts: ['backdrop', 'sky', 'lamps', 'street', 'string', 'monkey', 'bomb', 'hero'] },
   { source: 'TyoharDanger', name: 'TyoharDanger', parts: ['monkey', 'hero', 'effects'] },
   { source: 'TyoharLastLife', name: 'TyoharLastLife', parts: ['tint', 'monkey', 'hero', 'effects'] },
-  { source: 'TyoharLose', name: 'TyoharLose' },
+  // The blast (#225): what changes in it, from the first frame that has it. The diyas are drawn live. The shells are
+  // ported twice, unposed for their flight and as they come to rest. TyoharFlop is the last frame 20 units lower
+  // under more sky, so only that sky and its label are ported.
+  blastFrame(0, 'TyoharFailStart', ['lamps', 'street', 'string', 'tint', 'fuse', 'monkey', 'bomb', 'hero', 'spark']),
+  blastFrame(200, 'TyoharFailBang', ['hole', 'effects', 'shell', 'hero'], [...CHUNKS, 'shellL', 'shellR', 'heroUp']),
+  blastFrame(400, 'TyoharFailDark', ['night', 'holeFront'], ['night', 'holeShade']),
+  blastFrame(700, 'TyoharFailDrop', ['hero'], ['heroFall']),
+  blastFrame(930, 'TyoharFailThud', ['monkey', 'dust'], ['thud']),
+  blastFrame(1200, 'TyoharFailOut', ['shell', 'ghost']),
+  { source: 'TyoharFlop', name: 'TyoharFlop', parts: ['headroom'] },
   { source: 'TyoharUneasy', name: 'TyoharUneasy', parts: ['monkey', 'hero', 'spark'] },
   { source: 'TyoharWin', name: 'TyoharWin' },
   { source: 'Win', name: 'Win' },
@@ -256,9 +270,9 @@ function convert(body, indent) {
   return out;
 }
 
-/** Drops the `transform` of each group that moves under one of `names`. */
+/** Drops the `transform` and `opacity` of each group that moves under one of `names`. */
 function unpose(body, names) {
-  return body.replace(/<g\b[^>]*\bdata-move="([^"]*)"[^>]*>/g, (tag, name) => (names.includes(name) ? tag.replace(/ transform="[^"]*"/, '') : tag));
+  return body.replace(/<g\b[^>]*\bdata-move="([^"]*)"[^>]*>/g, (tag, name) => (names.includes(name) ? tag.replace(/ (transform|opacity)="[^"]*"/g, '') : tag));
 }
 
 /** One component file for a scene entry, from its mockup's HTML. */
@@ -268,7 +282,7 @@ function portScene(scene, html) {
   // One ending in ':' is the start of a label.
   const exact = scene.frame?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') ?? '[^"]*';
   const wanted = scene.frame?.endsWith(':') ? `${exact}[^"]*` : exact;
-  const m = html.match(new RegExp(`<svg[^>]*viewBox="0 0 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
+  const m = html.match(new RegExp(`<svg[^>]*viewBox="0 (?:0|-20) 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
   if (!m) throw new Error(`No scene SVG in ${source}.dc.html`);
   const [, height, fullLabel, rawBody] = m;
   // A scoreboard mockup's label ends in a sample score. Only the sentence about the picture is ported: the app
