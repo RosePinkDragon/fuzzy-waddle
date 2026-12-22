@@ -187,6 +187,17 @@ describe("Safar's Undo repair", () => {
   });
 });
 
+/** The game art from the last life, as an Undo takes it to danger. `tick` draws posed parts again. */
+const scene = (moment: SceneMoment, tick = 0) => (
+  <Tick.Provider value={tick}>
+    <Svg>
+      <SafarGame marks={lifeMarks('medium', 0)} stage={moment.undone ? 'danger' : 'lastLife'} animate={moment.undone} moment={moment} />
+    </Svg>
+  </Tick.Provider>
+);
+const UNTOUCHED: SceneMoment = { undos: 0, undone: false };
+const UNDONE: SceneMoment = { undos: 1, undone: true };
+
 describe('the repair as designed', () => {
   const STAGES = ['calm', 'uneasy', 'danger', 'lastLife'] as const;
   // An Undo ends on the same stage or a safer one, never on the last life.
@@ -204,26 +215,21 @@ describe('the repair as designed', () => {
     expect(design.UNDO_FRAMES[2].to).toBe(MOTION.reliefMs);
   });
 
+  // One moving part redraws the whole `Svg` on Android, and the beat mounts all its frames.
+  it('mounts no more than 320 shapes', async () => {
+    const hook = await render(scene(UNTOUCHED));
+    await hook.rerender(scene(UNDONE));
+    expect(JSON.stringify(screen.toJSON()).match(/"type":"RNSVG(Path|Rect|Circle|Ellipse|Line)"/g)!.length).toBeLessThanOrEqual(320);
+  });
+
   // The storyboard frames, from the last life to danger: the layers, their order and where each one is.
   it.each([20, 90, 150, 360])('at %i ms is the storyboard frame, shape for shape', async (ms) => {
-    const scene = (moment: SceneMoment, tick: number) => (
-      <Tick.Provider value={tick}>
-        <Svg>
-          <SafarGame
-            marks={lifeMarks('medium', 0)}
-            stage={moment.undone ? 'danger' : 'lastLife'}
-            animate={moment.undone}
-            moment={moment}
-          />
-        </Svg>
-      </Tick.Provider>
-    );
     // The valley's clock is held at rest.
     mockAt = 0;
-    const hook = await render(scene({ undos: 0, undone: false }, 0));
+    const hook = await render(scene(UNTOUCHED));
     mockAt = ms / MOTION.reliefMs;
-    await hook.rerender(scene({ undos: 1, undone: true }, 0));
-    await hook.rerender(scene({ undos: 1, undone: true }, 1));
+    await hook.rerender(scene(UNDONE));
+    await hook.rerender(scene(UNDONE, 1));
 
     const frame = new RegExp(`<svg[^>]*aria-label="Safar Undo frame at ${ms} ms:[^"]*"[^>]*>([\\s\\S]*?)</svg>`).exec(
       source('SafarUndoWin.dc.html'),
