@@ -16,6 +16,7 @@ describe('validateGameConfig: accepts', () => {
   it('a full valid override', () => {
     const full = {
       lives: { easy: 5, medium: 4, hard: 3 },
+      livesBackOnSolve: 1,
       ladder: [
         { crore: 10, hits: 3 },
         { crore: 20, hits: 8 },
@@ -28,6 +29,12 @@ describe('validateGameConfig: accepts', () => {
       bossCandidates: 5,
     };
     expect(validateGameConfig(full)).toEqual({ ok: true, config: full });
+  });
+
+  it('no lives won back on a solve, and as many as the sign holds', () => {
+    for (const livesBackOnSolve of [0, 9]) {
+      expect(validateGameConfig({ livesBackOnSolve })).toMatchObject({ ok: true, config: { livesBackOnSolve } });
+    }
   });
 
   it('a partial lives override, keeping the other difficulties', () => {
@@ -95,6 +102,9 @@ describe('validateGameConfig: rejects', () => {
     ['null for a count', { removeWrongCount: null }, 'removeWrongCount: must be an integer of at least 1 (got null)'],
     ['lives above the sign', { lives: { easy: 10 } }, 'lives.easy: must be an integer from 1 to 9 (got 10)'],
     ['zero lives', { lives: { easy: 0 } }, 'lives.easy: must be an integer from 1 to 9 (got 0)'],
+    ['negative lives back', { livesBackOnSolve: -1 }, 'livesBackOnSolve: must be an integer from 0 to 9 (got -1)'],
+    ['more lives back than the sign holds', { livesBackOnSolve: 10 }, 'livesBackOnSolve: must be an integer from 0 to 9 (got 10)'],
+    ['fractional lives back', { livesBackOnSolve: 1.5 }, 'livesBackOnSolve: must be an integer from 0 to 9 (got 1.5)'],
     ['equal hits', { ladder: rungs(5, 5) }, 'ladder.hits[1]: must be greater than ladder.hits[0] (5) (got 5)'],
     ['decreasing hits', { ladder: rungs(5, 9, 7) }, 'ladder.hits[2]: must be greater than ladder.hits[1] (9) (got 7)'],
     [

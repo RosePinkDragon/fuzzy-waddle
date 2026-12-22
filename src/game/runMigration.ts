@@ -38,7 +38,21 @@ const v1ToV2: Step = {
   }),
 };
 
-export const MIGRATION_STEPS: readonly Step[] = [v1ToV2];
+/**
+ * 2/2 to 2/3: older runs never won lives back on a solve, so their saved rules say so
+ * (`livesBackOnSolve: 0`). Everything else, chips visibility included, stays as it was saved.
+ */
+const v2ToRules3: Step = {
+  from: { schema: 2, rulesVersion: 2 },
+  to: { schema: 2, rulesVersion: 3 },
+  apply: (doc) => {
+    const rules = doc.rules;
+    if (!isRecord(rules) || !isRecord(rules.config)) return doc;
+    return { ...doc, rules: { ...rules, config: { ...rules.config, livesBackOnSolve: 0 } } };
+  },
+};
+
+export const MIGRATION_STEPS: readonly Step[] = [v1ToV2, v2ToRules3];
 
 /** Upgrades a document through every step that applies, in order. Anything else comes back as it was. */
 export function upgradeDoc(data: RawDoc): RawDoc {

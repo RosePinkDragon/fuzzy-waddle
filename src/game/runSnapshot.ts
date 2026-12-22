@@ -23,8 +23,11 @@ import type { CategoryId, ClueLevel, Difficulty, RunMode, RunScope, ThemeId, Tie
  * recovers visibly instead of loading. 2 added `mode`.
  */
 export const SCHEMA_VERSION = 2;
-/** Bump when the meaning of the saved rules (how actions use them) changes. 2 added `rules.draw`. */
-export const RULES_VERSION = 2;
+/**
+ * Bump when the meaning of the saved rules (how actions use them) changes. 2 added `rules.draw`,
+ * 3 added `rules.config.livesBackOnSolve`.
+ */
+export const RULES_VERSION = 3;
 
 const MAX_COUNT = 1_000_000;
 /** The most word records an Adventure run may keep (about 150 bytes each). */
@@ -119,24 +122,29 @@ export function currentRules(difficulty: Difficulty, rungs: readonly Rung[] = ac
 }
 
 /**
- * The live rules for a Classic run: `CLASSIC_RULES.rules`' lives and clues, every word tier in the pool
- * (the schedule picks among them), and a copy of the schedule.
+ * The live rules for a Classic run: `CLASSIC_RULES.rules`' lives and clues with its own `showChips`, every
+ * word tier in the pool (the schedule picks among them), and a copy of the schedule.
  */
 export function classicRules(rungs: readonly Rung[] = activeLadder()): SavedRules {
+  const base = currentRules(CLASSIC_RULES.rules, rungs);
   return {
-    ...currentRules(CLASSIC_RULES.rules, rungs),
+    ...base,
+    clues: { ...base.clues, showChips: CLASSIC_RULES.showChips },
     pool: [...DIFFICULTY_ORDER],
     draw: { kind: 'schedule', steps: CLASSIC_RULES.schedule.map((s) => ({ ...s })) },
   };
 }
 
 /**
- * The live rules for an Adventure run: `ADVENTURE_RULES.rules`' lives and clues, every word tier in the pool
- * (the draw picks among them), and a copy of the calibration, the schedule and the history size.
+ * The live rules for an Adventure run: `ADVENTURE_RULES.rules`' lives and clues with its own `showChips`,
+ * every word tier in the pool (the draw picks among them), and a copy of the calibration, the schedule and
+ * the history size.
  */
 export function adventureRules(rungs: readonly Rung[] = activeLadder()): SavedRules {
+  const base = currentRules(ADVENTURE_RULES.rules, rungs);
   return {
-    ...currentRules(ADVENTURE_RULES.rules, rungs),
+    ...base,
+    clues: { ...base.clues, showChips: ADVENTURE_RULES.showChips },
     pool: [...DIFFICULTY_ORDER],
     draw: {
       kind: 'adventure',

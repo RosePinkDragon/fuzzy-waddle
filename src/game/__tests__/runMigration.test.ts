@@ -2,11 +2,12 @@ import { ALPHABET, lettersOf } from '../answer';
 import { MIGRATION_STEPS, upgradeDoc } from '../runMigration';
 import { parseDoc, serializeDoc, RULES_VERSION, SCHEMA_VERSION, type SlotDoc } from '../runSnapshot';
 import { reduce, type SessionAction, type SessionEnv } from '../runSession';
-import type { Difficulty } from '../types';
+import type { Difficulty, RunMode, RunScope } from '../types';
 import { emptyBag } from '../shuffleBag';
 import { startDoc } from '../runSession';
 import { mixedEnv, testEnv } from './helpers';
 import { V1_DOCS, V1_GOLDEN } from './v1Fixtures';
+import { V2_DOCS } from './v2Fixtures';
 
 // The fixtures were written by main's startDoc/reduce before schema 2 existed (see v1Fixtures.ts).
 // Their ladder is the short test ladder, and the replayed script starts new runs under the live one.
@@ -29,8 +30,9 @@ const open = (name: string): SlotDoc => {
 /** What changed between versions: everything else must be as the old build saved it. */
 function withoutV2(doc: SlotDoc | Record<string, any>) {
   const { schema, rulesVersion, mode, rules, ...rest } = doc as Record<string, any>;
-  const { draw, ...oldRules } = rules;
-  return { ...rest, rules: oldRules };
+  const { draw, config, ...oldRules } = rules;
+  const { livesBackOnSolve, ...oldConfig } = config;
+  return { ...rest, rules: { ...oldRules, config: oldConfig } };
 }
 
 describe('v1 documents from main', () => {
@@ -52,6 +54,7 @@ describe('v1 documents from main', () => {
     expect(doc.rulesVersion).toBe(RULES_VERSION);
     expect(doc.mode).toBe(doc.difficulty);
     expect(doc.rules.draw).toEqual({ kind: 'bag' });
+    expect(doc.rules.config.livesBackOnSolve).toBe(0);
     // The same run, bag, best, bestAtStart, terminal and rules, field for field.
     expect(withoutV2(doc)).toEqual(withoutV2(v1));
     expect(doc.runId).toBe(v1.runId);
@@ -76,11 +79,11 @@ describe('v1 documents from main', () => {
     }
   });
 
-  it('saves as version 2 and reads back the same way', () => {
+  it('saves as the current version and reads back the same way', () => {
     for (const name of NAMES) {
       const doc = open(name);
       const saved = JSON.parse(serializeDoc(doc));
-      expect(saved).toMatchObject({ schema: 2, rulesVersion: 2, mode: tierOf(name), rules: { draw: { kind: 'bag' } } });
+      expect(saved).toMatchObject({ schema: 2, rulesVersion: 3, mode: tierOf(name), rules: { draw: { kind: 'bag' } } });
       const again = parseDoc(serializeDoc(doc), 'filmy', tierOf(name));
       expect(again).toEqual({ ok: true, doc });
     }
@@ -130,13 +133,13 @@ describe('seeded play on v1 documents matches main', () => {
     }
   });
 
-  it('writes version 2 documents from the first action on', () => {
+  it('writes current version documents from the first action on', () => {
     const env = testEnv(7);
     const doc = open('easy.playing');
     const r = reduce(doc, { type: 'guess', letter: wrongKey(doc) }, env);
     if (r.kind !== 'changed') throw new Error('ignored');
     const saved = JSON.parse(serializeDoc(r.doc));
-    expect(saved).toMatchObject({ schema: 2, rulesVersion: 2, mode: 'easy', runId: doc.runId, revision: doc.revision + 1 });
+    expect(saved).toMatchObject({ schema: 2, rulesVersion: 3, mode: 'easy', runId: doc.runId, revision: doc.revision + 1 });
   });
 });
 
@@ -148,6 +151,9 @@ describe('versions this build does not read', () => {
     ['schema 1 with rules 2', { schema: 1, rulesVersion: 2 }],
     ['schema 2 with rules 1', { schema: 2, rulesVersion: 1 }],
     ['schema 3 with rules 2', { schema: 3, rulesVersion: 2 }],
+    ['schema 3 with rules 3', { schema: 3, rulesVersion: 3 }],
+    ['schema 2 with rules 4', { schema: 2, rulesVersion: 4 }],
+    ['schema 1 with rules 3', { schema: 1, rulesVersion: 3 }],
     ['schema 1 with rules 0', { schema: 1, rulesVersion: 0 }],
     ['a missing schema', { schema: undefined }],
     ['a text schema', { schema: '1' }],
@@ -231,30 +237,45 @@ describe('upgradeDoc', () => {
     return Object.freeze(o);
   };
 
-  it('adds only the mode and the draw, and leaves its input alone', () => {
+  it('adds only the mode, the draw and no lives back to version 1, and leaves its input alone', () => {
     const v1 = deepFreeze(JSON.parse(V1_DOCS['hard.milestone']));
     const up = upgradeDoc(v1);
-    expect(up).toMatchObject({ schema: 2, rulesVersion: 2, mode: 'hard' });
+    expect(up).toMatchObject({ schema: 2, rulesVersion: 3, mode: 'hard', rules: { config: { livesBackOnSolve: 0 } } });
     expect((up.rules as any).draw).toEqual({ kind: 'bag' });
     expect(withoutV2(up)).toEqual(withoutV2(v1));
     expect(v1.schema).toBe(1);
     expect(v1.rules.draw).toBeUndefined();
   });
 
-  it('returns a version 2 document, and any version it has no step for, as it is', () => {
-    const v2 = JSON.parse(serializeDoc(open('easy.solved')));
-    expect(upgradeDoc(v2)).toBe(v2);
-    for (const doc of [{ schema: 3, rulesVersion: 2 }, { schema: 1, rulesVersion: 2 }, { schema: 2, rulesVersion: 1 }, {}]) {
+  it('takes a 2/2 document to 2/3 by adding only rules.config.livesBackOnSolve = 0', () => {
+    for (const name of Object.keys(V2_DOCS)) {
+      const v2 = deepFreeze(JSON.parse(V2_DOCS[name]));
+      expect(upgradeDoc(v2)).toEqual({
+        ...v2,
+        rulesVersion: 3,
+        rules: { ...v2.rules, config: { ...v2.rules.config, livesBackOnSolve: 0 } },
+      });
+    }
+  });
+
+  it.each([5, [], { config: 'x' }])('leaves rules it cannot add to as they were (%j), for the validator to reject', (rules) => {
+    expect(upgradeDoc({ schema: 2, rulesVersion: 2, rules })).toEqual({ schema: 2, rulesVersion: 3, rules });
+  });
+
+  it('returns a current document, and any version it has no step for, as it is', () => {
+    const current = JSON.parse(serializeDoc(open('easy.solved')));
+    expect(upgradeDoc(current)).toBe(current);
+    for (const doc of [{ schema: 3, rulesVersion: 2 }, { schema: 3, rulesVersion: 3 }, { schema: 2, rulesVersion: 4 }, { schema: 1, rulesVersion: 2 }, { schema: 2, rulesVersion: 1 }, {}]) {
       expect(upgradeDoc(doc)).toBe(doc);
     }
   });
 
-  it('leaves a version 2 Adventure document as it is: it needs no step and no version bump', () => {
+  it('leaves a current Adventure document as it is', () => {
     const adventure = JSON.parse(serializeDoc(startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, mixedEnv(3))!));
-    expect(adventure).toMatchObject({ schema: 2, rulesVersion: 2, assessment: { history: [] } });
+    expect(adventure).toMatchObject({ schema: 2, rulesVersion: 3, assessment: { history: [] } });
     expect(upgradeDoc(adventure)).toBe(adventure);
     expect(parseDoc(JSON.stringify(adventure), 'adventure', 'adventure').ok).toBe(true);
-    expect([SCHEMA_VERSION, RULES_VERSION]).toEqual([2, 2]);
+    expect([SCHEMA_VERSION, RULES_VERSION]).toEqual([2, 3]);
   });
 
   it('chains its steps one into the next and ends at this build\'s versions', () => {
@@ -277,7 +298,56 @@ describe('upgradeDoc', () => {
   });
 
   it('upgrades the same way every time, even for broken rules, which still fail validation', () => {
-    expect(upgradeDoc({ schema: 1, rulesVersion: 1, difficulty: 'easy', rules: 5 })).toEqual({ schema: 2, rulesVersion: 2, difficulty: 'easy', mode: 'easy', rules: 5 });
+    expect(upgradeDoc({ schema: 1, rulesVersion: 1, difficulty: 'easy', rules: 5 })).toEqual({ schema: 2, rulesVersion: 3, difficulty: 'easy', mode: 'easy', rules: 5 });
     expect(upgradeDoc({ schema: 1, rulesVersion: 1, rules: [] })).toMatchObject({ mode: undefined, rules: [] });
+  });
+});
+
+// Classic and Adventure documents written by main before #183 (see v2Fixtures.ts).
+describe('v2 documents from main keep the rules they were saved with', () => {
+  const NAMES_V2 = Object.keys(V2_DOCS);
+  const slotOf = (name: string): [RunScope, RunMode] =>
+    name.startsWith('classic') ? ['filmy', 'classic'] : ['adventure', 'adventure'];
+  const envOf = (name: string) => (name.startsWith('classic') ? testEnv(9) : mixedEnv(9));
+  const openV2 = (name: string): SlotDoc => {
+    const r = parseDoc(V2_DOCS[name], ...slotOf(name));
+    if (!r.ok) throw new Error(`${name} did not parse: ${r.detail}`);
+    return r.doc;
+  };
+  const act = (doc: SlotDoc, action: SessionAction, env: SessionEnv): SlotDoc => {
+    const r = reduce(doc, action, env);
+    if (r.kind !== 'changed') throw new Error(`${action.type} was ${r.kind}`);
+    return r.doc;
+  };
+
+  it('covers Classic and Adventure, playing and solved, with lives lost', () => {
+    expect(NAMES_V2).toEqual(['classic.playing', 'classic.solved', 'adventure.playing', 'adventure.solved']);
+    for (const name of NAMES_V2) {
+      const v2 = JSON.parse(V2_DOCS[name]);
+      expect(v2).toMatchObject({ schema: 2, rulesVersion: 2, run: { livesLost: 3, status: name.split('.')[1] } });
+    }
+  });
+
+  it.each(NAMES_V2)('%s resumes with chips hidden and no lives won back', (name) => {
+    const v2 = JSON.parse(V2_DOCS[name]);
+    const doc = openV2(name);
+    expect(doc.rules.clues.showChips).toBe(false);
+    expect(doc.rules.config.livesBackOnSolve).toBe(0);
+    expect(doc.run).toEqual(v2.run);
+    expect([doc.runId, doc.revision]).toEqual([v2.runId, v2.revision]);
+  });
+
+  it.each(NAMES_V2)('%s keeps its lives lost after moving on, one revision later in the same run', (name) => {
+    const env = envOf(name);
+    let doc = openV2(name);
+    for (const l of lettersOf(doc.run.current!.word.answer)) {
+      if (doc.run.status === 'playing' && !doc.run.current!.correct.includes(l)) doc = act(doc, { type: 'guess', letter: l }, env);
+    }
+    expect(doc.run.status).toBe('solved');
+    const next = act(doc, { type: 'continue' }, env);
+    expect(next.run.livesLost).toBe(3);
+    expect(next.revision).toBe(doc.revision + 1);
+    expect(next.runId).toBe(JSON.parse(V2_DOCS[name]).runId);
+    expect(parseDoc(serializeDoc(next), ...slotOf(name))).toEqual({ ok: true, doc: next });
   });
 });

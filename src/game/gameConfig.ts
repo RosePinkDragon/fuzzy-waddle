@@ -17,6 +17,7 @@ import {
   DIFFICULTY_ORDER,
   DIFFICULTY_RULES,
   LADDER_EXTENSION,
+  LIVES_BACK_ON_SOLVE,
   LIVES_MARKS,
   MILESTONE_REWARD,
   POWER_UP_SLOTS,
@@ -29,6 +30,8 @@ import type { Difficulty } from './types';
 export interface GameConfig {
   /** Lives at the start of a run and after a milestone refill, by difficulty. */
   readonly lives: Readonly<Record<Difficulty, number>>;
+  /** Lives won back on moving on from a solved word that isn't a boss, up to the run's maximum. */
+  readonly livesBackOnSolve: number;
   /** Ladder rungs. Hits are run totals. */
   readonly ladder: readonly Rung[];
   /** How the ladder continues after its last rung. */
@@ -46,6 +49,7 @@ export interface GameConfig {
 /** What a partial config (for example `proposed.json`) may hold. */
 export interface GameConfigOverride {
   lives?: Partial<Record<Difficulty, number>>;
+  livesBackOnSolve?: number;
   ladder?: readonly Rung[];
   ladderExtension?: Partial<LadderExtension>;
   startPowerUps?: readonly number[];
@@ -67,6 +71,7 @@ function buildDefault(): GameConfig {
   for (const d of DIFFICULTY_ORDER) lives[d] = DIFFICULTY_RULES[d].lives;
   return {
     lives,
+    livesBackOnSolve: LIVES_BACK_ON_SOLVE,
     // Always the real ladder, never TEST_CLUB_LADDER: a baseline must not pick up a build-time switch.
     ladder: CLUB_LADDER.map((r) => ({ crore: r.crore, hits: r.hits })),
     ladderExtension: {
@@ -102,6 +107,7 @@ export function mergeGameConfig(base: GameConfig, override: GameConfigOverride =
   const reward = override.milestoneReward;
   return {
     lives,
+    livesBackOnSolve: override.livesBackOnSolve ?? base.livesBackOnSolve,
     ladder: (override.ladder ?? base.ladder).map((r) => ({ crore: r.crore, hits: r.hits })),
     ladderExtension: {
       gapGrowth: ext?.gapGrowth ?? base.ladderExtension.gapGrowth,
@@ -187,6 +193,7 @@ export function validateGameConfig(input: unknown): GameConfigResult {
 
   const root = object('config', input, [
     'lives',
+    'livesBackOnSolve',
     'ladder',
     'ladderExtension',
     'startPowerUps',
@@ -200,6 +207,8 @@ export function validateGameConfig(input: unknown): GameConfigResult {
     const lives = object('lives', root.lives, DIFFICULTY_ORDER);
     if (lives) for (const d of DIFFICULTY_ORDER) if (has(lives, d)) int(`lives.${d}`, lives[d], 1, LIVES_MARKS);
   }
+
+  if (has(root, 'livesBackOnSolve')) int('livesBackOnSolve', root.livesBackOnSolve, 0, LIVES_MARKS);
 
   if (has(root, 'ladder') && array('ladder', root.ladder)) {
     const rungs = root.ladder;

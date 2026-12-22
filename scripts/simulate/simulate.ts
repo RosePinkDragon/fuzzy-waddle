@@ -4,7 +4,7 @@
  * choice comes from one of three seeded streams per run.
  */
 import { noteCompleted, type AdventureDraw, type WordRecord } from '@/game/adventure';
-import { continueRun, type RunState } from '@/game/run';
+import type { RunState } from '@/game/run';
 import { seededRng } from '@/game/rng';
 import { emptyBag, startingBag, type BagState } from '@/game/shuffleBag';
 import type { CategoryId, Rng, RunScope, Difficulty, TierStep } from '@/game/types';
@@ -209,7 +209,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
       earned[slot] += count - stockBefore[slot] + usedHere;
     });
     if (boss && run.status !== 'over') boss.won = true;
-    if (run.status === 'solved' || run.status === 'milestone') run = continueRun(run);
+    if (run.status === 'solved' || run.status === 'milestone') run = rules.continueRun(run);
   }
 
   const record: RunRecord = {

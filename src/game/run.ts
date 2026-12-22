@@ -158,8 +158,12 @@ export function guess(
   return { run: next, result: 'wrong' };
 }
 
-/** After the milestone screen, get ready for the next word. */
-export function continueRun(run: RunState): RunState {
-  if (run.status !== 'milestone' && run.status !== 'solved') return run;
-  return { ...run, status: 'ready' };
+/**
+ * After a solved word or the milestone screen, get ready for the next word. Moving on from a solved word
+ * wins back `livesBackOnSolve` lives (a boss win already refilled them all).
+ */
+export function continueRun(run: RunState, config: GameConfig = defaultGameConfig): RunState {
+  if (run.status === 'milestone') return { ...run, status: 'ready' };
+  if (run.status !== 'solved') return run;
+  return { ...run, status: 'ready', livesLost: Math.max(0, run.livesLost - config.livesBackOnSolve) };
 }

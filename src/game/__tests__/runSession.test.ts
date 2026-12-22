@@ -119,7 +119,7 @@ describe('snapshot validation', () => {
   it('starts every run in its difficulty slot, drawing from the bag', () => {
     for (const d of ['easy', 'medium', 'hard'] as const) {
       const doc = fresh(testEnv(2), d);
-      expect(doc).toMatchObject({ schema: 2, rulesVersion: 2, mode: d, difficulty: d });
+      expect(doc).toMatchObject({ schema: 2, rulesVersion: 3, mode: d, difficulty: d });
       expect(doc.rules.draw).toEqual({ kind: 'bag' });
       expect(currentRules(d).draw).toEqual({ kind: 'bag' });
     }
@@ -541,12 +541,13 @@ describe('Classic', () => {
   const tiers = (words: Word[]) => words.map((w) => w.difficulty);
   const ids = (words: Word[]) => words.map((w) => w.id);
 
-  it('starts in its own slot on Medium lives and clues, with every tier in the pool and a copy of the schedule', () => {
+  it('starts in its own slot on Medium lives and clues plus chips, with every tier in the pool and a copy of the schedule', () => {
     const doc = fresh(testEnv(2), 'classic');
     const medium = DIFFICULTY_RULES[CLASSIC_RULES.rules];
     expect(doc).toMatchObject({ mode: 'classic', difficulty: CLASSIC_RULES.rules, terminal: null });
     expect(doc.rules.config.lives[doc.difficulty]).toBe(medium.lives);
-    expect(doc.rules.clues).toEqual({ showChips: medium.showChips, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
+    expect(doc.rules.clues).toEqual({ showChips: true, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
+    expect(medium.showChips).toBe(false); // challenges of a medium word still hide them
     expect(medium.lives + medium.locked).toBe(LIVES_MARKS);
     expect(doc.rules.pool).toEqual(['easy', 'medium', 'hard']);
     expect(doc.rules.draw).toEqual({ kind: 'schedule', steps: CLASSIC_RULES.schedule });
@@ -766,13 +767,13 @@ describe('Adventure', () => {
     return steps;
   }
 
-  it('starts in its own slot on Medium lives and clues, with every tier in the pool and a copy of the draw rule', () => {
+  it('starts in its own slot on Medium lives and clues plus chips, with every tier in the pool and a copy of the draw rule', () => {
     const doc = start(mixedEnv(2));
     const medium = DIFFICULTY_RULES[ADVENTURE_RULES.rules];
     expect(doc).toMatchObject({ theme: 'adventure', mode: 'adventure', difficulty: 'medium', terminal: null, best: null, assessment: { history: [] } });
     expect(doc.run).toMatchObject({ theme: 'adventure', hits: 0, livesLost: 0, status: 'playing' });
     expect(doc.rules.config.lives.medium).toBe(medium.lives);
-    expect(doc.rules.clues).toEqual({ showChips: medium.showChips, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
+    expect(doc.rules.clues).toEqual({ showChips: true, shownClues: medium.shownClues, hiddenClues: medium.hiddenClues });
     expect(doc.rules.pool).toEqual(['easy', 'medium', 'hard']);
     expect(doc.rules.draw).toEqual({
       kind: 'adventure',
@@ -1123,9 +1124,10 @@ describe('slot identity', () => {
     }
   });
 
-  // Serialized by `origin/main` (4177e3e) before this slice, from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`. Their bytes must not change.
-  const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":2,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
-  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":2,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  // Serialized by `origin/main` (4177e3e), from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`, and re-pinned by #183
+  // (rules 3, `livesBackOnSolve`, Classic chips). Their bytes must not change. The older bytes are in `v2Fixtures.ts`.
+  const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":3,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":3,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":true,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
 
   it('writes a difficulty document and a Classic document byte for byte as before', () => {
     for (const [mode, literal] of [['medium', MAIN_MEDIUM], ['classic', MAIN_CLASSIC]] as const) {
@@ -1150,5 +1152,63 @@ describe('slot identity', () => {
     expect(parseDoc(text, 'filmy', 'adventure').ok).toBe(false);
     expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure', mode: 'adventure' }), 'adventure', 'adventure').ok).toBe(false);
     expect(parseDoc(JSON.stringify({ ...classic, theme: 'adventure' }), 'adventure', 'classic').ok).toBe(false);
+  });
+});
+
+describe('winning lives back on a saved run (#183)', () => {
+  const SLOTS = [
+    ['filmy', 'classic', () => testEnv(3)],
+    ['adventure', 'adventure', () => mixedEnv(3)],
+  ] as const;
+  const begin = (theme: RunScope, mode: RunMode, env: SessionEnv) =>
+    startDoc(theme, mode, { bag: emptyBag(), best: null }, env)!;
+
+  it.each(SLOTS)('%s %s: holds lives through the solved pause, then wins two back with the next word', (theme, mode, make) => {
+    const env = make();
+    let doc = begin(theme, mode, env);
+    doc = solve(loseLives(doc, 3, env), env);
+    expect(doc.run.status).toBe('solved');
+    expect(doc.run.livesLost).toBe(3);
+    const next = act(doc, { type: 'continue' }, env);
+    expect(next.run.livesLost).toBe(1);
+    expect(roundtrip(next)).toEqual(next);
+  });
+
+  it('wins two back from the last life, and never goes above seven', () => {
+    const env = testEnv(3);
+    let doc = solve(loseLives(begin('filmy', 'classic', env), 6, env), env);
+    expect(livesLeft(doc.run, doc.rules.config)).toBe(1);
+    doc = act(doc, { type: 'continue' }, env);
+    expect(livesLeft(doc.run, doc.rules.config)).toBe(3);
+    const fresh = act(solve(begin('filmy', 'classic', env), env), { type: 'continue' }, env);
+    expect(livesLeft(fresh.run, fresh.rules.config)).toBe(7);
+  });
+
+  it('refills fully on a boss win and wins nothing more on moving on', () => {
+    const env = testEnv(4);
+    let doc = act(solve(begin('filmy', 'classic', env), env), { type: 'continue' }, env);
+    expect(doc.run.current!.isBoss).toBe(true);
+    doc = solve(loseLives(doc, 6, env), env);
+    expect(doc.run.status).toBe('milestone');
+    expect(doc.run.livesLost).toBe(0);
+    expect(act(doc, { type: 'continue' }, env).run.livesLost).toBe(0);
+  });
+
+  it('ends the run when the last life goes', () => {
+    const env = testEnv(3);
+    const lost = loseLives(begin('filmy', 'classic', env), 7, env);
+    expect(lost.terminal?.reason).toBe('lost');
+    expect(reduce(lost, { type: 'continue' }, env).kind).toBe('ignored');
+  });
+
+  it('wins nothing back when the run is abandoned or replaced during the solved pause', () => {
+    const env = testEnv(3);
+    const solved = solve(loseLives(begin('filmy', 'classic', env), 3, env), env);
+    const abandoned = act(solved, { type: 'abandon' }, env);
+    expect(abandoned.run.livesLost).toBe(3);
+    expect(abandoned.terminal).toMatchObject({ reason: 'abandoned', hits: 1 });
+    const replaced = act(solved, { type: 'newRun' }, env);
+    expect(replaced.run).toMatchObject({ hits: 0, livesLost: 0 });
+    expect(replaced.best).toEqual({ hits: 1, club: null });
   });
 });

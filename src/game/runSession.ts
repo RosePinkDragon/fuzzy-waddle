@@ -206,7 +206,7 @@ export function reduce(doc: SlotDoc, action: SessionAction, env: SessionEnv): Re
     }
     case 'continue': {
       if (run.status !== 'solved' && run.status !== 'milestone') return ignored;
-      const ready = continueRun(run);
+      const ready = continueRun(run, rules.config);
       const drawn = drawInto(ready, doc.bag, rules, env, ladder.isBossWord(ready.hits), doc.assessment?.history ?? []);
       if (!drawn) return { kind: 'empty', doc };
       return { kind: 'changed', doc: { ...doc, revision: doc.revision + 1, run: drawn.run, bag: drawn.bag } };
