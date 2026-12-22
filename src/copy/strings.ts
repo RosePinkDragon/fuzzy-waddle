@@ -196,6 +196,8 @@ export const chase = {
   boardA11y: ({ runs, wickets, need, pak }: ChaseScore) => `India ${runs} for ${wickets}, need ${need} to win. Pakistan made ${pak}.`,
   /** The picture once the last wicket has fallen (design/source/CricketFlop's label); the score follows it. */
   bowledPicture: 'The batsman sits sulking by his broken stumps as the bowler celebrates.',
+  /** The picture once the word is solved (the winning six); the score follows it. */
+  sixPicture: 'The batsman hits a six and jumps.',
   /** Announced when Undo overturns a wicket. */
   notOutA11y: ({ runs, wickets, need }: ChaseScore) => `Review: not out. India ${runs} for ${wickets}, need ${need}.`,
   allOutA11y: ({ runs, wickets }: ChaseScore) => `All out. India ${runs} for ${wickets}. Pakistan win.`,

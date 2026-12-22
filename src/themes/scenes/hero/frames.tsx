@@ -2,9 +2,9 @@
  * The frame player of a living scene (#189, shared by themes since #202): a storyboard's frames in named
  * slots on one clock, shown and hidden through their paint. A theme gives it the art and the timings. Named
  * parts may also move along tracks on the same clock (#204, `./tracks`). A beat that may not animate is its
- * last frame, still.
+ * last frame, still. A still last frame is as its tracks leave it, so what has gone by then stays gone.
  */
-import { useEffect, type ComponentType, type ReactNode } from 'react';
+import { Fragment, useEffect, type ComponentType, type ReactNode } from 'react';
 import {
   cancelAnimation,
   Easing,
@@ -114,6 +114,8 @@ export function useFrames<F extends string, Slot extends string>(beat: FrameBeat
   const tracked = (Art: ComponentType<MoveProps>, time: SharedValue<number> | number, from = 0, to = 2) =>
     tracks ? <Tracked Art={Art} tracks={tracks} time={time} from={from} to={to} ms={ms} Still={Move} /> : <Art Move={Move} />;
   const moving = animate && !reduced;
+  /** The art as the beat leaves it: its tracks held at their ends. */
+  const ended = (Art: ComponentType<MoveProps>) => (tracks ? tracked(Art, ms) : <Art Move={Move} />);
 
   return function drawSlot(name: Slot) {
     const Whole: ComponentType<MoveProps> | undefined = cast?.[name];
@@ -146,10 +148,10 @@ export function useFrames<F extends string, Slot extends string>(beat: FrameBeat
           fade={reduced ? (frame === all[0].frame ? 'out' : 'in') : undefined}
           testID={`${id}-${name}-${frame}`}
         >
-          {moving ? tracked(Part, clock, from, to) : <Part Move={Move} />}
+          {moving ? tracked(Part, clock, from, to) : frame === all[last].frame ? ended(Part) : <Part Move={Move} />}
         </Shown>
       ) : (
-        <Part key={frame} Move={Move} />
+        <Fragment key={frame}>{ended(Part)}</Fragment>
       );
     });
   };

@@ -13,7 +13,7 @@ import { chase } from '@/copy/strings';
 import { chaseScore, type SceneFacts } from '@/game/chase';
 import { MOTION } from '@/themes/motion';
 
-import { AnimatedG, groupProps, matrixOf } from '../hero/motion';
+import { AnimatedG, groupProps, INHERITED, matrixOf } from '../hero/motion';
 
 const INK = '#F4F1E8';
 const ACCENT = '#E9F07A';
@@ -35,9 +35,33 @@ interface BoardProps {
   holdChase?: boolean;
   /** The wicket fell as this board came up, so it pops at once. */
   justFell?: boolean;
+  /** An Undo has just overturned a wicket: the review's verdict takes the chase's line. */
+  notOut?: boolean;
 }
 
-function Scoreboard({ facts, animate, reduced, holdChase, justFell }: BoardProps) {
+function verdict() {
+  return (
+    <Text {...font} x={MIDDLE} y={BOTTOM} fontSize="13" fill="#7FE3A0" textAnchor="middle">
+      {chase.notOut}
+    </Text>
+  );
+}
+
+/** Under reduce motion there is no ball track: the verdict fades in. */
+function FadedVerdict() {
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withTiming(1, timing(MOTION.reducedFadeMs)));
+  }, [shown]);
+  const faded = useAnimatedProps(() => ({ fillOpacity: shown.get() }));
+  return (
+    <AnimatedG {...INHERITED} animatedProps={faded}>
+      {verdict()}
+    </AnimatedG>
+  );
+}
+
+function Scoreboard({ facts, animate, reduced, holdChase, justFell, notOut }: BoardProps) {
   const score = chaseScore(facts);
   const result = holdChase && score.result === 'allOut' ? 'chasing' : score.result;
   const pop = useSharedValue(0);
@@ -64,7 +88,8 @@ function Scoreboard({ facts, animate, reduced, holdChase, justFell }: BoardProps
           {chase.score(score)}
         </Text>
       </AnimatedG>
-      {result === 'chasing' && (
+      {result === 'chasing' && notOut && (reduced ? <FadedVerdict /> : verdict())}
+      {result === 'chasing' && !notOut && (
         <>
           <Rect x="160" y="100.5" width="3" height="11" fill="#17A05A" />
           <Text {...font} x="167" y={BOTTOM} fontSize="13" fill={INK}>
@@ -98,6 +123,7 @@ const sameBoard = (a: BoardProps, b: BoardProps) =>
   a.reduced === b.reduced &&
   a.holdChase === b.holdChase &&
   a.justFell === b.justFell &&
+  a.notOut === b.notOut &&
   (Object.keys(a.facts) as (keyof SceneFacts)[]).every((key) => a.facts[key] === b.facts[key]);
 
 export const Board = memo(Scoreboard, sameBoard);

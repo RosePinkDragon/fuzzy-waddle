@@ -2,24 +2,30 @@
  * The Cricket game scene by danger stage (#127, #203): the ground, the scoreboard, and each stage's bowler,
  * batsman and ball from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/CricketStageMotion). The shared stage player draws it. The stadium behind is
- * `CricketStadium`, and at `out` the bowled beat plays (`CricketFail`, #204).
+ * `CricketStadium`. At `out` the bowled beat plays (`CricketFail`, #204), a solved word is the winning six
+ * (`CricketSix`, #205) and an Undo is a DRS review (`CricketReview`, #205).
  */
-import { createContext, memo, useContext, useEffect, useState, type ComponentType } from 'react';
+import { createContext, memo, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
+import { timing } from '@/components/motion';
 import { chase } from '@/copy/strings';
 import { chaseScore, type SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
+import type { SceneMoment } from '@/hooks/useSceneMoment';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
-import type { Loop, Offset } from '../hero/motion';
+import { AnimatedG, groupProps, INHERITED, matrixOf, type Loop, type Offset } from '../hero/motion';
 import { useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { Board } from './Board';
 import { CricketFail, STRUCK_MS } from './CricketFail';
 import { GroundClock, GroundMove } from './CricketGround';
+import { CricketReview, FLIGHT_MS } from './CricketReview';
+import { CricketSix, HIT_MS } from './CricketSix';
 
 type Slot = 'sky' | 'bowler' | 'stumps' | 'hero' | 'ball';
 type Point = readonly [number, number];
@@ -161,19 +167,21 @@ const CRICKET: StagedScene<Slot> = {
   Move: Still,
 };
 
-/** What the scene is called to screen readers: the picture at this stage, then the score if it shows one. */
+/** What the scene is called to screen readers: the picture, then the score if it shows one. */
 export function cricketGameLabel(stage: DangerStage, facts?: SceneFacts): string {
-  const picture = stage === 'out' ? chase.bowledPicture : STILLS[stage].label;
+  const picture = stage === 'out' ? chase.bowledPicture : facts?.solved ? chase.sixPicture : STILLS[stage].label;
   if (!facts) return picture;
   const score = chaseScore(facts);
   const say = { chasing: chase.boardA11y, won: chase.wonA11y, allOut: chase.allOutA11y }[score.result];
   return `${picture} ${say(score)}`;
 }
 
-/** What a screen reader is told once, as the result comes in; null while the chase is on. */
-export function cricketStatus(facts: SceneFacts): string | null {
+/** What a screen reader is told once, as a result comes in: all out, India win or not out. Otherwise null. */
+export function cricketStatus(facts: SceneFacts, moment: SceneMoment): string | null {
   const score = chaseScore(facts);
-  return score.result === 'allOut' ? chase.allOutA11y(score) : null;
+  if (score.result === 'allOut') return chase.allOutA11y(score);
+  if (score.result === 'won') return chase.wonA11y(score);
+  return moment.undone ? chase.notOutA11y(score) : null;
 }
 
 /** The flop screen's picture, by name and score. */
@@ -181,12 +189,25 @@ export function cricketLoseLabel(facts?: SceneFacts): string {
   return cricketGameLabel('out', facts);
 }
 
-const BoardContext = createContext<Pick<SceneProps, 'facts' | 'animate'>>({ animate: false });
+const BoardContext = createContext<Pick<SceneProps, 'facts' | 'animate' | 'moment'>>({ animate: false });
 
 /** The board reads the counts itself, so a guess that only changes them leaves the art alone. */
 function LiveBoard({ reduced, holdChase, justFell }: { reduced: boolean; holdChase?: boolean; justFell?: boolean }) {
-  const { facts, animate } = useContext(BoardContext);
-  return facts ? <Board facts={facts} animate={animate} reduced={reduced} holdChase={holdChase} justFell={justFell} /> : null;
+  const { facts, animate, moment } = useContext(BoardContext);
+  return facts ? (
+    <Board facts={facts} animate={animate} reduced={reduced} holdChase={holdChase} justFell={justFell} notOut={moment?.undone} />
+  ) : null;
+}
+
+/** False until `ms` into a beat that is playing; true at once for one that isn't. */
+function useReached(playing: boolean, ms: number): boolean {
+  const [reached, setReached] = useState(!playing || ms === 0);
+  useEffect(() => {
+    if (!playing) return;
+    const wait = setTimeout(() => setReached(true), ms);
+    return () => clearTimeout(wait);
+  }, [playing, ms]);
+  return reached;
 }
 
 /**
@@ -194,17 +215,48 @@ function LiveBoard({ reduced, holdChase, justFell }: { reduced: boolean; holdCha
  * motion, as the fade starts). It holds its own state, so the beat's art is not rendered again for it.
  */
 function BowledBoard({ animate, reduced }: { animate: boolean; reduced: boolean }) {
-  const [struck, setStruck] = useState(!animate);
-  useEffect(() => {
-    if (!animate) return;
-    const wait = setTimeout(() => setStruck(true), reduced ? MOTION.failHoldReducedMs : STRUCK_MS);
-    return () => clearTimeout(wait);
-  }, [animate, reduced]);
+  const struck = useReached(animate, reduced ? MOTION.failHoldReducedMs : STRUCK_MS);
   return <LiveBoard reduced={reduced} holdChase={!struck} justFell={animate} />;
 }
 
-function CricketStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
+/** The board through the six: the chase as it stood until the bat meets the ball, then India wins. */
+function SixBoard({ animate, reduced }: { animate: boolean; reduced: boolean }) {
+  const { facts, moment } = useContext(BoardContext);
+  const struck = useReached(animate, reduced ? 0 : HIT_MS);
+  const shown = struck ? facts : (moment?.solvedFrom ?? facts);
+  return shown ? <Board facts={shown} animate={false} reduced={reduced} /> : null;
+}
+
+/** For each new Undo on screen, its number while the ball track plays; otherwise 0. */
+function useReview(undos: number, reduced: boolean): number {
+  const [seen, setSeen] = useState({ undos, playing: 0 });
+  if (seen.undos !== undos) setSeen({ undos, playing: undos > seen.undos && !reduced ? undos : 0 });
+  useEffect(() => {
+    if (!seen.playing) return;
+    const done = setTimeout(() => setSeen((s) => ({ ...s, playing: 0 })), MOTION.reliefMs);
+    return () => clearTimeout(done);
+  }, [seen.playing]);
+  return seen.playing;
+}
+
+/** The stage's ball, out of sight while a review's ball flies and back as its track fades. */
+function StageBall({ review, children }: { review: number; children: ReactNode }) {
+  const shown = useSharedValue(1);
+  useEffect(() => {
+    shown.set(review ? 0 : 1);
+    if (review) shown.set(withDelay(FLIGHT_MS, withTiming(1, timing(MOTION.reliefMs - FLIGHT_MS)), ReduceMotion.Never));
+  }, [review, shown]);
+  const painted = useAnimatedProps(() => groupProps(matrixOf(0, 0, 0, 1, [0, 0]), 1, shown.get()));
+  return (
+    <AnimatedG {...INHERITED} animatedProps={painted}>
+      {children}
+    </AnimatedG>
+  );
+}
+
+function CricketStages({ shown, animate, reduced, undos }: { shown: Drawn; animate: boolean; reduced: boolean; undos: number }) {
   const slot = useStages(CRICKET, shown, animate, reduced);
+  const review = useReview(undos, reduced);
   return (
     <>
       {slot('sky')}
@@ -212,13 +264,21 @@ function CricketStages({ shown, animate, reduced }: { shown: Drawn; animate: boo
       {slot('bowler')}
       {slot('stumps')}
       {slot('hero')}
-      {slot('ball')}
+      <StageBall review={review}>{slot('ball')}</StageBall>
+      {!!review && <CricketReview key={review} />}
     </>
   );
 }
 
-/** Only the stage and `animate` change the art, so a guess that keeps them doesn't re-render it. */
-const CricketArt = memo(function CricketArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+interface ArtProps extends Pick<SceneProps, 'stage' | 'animate'> {
+  undos: number;
+  solved: boolean;
+  /** It was solved while on screen, so the six plays. */
+  won: boolean;
+}
+
+/** Only what changes the picture is passed in, so a guess that keeps it all doesn't re-render the art. */
+const CricketArt = memo(function CricketArt({ stage, animate, undos, solved, won }: ArtProps) {
   const reduced = useReduceMotion();
   // A run that was already lost is a still picture, ground and all.
   const running = !reduced && (stage !== 'out' || animate);
@@ -229,17 +289,21 @@ const CricketArt = memo(function CricketArt({ stage, animate }: Pick<SceneProps,
         <CricketFail animate={animate} reduced={reduced}>
           <BowledBoard animate={animate} reduced={reduced} />
         </CricketFail>
+      ) : solved ? (
+        <CricketSix animate={won} reduced={reduced}>
+          <SixBoard animate={won} reduced={reduced} />
+        </CricketSix>
       ) : (
-        <CricketStages shown={stage} animate={animate} reduced={reduced} />
+        <CricketStages shown={stage} animate={animate} reduced={reduced} undos={undos} />
       )}
     </GroundClock>
   );
 });
 
-export function CricketGame({ stage, animate, facts }: SceneProps) {
+export function CricketGame({ stage, animate, facts, moment }: SceneProps) {
   return (
-    <BoardContext.Provider value={{ facts, animate }}>
-      <CricketArt stage={stage} animate={animate} />
+    <BoardContext.Provider value={{ facts, animate, moment }}>
+      <CricketArt stage={stage} animate={animate} undos={moment?.undos ?? 0} solved={!!facts?.solved} won={!!moment?.solvedFrom} />
     </BoardContext.Provider>
   );
 }

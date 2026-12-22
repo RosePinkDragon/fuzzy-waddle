@@ -41,6 +41,10 @@ export const MOTION = Object.freeze({
   cricketLastLifeLoopMs: 2000,
   /** The wicket number on Cricket's scoreboard pops up and back as a wicket falls. */
   wicketPopMs: 160,
+  /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
+  winBeatMs: 1100,
+  /** How long an Undo stays news on the screen (Cricket's NOT OUT), unless a guess counts first. Play goes on. */
+  undoHoldMs: 1200,
 });
 
 export type MotionKey = keyof typeof MOTION;
@@ -69,6 +73,13 @@ export const CRICKET_FAIL_BEAT = Object.freeze([
   { frame: 'land', share: 0.2 },
   { frame: 'dazed', share: 1 / 6 },
   { frame: 'out', share: 1 / 6 },
+] as const);
+
+/** Cricket's winning six (#205, design/source/CricketDRS): the swing, the six and the jump, on `winBeatMs`. */
+export const CRICKET_SIX_BEAT = Object.freeze([
+  { frame: 'before', share: 130 / 1100 },
+  { frame: 'swing', share: 520 / 1100 },
+  { frame: 'jump', share: 450 / 1100 },
 ] as const);
 
 /** The opacity the lives sign fades up from on a relief beat. */

@@ -35,9 +35,16 @@ describe('MOTION', () => {
   const keys = Object.keys(MOTION) as (keyof typeof MOTION)[];
   const loops = keys.filter((k) => k.endsWith('LoopMs'));
 
+  // Two are not beats of a lost word: the win plays in the solved pause, and the Undo hold blocks nothing (#205).
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs'];
+
   it('fits every beat inside the game holds', () => {
-    const longest = Math.max(...keys.filter((k) => !loops.includes(k)).map((k) => MOTION[k]));
+    const longest = Math.max(...keys.filter((k) => !loops.includes(k) && !named.includes(k)).map((k) => MOTION[k]));
     expect(longest).toBeLessThanOrEqual(Math.min(SOLVED_PAUSE_MS, FLOP_DELAY_MS));
+  });
+
+  it('plays the win beat inside the solved pause (#205)', () => {
+    expect(MOTION.winBeatMs).toBeLessThanOrEqual(SOLVED_PAUSE_MS);
   });
 
   it('plays the fail beat inside the flop hold (#116)', () => {
