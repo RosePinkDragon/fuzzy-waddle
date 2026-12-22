@@ -151,8 +151,14 @@ export function adventureRules(rungs: readonly Rung[] = activeLadder()): SavedRu
       calibration: { levels: ADVENTURE_RULES.calibration.levels, weights: { ...ADVENTURE_RULES.calibration.weights } },
       after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule.map((s) => ({ ...s })) },
       keep: ADVENTURE_RULES.keep,
+      categories: categoryWeights((c) => ADVENTURE_RULES.categories[c]),
     },
   };
+}
+
+/** Category weights with the keys in `CATEGORIES` order, so a document is written back byte for byte. */
+function categoryWeights(weightOf: (category: CategoryId) => number): Record<CategoryId, number> {
+  return Object.fromEntries(CATEGORIES.map((c) => [c, weightOf(c)])) as Record<CategoryId, number>;
 }
 
 const ladders = new WeakMap<SavedRules, Ladder>();
@@ -269,7 +275,24 @@ function readSteps(v: unknown, pool: readonly Difficulty[]): TierStep[] {
   return steps;
 }
 
-/** Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule for later levels, a history size. */
+/** Reads category weights: exactly the categories, each finite and at least 0, not all zero. */
+function readCategories(v: unknown): Record<CategoryId, number> {
+  need(isRecord(v), 'rules.draw.categories: not weights');
+  const raw = v as Record<string, unknown>;
+  need(Object.keys(raw).length === CATEGORIES.length, 'rules.draw.categories: not one weight per category');
+  const weights = categoryWeights((c) => {
+    const x = raw[c];
+    need(typeof x === 'number' && Number.isFinite(x) && x >= 0, `rules.draw.categories.${c}: not a weight`);
+    return x as number;
+  });
+  need(CATEGORIES.some((c) => weights[c] > 0), 'rules.draw.categories: all zero');
+  return weights;
+}
+
+/**
+ * Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule for later levels, a
+ * history size, and category weights if the run has them (one saved before #184 doesn't).
+ */
 function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficulty[]): AdventureDraw {
   need(isRecord(draw.calibration), 'rules.draw.calibration: missing');
   const cal = draw.calibration as Record<string, unknown>;
@@ -287,7 +310,13 @@ function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficu
   need(isRecord(draw.after) && draw.after.kind === 'schedule', 'rules.draw.after: unknown kind');
   const steps = readSteps((draw.after as Record<string, unknown>).steps, pool);
   need(Number.isSafeInteger(draw.keep) && (draw.keep as number) >= 1 && (draw.keep as number) <= MAX_KEEP, 'rules.draw.keep: out of range');
-  return { kind: 'adventure', calibration: { levels: cal.levels as number, weights: weights as TierWeights }, after: { kind: 'schedule', steps }, keep: draw.keep as number };
+  return {
+    kind: 'adventure',
+    calibration: { levels: cal.levels as number, weights: weights as TierWeights },
+    after: { kind: 'schedule', steps },
+    keep: draw.keep as number,
+    ...(draw.categories === undefined ? {} : { categories: readCategories(draw.categories) }),
+  };
 }
 
 function readRules(v: unknown): SavedRules {

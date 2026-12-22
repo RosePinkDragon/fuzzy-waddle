@@ -105,6 +105,7 @@ function drawInto(
         boss,
         candidates: rules.config.bossCandidates,
         weights: tierWeights(rules.draw, run.hits + 1, history),
+        categories: rules.draw.categories,
         avoid: previousCategory(history),
       });
       break;

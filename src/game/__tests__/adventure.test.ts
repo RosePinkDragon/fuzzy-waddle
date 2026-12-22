@@ -1,11 +1,22 @@
 import { ADVENTURE_RULES } from '../config';
-import { noteCompleted, pickTier, previousCategory, recordOf, tierWeights, type AdventureDraw, type TierWeights, type WordRecord } from '../adventure';
+import {
+  noteCompleted,
+  pickCategory,
+  pickTier,
+  previousCategory,
+  recordOf,
+  tierWeights,
+  type AdventureDraw,
+  type CategoryWeights,
+  type TierWeights,
+  type WordRecord,
+} from '../adventure';
 import { defaultGameConfig, mergeGameConfig } from '../gameConfig';
 import { Ladder } from '../milestones';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO, applyPowerUp } from '../powerUps';
 import { seededRng } from '../rng';
 import { beginWord, continueRun, guess, levelOf, startRun, type RunState } from '../run';
-import type { Difficulty, Rng } from '../types';
+import type { CategoryId, Difficulty, Rng } from '../types';
 import { word } from './helpers';
 
 const rule: AdventureDraw = {
@@ -18,8 +29,9 @@ const only = (tier: Difficulty): TierWeights => ({ easy: 0, medium: 0, hard: 0, 
 const ladder = new Ladder([{ crore: 50, hits: 10 }, { crore: 100, hits: 20 }]);
 
 describe('ADVENTURE_RULES', () => {
-  it('calibrates levels 1-5 at easy:medium 1:1 and plays Medium rules', () => {
-    expect(ADVENTURE_RULES.calibration).toEqual({ levels: 5, weights: { easy: 1, medium: 1, hard: 0 } });
+  it('calibrates levels 1-5 on easy words only, favours the familiar categories and plays Medium rules', () => {
+    expect(ADVENTURE_RULES.calibration).toEqual({ levels: 5, weights: { easy: 1, medium: 0, hard: 0 } });
+    expect(ADVENTURE_RULES.categories).toEqual({ filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 });
     expect(ADVENTURE_RULES.rules).toBe('medium');
     expect(ADVENTURE_RULES.keep).toBe(20);
   });
@@ -29,7 +41,7 @@ describe('tierWeights', () => {
   it('gives the calibration weights for levels 1-5, as a copy', () => {
     for (let level = 1; level <= 5; level += 1) {
       const w = tierWeights(rule, level, []);
-      expect(w).toEqual({ easy: 1, medium: 1, hard: 0 });
+      expect(w).toEqual(only('easy'));
       expect(w).not.toBe(rule.calibration.weights);
     }
   });
@@ -98,6 +110,55 @@ describe('pickTier', () => {
     expect(() => pickTier({ easy: NaN, medium: 1, hard: 0 }, rng)).toThrow();
     expect(() => pickTier({ easy: Infinity, medium: 1, hard: 0 }, rng)).toThrow();
     expect(() => pickTier({ easy: 0, medium: 0, hard: 0 }, rng)).toThrow();
+  });
+});
+
+describe('pickCategory', () => {
+  const weights: CategoryWeights = { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 };
+  const every: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
+
+  it('makes exactly one rng() call, with one category present too', () => {
+    for (const present of [every, ['khana'] as CategoryId[]]) {
+      const rng = jest.fn(() => 0.5);
+      pickCategory(weights, present, rng);
+      expect(rng).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('picks in proportion to the weights of the categories present', () => {
+    const rng = seededRng(11);
+    const count = (present: CategoryId[], draws = 20_000) => {
+      const tally: Record<string, number> = {};
+      for (let i = 0; i < draws; i += 1) {
+        const c = pickCategory(weights, present, rng);
+        tally[c] = (tally[c] ?? 0) + 1;
+      }
+      return (c: CategoryId) => (tally[c] ?? 0) / draws;
+    };
+    const all = count(every);
+    for (const c of every) expect(all(c)).toBeCloseTo(weights[c] / 100, 1);
+    // Without filmy and cricket, the rest keep their ratio: 15:12:8.
+    const rest = count(['khana', 'safar', 'tyohar']);
+    expect(rest('khana')).toBeCloseTo(15 / 35, 1);
+    expect(rest('tyohar')).toBeCloseTo(8 / 35, 1);
+  });
+
+  it('does not depend on the order the present categories are listed in', () => {
+    for (let seed = 0; seed < 30; seed += 1) {
+      expect(pickCategory(weights, [...every].reverse(), seededRng(seed))).toBe(pickCategory(weights, every, seededRng(seed)));
+    }
+  });
+
+  it('takes a weight 0 category only when every present one has weight 0, then any of them', () => {
+    const some = { ...weights, filmy: 0, khana: 0 };
+    for (const r of [0, 0.5, 0.999999999]) expect(pickCategory(some, ['filmy', 'khana', 'safar'], () => r)).toBe('safar');
+    const seen = new Set(Array.from({ length: 40 }, (_, seed) => pickCategory(some, ['filmy', 'khana'], seededRng(seed))));
+    expect(seen).toEqual(new Set(['filmy', 'khana']));
+  });
+
+  it('throws on nothing to pick from and on a bad weight', () => {
+    expect(() => pickCategory(weights, [], seededRng(1))).toThrow();
+    for (const bad of [-1, NaN, Infinity]) expect(() => pickCategory({ ...weights, filmy: bad }, every, seededRng(1))).toThrow();
   });
 });
 
