@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Theme } from '@/themes/types';
 
+import { BrowserColor } from './BrowserColor';
 import { ThemeProvider } from './ThemeContext';
 
 /** Widest the layout gets (web on desktop shows a phone-width column). */
@@ -38,6 +39,7 @@ export function Screen({ theme, children, gap = 12, fixed = true, testID }: Scre
   const insets = useSafeAreaInsets();
   return (
     <ThemeProvider value={theme}>
+      <BrowserColor color={theme.colors.bg} />
       <View style={[styles.outer, { backgroundColor: theme.colors.bg }]} testID={testID}>
         <View
           style={[
