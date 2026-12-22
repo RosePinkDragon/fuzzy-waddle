@@ -14,11 +14,12 @@ import { lifeMarks } from '@/game/difficulty';
 import { applyPowerUp, REVEAL, UNDO } from '@/game/powerUps';
 import { beginWord, continueRun, guess, startRun, type RunState } from '@/game/run';
 import { GameView } from '@/screens/GameView';
-import { animatedPropsResults, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
+import { animatedPropsResults, animatedPropsUpdaters, ReduceMotion, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { CRICKET_SIX_BEAT, MOTION } from '../motion';
 import { FLIGHT_MS, REVIEW_TRACKS } from '../scenes/cricket/CricketReview';
 import { HIT_MS, SIX_TRACKS } from '../scenes/cricket/CricketSix';
+import type { Track } from '../scenes/hero/tracks';
 import { THEMES } from '../themes';
 import type { Theme } from '../types';
 
@@ -82,7 +83,21 @@ const matrices = () =>
 const clear = () => {
   sharedValueSets.length = 0;
   animatedPropsResults.length = 0;
+  animatedPropsUpdaters.length = 0;
 };
+/** What the parts on `track` are painted with at `ms` of a beat of `total`, from their own worklets. */
+const paintAt = (track: Track, ms: number, total: number) =>
+  (animatedPropsUpdaters as (() => { fillOpacity?: number })[]).flatMap((update) => {
+    const closure: unknown[] = Object.values((update as unknown as { __closure: object }).__closure);
+    if (!closure.includes(track)) return [];
+    const clock = closure.find((v) => !!v && typeof (v as { set?: unknown }).set === 'function') as { set: (t: number) => void };
+    clock.set(ms / total);
+    return [update().fillOpacity];
+  });
+const inside = (testID: string) => nodes(drawn().find((n) => n.props.testID === testID));
+const hidden = (parts: Node[]) => parts.filter((n) => n.type === 'RNSVGGroup' && n.props.fillOpacity === 0);
+const holdsBall = (n: Node) => nodes(n).some((c) => c.type === 'RNSVGCircle' && String(c.props.r) === '7');
+const LANDED = '[1,0,0,1,0,14]';
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 const score = (run: RunState) => chaseScore(sceneFacts(run)!);
 
@@ -114,13 +129,25 @@ describe('the DRS review', () => {
     await hook.rerender(view(undo(before)));
     expect(reviewing()).toBe(true);
     expect(animations()).toContainEqual(expect.objectContaining({ kind: 'timing', duration: MOTION.reliefMs }));
-    // The stage's own ball waits for the review's to pass.
-    expect(animations()).toContainEqual(expect.objectContaining({ kind: 'delay', ms: FLIGHT_MS }));
+    // The stage's own ball goes at once and waits for the review's to pass, whatever Reanimated read at start-up.
+    const wait200 = sharedValueSets.findIndex((v) => (v as Recorded).kind === 'delay');
+    expect(sharedValueSets[wait200 - 1]).toBe(0);
+    expect(sharedValueSets[wait200]).toMatchObject({ ms: FLIGHT_MS, reduceMotion: ReduceMotion.Never, animation: { to: 1 } });
     await wait(MOTION.reliefMs - 1);
     expect(reviewing()).toBe(true);
     await wait(1);
     expect(reviewing()).toBe(false);
     expect(MOTION.reliefMs).toBe(360);
+  });
+
+  it('fades the whole track and its ball before it is taken away', async () => {
+    const hook = await render(view(twoDown));
+    clear();
+    await hook.rerender(view(undo(twoDown)));
+    for (const track of Object.values(REVIEW_TRACKS)) {
+      expect(paintAt(track, FLIGHT_MS, MOTION.reliefMs)).toEqual([1]);
+      expect(paintAt(track, MOTION.reliefMs, MOTION.reliefMs)).toEqual([0]);
+    }
   });
 
   it('gives a wicket and NOT OUT on the board, with keys live', async () => {
@@ -187,6 +214,16 @@ describe('the DRS review', () => {
     expect(board()).toContain(chase.notOut);
     expect(animations().length).toBeGreaterThan(0);
     for (const a of animations()) expect(a).toMatchObject({ kind: 'timing', duration: MOTION.reducedFadeMs });
+  });
+
+  it('fades NOT OUT in under reduce motion, on an Undo that keeps the stage', async () => {
+    mockReduced = true;
+    const hook = await render(view(oneDown));
+    clear();
+    await hook.rerender(view(undo(oneDown)));
+    expect(stages()).toEqual(['calm']);
+    expect(animatedPropsResults).toContainEqual({ fillOpacity: 0 });
+    expect(animations()).toEqual([expect.objectContaining({ kind: 'timing', to: 1, duration: MOTION.reducedFadeMs })]);
   });
 
   it('does not play for a resumed run, a new word, lives won back or a boss refill', async () => {
@@ -308,6 +345,17 @@ describe('the winning six', () => {
     for (const [a, b, c, d] of all) expect(a * d - b * c).toBeCloseTo(1);
   });
 
+  it('fades the ball out as he jumps', async () => {
+    const hook = await render(view(lastLife));
+    clear();
+    await hook.rerender(view(win(lastLife)));
+    const fading = paintAt(SIX_TRACKS.ball, 660, MOTION.winBeatMs);
+    expect(Math.max(...(fading as number[]))).toBeCloseTo(0.6);
+    const gone = paintAt(SIX_TRACKS.ball, 690, MOTION.winBeatMs);
+    expect(gone).toHaveLength(3);
+    expect(gone).toEqual([0, 0, 0]);
+  });
+
   // Android draws every mounted shape each frame, the hidden ones too.
   it('mounts no more than about 330 shapes', async () => {
     const hook = await render(view(lastLife));
@@ -324,9 +372,9 @@ describe('the winning six', () => {
     expect(board()).toEqual([chase.india, '30/2', chase.won]);
     expect(announce).not.toHaveBeenCalled();
     // As the tracks leave it: the ball and its path are gone, and he has landed.
-    const hidden = drawn().filter((n) => n.type === 'RNSVGGroup' && n.props.fillOpacity === 0);
-    expect(hidden.length).toBeGreaterThanOrEqual(11);
-    expect(drawn().some((n) => JSON.stringify(n.props.matrix) === '[1,0,0,1,0,14]')).toBe(true);
+    expect(hidden(drawn()).some(holdsBall)).toBe(true);
+    expect(hidden(drawn()).filter((n) => !holdsBall(n)).length).toBeGreaterThanOrEqual(11);
+    expect(drawn().some((n) => JSON.stringify(n.props.matrix) === LANDED)).toBe(true);
   });
 
   it('fades from its first picture to its last under reduce motion, in 150ms', async () => {
@@ -341,6 +389,10 @@ describe('the winning six', () => {
     expect(six().filter((id) => id.endsWith('-swing'))).toEqual([]);
     expect(six()).toEqual(expect.arrayContaining(['hero-before', 'hero-jump']));
     expect(board()).toContain(chase.won);
+    // The last picture is as the tracks leave it, not the raw art.
+    expect(hidden(inside('cricket-six-ball-jump')).some(holdsBall)).toBe(true);
+    expect(hidden(inside('cricket-six-trail-jump'))).toHaveLength(11);
+    expect(inside('cricket-six-hero-jump').some((n) => JSON.stringify(n.props.matrix) === LANDED)).toBe(true);
   });
 
   it('leaves nothing of the win for the next word', async () => {

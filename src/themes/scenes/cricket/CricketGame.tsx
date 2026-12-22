@@ -6,7 +6,7 @@
  * (`CricketSix`, #205) and an Undo is a DRS review (`CricketReview`, #205).
  */
 import { createContext, memo, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { timing } from '@/components/motion';
 import { chase } from '@/copy/strings';
@@ -244,7 +244,7 @@ function StageBall({ review, children }: { review: number; children: ReactNode }
   const shown = useSharedValue(1);
   useEffect(() => {
     shown.set(review ? 0 : 1);
-    if (review) shown.set(withDelay(FLIGHT_MS, withTiming(1, timing(MOTION.reliefMs - FLIGHT_MS))));
+    if (review) shown.set(withDelay(FLIGHT_MS, withTiming(1, timing(MOTION.reliefMs - FLIGHT_MS)), ReduceMotion.Never));
   }, [review, shown]);
   const painted = useAnimatedProps(() => groupProps(matrixOf(0, 0, 0, 1, [0, 0]), 1, shown.get()));
   return (
