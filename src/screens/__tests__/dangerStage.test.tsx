@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { GameView } from '@/screens/GameView';
 import { word } from '@/game/__tests__/helpers';
 import { beginWord, guess, startRun, type RunState } from '@/game/run';
+import { currentRules, type SavedRules } from '@/game/runSnapshot';
 import type { SceneProps, Theme } from '@/themes/types';
 import { THEMES } from '@/themes/themes';
 
@@ -29,8 +30,9 @@ function run(misses: number, answer = 'SHOLAY', isBoss = false): RunState {
   return type(start, 'BCFJQVW'.slice(0, misses));
 }
 
-const view = (state: RunState) => (
+const view = (state: RunState, rules?: SavedRules) => (
   <GameView
+    rules={rules}
     theme={theme}
     run={state}
     mode="run"
@@ -71,6 +73,26 @@ describe('the game screen by danger stage', () => {
     await hook.rerender(view(run(4)));
     expect(last()).toEqual({ stage: 'danger', animate: true });
     await hook.rerender(view(run(1, 'DON')));
+    expect(last()).toEqual({ stage: 'calm', animate: false });
+  });
+
+  it('reads the max from the rules the run was saved with', async () => {
+    const saved = currentRules('medium');
+    const five = { ...saved, config: { ...saved.config, lives: { ...saved.config.lives, medium: 5 } } };
+    // Five lives left both times: full under the saved rules, two down under the live ones.
+    const hook = await render(view(run(0), five));
+    expect(last().stage).toBe('calm');
+    await hook.rerender(view(run(2)));
+    expect(last().stage).toBe('uneasy');
+  });
+
+  it('does not animate when the same word comes round again', async () => {
+    const first = run(3);
+    const hook = await render(view(first));
+    await hook.rerender(view(run(4)));
+    await hook.rerender(view(type(run(4), 'SHOLAY')));
+    expect(last().animate).toBe(true);
+    await hook.rerender(view({ ...run(1), hits: 1 }));
     expect(last()).toEqual({ stage: 'calm', animate: false });
   });
 

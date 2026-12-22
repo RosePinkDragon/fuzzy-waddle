@@ -561,6 +561,27 @@ describe('stale on the same run', () => {
   });
 });
 
+describe('lives beats follow the saved rules (#116)', () => {
+  // Live Medium has 7 lives and Hard 5, so these differ from the live max in both directions.
+  it.each([
+    ['medium', 5],
+    ['hard', 7],
+  ] as const)('fires lastLife only at one life on a %s run saved with %i lives', async (difficulty, lives) => {
+    const storage = new FakeStorage();
+    await make(storage, { difficulty }).controller.start();
+    const key = keys.run('filmy', difficulty);
+    const saved = JSON.parse(storage.data.get(key)!);
+    saved.rules.config.lives[difficulty] = lives;
+    storage.data.set(key, JSON.stringify(saved));
+
+    const { controller } = make(storage, { difficulty });
+    await controller.start();
+    const beats = [];
+    for (const letter of wrongLetters(controller).slice(0, lives - 1)) beats.push((await controller.press(letter))?.beat);
+    expect(beats).toEqual([...Array(lives - 2).fill(null), 'lastLife']);
+  });
+});
+
 describe('what is saved', () => {
   it('reports unsaved after a failed write and saved again after the next successful one', async () => {
     const storage = new FakeStorage();

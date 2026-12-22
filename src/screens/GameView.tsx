@@ -56,7 +56,8 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   // The stage reads lives only, so it holds through the solved pause and never hints at the answer.
   const stage = dangerStage(left, maxLives(run, rules?.config));
   const lastLife = stage === 'lastLife';
-  const animate = useSceneAnimate(play.word.id, left);
+  // The level tells apart the same word drawn twice, and holds still through the solved pause.
+  const animate = useSceneAnimate(`${levelOf(run)}:${play.word.id}`, left);
   const reduced = useReduceMotion();
   const { sceneStyle, signStyle } = useBeatMotion(beat, reduced);
   const rungs = rules ? ladderOf(rules) : ladder;

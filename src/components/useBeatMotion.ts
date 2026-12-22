@@ -42,9 +42,9 @@ export function useBeatMotion(beat: Beat | null, reduced: boolean) {
  * Whether scene art may animate a stage change: false when the screen mounts and on a new word, so a
  * resumed run shows its stage without replaying the climb, then true once lives have moved on this word.
  */
-export function useSceneAnimate(wordId: string, lives: number): boolean {
-  const [seen, setSeen] = useState({ wordId, lives, moved: false });
-  if (seen.wordId !== wordId) setSeen({ wordId, lives, moved: false });
-  else if (seen.lives !== lives) setSeen({ wordId, lives, moved: true });
-  return seen.wordId === wordId && (seen.moved || seen.lives !== lives);
+export function useSceneAnimate(wordKey: string, lives: number): boolean {
+  const [seen, setSeen] = useState({ wordKey, lives, moved: false });
+  if (seen.wordKey !== wordKey) setSeen({ wordKey, lives, moved: false });
+  else if (seen.lives !== lives) setSeen({ wordKey, lives, moved: true });
+  return seen.wordKey === wordKey && (seen.moved || seen.lives !== lives);
 }
