@@ -12,7 +12,7 @@ import * as path from 'path';
 
 import { FLOP_DELAY_MS, SOLVED_PAUSE_MS } from '@/game/config';
 
-import { LAST_LIFE_PULSE, MOTION } from '../motion';
+import { FAIL_BEAT, LAST_LIFE_PULSE, MOTION } from '../motion';
 
 describe('MOTION', () => {
   it('keeps today\'s timings', () => {
@@ -32,13 +32,31 @@ describe('MOTION', () => {
     }
   });
 
+  const keys = Object.keys(MOTION) as (keyof typeof MOTION)[];
+  const loops = keys.filter((k) => k.endsWith('LoopMs'));
+
   it('fits every beat inside the game holds', () => {
-    const longest = Math.max(...Object.values(MOTION));
+    const longest = Math.max(...keys.filter((k) => !loops.includes(k)).map((k) => MOTION[k]));
     expect(longest).toBeLessThanOrEqual(Math.min(SOLVED_PAUSE_MS, FLOP_DELAY_MS));
   });
 
   it('plays the fail beat inside the flop hold (#116)', () => {
     expect(MOTION.failBeatMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
+  });
+
+  it('keeps every stage loop under one cycle a second, so nothing flashes (#189)', () => {
+    expect(loops).toHaveLength(4);
+    for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('plays a stage change within half a second (#189)', () => {
+    expect(MOTION.stageChangeMs).toBeLessThanOrEqual(500);
+    expect(MOTION.lastLifeChangeMs).toBeLessThanOrEqual(500);
+  });
+
+  it('splits the whole fail beat into its frames, and fades it in time under reduce motion (#189)', () => {
+    expect(FAIL_BEAT.reduce((sum, f) => sum + f.share, 0)).toBeCloseTo(1);
+    expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
   });
 
   it('keeps the relief beat within 400ms', () => {

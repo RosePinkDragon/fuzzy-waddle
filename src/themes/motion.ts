@@ -11,7 +11,7 @@ export const MOTION = Object.freeze({
   tilePopMs: 160,
   /** A win or flop stamp drops onto the scene. */
   stampDropMs: 260,
-  /** Under reduce motion, a pop or drop becomes a plain fade of this length. Also the crossfade between danger stage stills (#188). */
+  /** Under reduce motion, a pop or drop becomes a plain fade of this length. Also a danger stage change then (#189). */
   reducedFadeMs: 150,
   /** The last-life zoom on web: two beats, split by `LAST_LIFE_PULSE` (#116). */
   pulseMs: 600,
@@ -19,6 +19,17 @@ export const MOTION = Object.freeze({
   reliefMs: 360,
   /** The fail beat the scene art plays (#117). It must end by `FLOP_DELAY_MS`, when the flop screen appears. */
   failBeatMs: 900,
+  /** Under reduce motion, the fail beat holds its first still this long, then fades to its last (#189). */
+  failHoldReducedMs: 300,
+  /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */
+  stageChangeMs: 400,
+  /** The step into the last life, which changes more. */
+  lastLifeChangeMs: 450,
+  /** One cycle of each stage's steady loop: all a second or longer, so nothing flashes. */
+  calmLoopMs: 2400,
+  uneasyLoopMs: 2000,
+  dangerLoopMs: 1400,
+  lastLifeLoopMs: 1200,
 });
 
 export type MotionKey = keyof typeof MOTION;
@@ -30,6 +41,15 @@ export const LAST_LIFE_PULSE: readonly { scale: number; share: number }[] = [
   { scale: 1.03, share: 0.2 },
   { scale: 1, share: 0.3 },
 ];
+
+/** The fail beat's frames in order, each with the share of `failBeatMs` it lasts (#189). */
+export const FAIL_BEAT = Object.freeze([
+  { frame: 'slip', share: 1 / 6 },
+  { frame: 'fall', share: 0.3 },
+  { frame: 'splash', share: 0.2 },
+  { frame: 'gulp', share: 1 / 6 },
+  { frame: 'gone', share: 1 / 6 },
+] as const);
 
 /** The opacity the lives sign fades up from on a relief beat. */
 export const RELIEF_FADE_FROM = 0.3;
