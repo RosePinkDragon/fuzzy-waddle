@@ -12,9 +12,13 @@ import type { CategoryId, Difficulty, Rng, TierStep } from './types';
 /** How likely each tier is for a draw. Weights are relative, not probabilities, so they need not sum to 1. */
 export type TierWeights = Readonly<Record<Difficulty, number>>;
 
+/** How often each category is drawn, relative to the others. */
+export type CategoryWeights = Readonly<Record<CategoryId, number>>;
+
 /**
- * The rule an Adventure run draws its tiers by (frozen in the run's saved rules; copied from `ADVENTURE_RULES`).
+ * The rule an Adventure run draws its tiers and categories by (frozen in the run's saved rules; copied from `ADVENTURE_RULES`).
  * Levels up to `calibration.levels` use `calibration.weights`; later levels follow `after`.
+ * `categories` weights the category of every word; a run saved before #184 has none and draws from one combined pool.
  * The adaptive engine (#31) adds a variant to `after`, a branch in `tierWeights`, and nothing else.
  */
 export interface AdventureDraw {
@@ -23,6 +27,7 @@ export interface AdventureDraw {
   after: { kind: 'schedule'; steps: TierStep[] };
   /** How many word records the run keeps, newest last. */
   keep: number;
+  categories?: CategoryWeights;
 }
 
 /** One finished word, as the adaptive engine sees it. */
@@ -64,28 +69,52 @@ export function tierWeights(rule: AdventureDraw, level: number, _history: readon
   return { easy: 0, medium: 0, hard: 0, [tier]: 1 };
 }
 
+/** The key `r` (from 0 to the total weight) lands on, walking `keys` in order. A weight of 0 is never landed on. */
+function landOn<T>(keys: readonly T[], weightOf: (key: T) => number, r: number): T {
+  let upTo = 0;
+  let last = keys[0];
+  for (const key of keys) {
+    if (weightOf(key) <= 0) continue;
+    upTo += weightOf(key);
+    last = key;
+    if (r < upTo) return key;
+  }
+  return last; // rounding at the very top of the range
+}
+
+/** The sum of the weights. Throws on a weight that is negative or not finite. */
+function totalWeight<T>(keys: readonly T[], weightOf: (key: T) => number): number {
+  let total = 0;
+  for (const key of keys) {
+    const w = weightOf(key);
+    if (!Number.isFinite(w) || w < 0) throw new Error(`Bad weight for ${String(key)}: ${w}`);
+    total += w;
+  }
+  return total;
+}
+
 /**
  * Picks a tier at random in proportion to its weight, with exactly one `rng()` call. A tier with weight 0
  * is never picked. Throws on a weight that is negative or not finite, and on weights that are all zero.
  */
 export function pickTier(weights: TierWeights, rng: Rng): Difficulty {
-  let total = 0;
-  for (const tier of DIFFICULTY_ORDER) {
-    const w = weights[tier];
-    if (!Number.isFinite(w) || w < 0) throw new Error(`Bad tier weight for ${tier}: ${w}`);
-    total += w;
-  }
+  const weightOf = (tier: Difficulty) => weights[tier];
+  const total = totalWeight(DIFFICULTY_ORDER, weightOf);
   if (!(total > 0)) throw new Error('Tier weights are all zero');
-  const r = rng() * total;
-  let upTo = 0;
-  let last: Difficulty = DIFFICULTY_ORDER[0];
-  for (const tier of DIFFICULTY_ORDER) {
-    if (weights[tier] <= 0) continue;
-    upTo += weights[tier];
-    last = tier;
-    if (r < upTo) return tier;
-  }
-  return last; // rounding at the very top of the range
+  return landOn(DIFFICULTY_ORDER, weightOf, rng() * total);
+}
+
+/**
+ * Picks one of the `present` categories in proportion to its weight, with exactly one `rng()` call. One with
+ * weight 0 is picked only when every present one has weight 0, and then each is equally likely. The pick
+ * depends on which categories are present, not on the order they are listed in.
+ */
+export function pickCategory(weights: CategoryWeights, present: readonly CategoryId[], rng: Rng): CategoryId {
+  if (!present.length) throw new Error('No category to pick from');
+  const ids = [...present].sort();
+  const total = totalWeight(ids, (id) => weights[id]);
+  const weightOf = total > 0 ? (id: CategoryId) => weights[id] : () => 1;
+  return landOn(ids, weightOf, rng() * (total > 0 ? total : ids.length));
 }
 
 /**

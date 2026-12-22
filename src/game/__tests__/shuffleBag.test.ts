@@ -447,4 +447,95 @@ describe('adventure draw', () => {
     expect(pool.map((w) => w.id)).toContain(r.id);
     expect(calls).toBe(1);
   });
+
+  describe('with category weights', () => {
+    const categories = { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 };
+
+    it('draws every word easy while an easy one is left, never repeating a category while another has a word', () => {
+      const pool = mixed();
+      for (let seed = 0; seed < 40; seed += 1) {
+        const rng = seededRng(seed);
+        let bag = emptyBag();
+        let prev: CategoryId | undefined;
+        for (let i = 0; i < pool.length; i += 1) {
+          const left = bag.remaining.length ? bag.remaining : pool.map((w) => w.id);
+          const others = left.filter((id) => catOf(pool, id) !== prev);
+          const eligible = others.length ? others : left;
+          const r = drawAdventure(bag, pool, rng, { boss: false, weights: weights('easy'), categories, avoid: prev });
+          expect(eligible).toContain(r.id);
+          if (eligible.some((id) => tierOf(pool, id) === 'easy')) expect(tierOf(pool, r.id)).toBe('easy');
+          prev = catOf(pool, r.id);
+          bag = r.bag;
+        }
+        expect(bag.remaining).toEqual([]);
+      }
+    });
+
+    it('takes a medium word from another category when only the avoided one has easy words left', () => {
+      const pool = mixed(['filmy', 'khana', 'safar']);
+      const bag: BagState = { remaining: ['filmy-0', 'filmy-1', 'khana-3', 'safar-5'] };
+      for (let seed = 0; seed < 20; seed += 1) {
+        expect(drawAdventure(bag, pool, seededRng(seed), { boss: false, weights: weights('easy'), categories, avoid: 'filmy' }).id).toBe('khana-3');
+      }
+    });
+
+    it('weighs the categories by the tier: only those with a word of it compete', () => {
+      const pool = mixed(['filmy', 'khana']);
+      // Only khana has an easy word left, so the heavier filmy is not picked.
+      const bag: BagState = { remaining: ['filmy-3', 'filmy-5', 'khana-0'] };
+      for (let seed = 0; seed < 20; seed += 1) {
+        expect(drawAdventure(bag, pool, seededRng(seed), { boss: false, weights: weights('easy'), categories }).id).toBe('khana-0');
+      }
+    });
+
+    it('skips a weight 0 category until no weighted one has a word', () => {
+      const pool = mixed(['filmy', 'khana']);
+      const noKhana = { ...categories, khana: 0 };
+      for (const boss of [false, true]) {
+        // Filmy is weighted but has no easy word left; it still comes before the weight 0 khana.
+        const bag: BagState = { remaining: ['filmy-3', 'khana-0'] };
+        expect(drawAdventure(bag, pool, seededRng(1), { boss, weights: weights('easy'), categories: noKhana }).id).toBe('filmy-3');
+        expect(drawAdventure({ remaining: ['khana-0'] }, pool, seededRng(1), { boss, weights: weights('easy'), categories: noKhana }).id).toBe('khana-0');
+      }
+      // The no-repeat rule outranks the weights.
+      const r = drawAdventure({ remaining: ['filmy-0', 'khana-0'] }, pool, seededRng(1), { boss: false, weights: weights('easy'), categories: noKhana, avoid: 'filmy' });
+      expect(r.id).toBe('khana-0');
+    });
+
+    it.each([false, true])('draws the categories by weight, boss %s, and among the others when one is avoided', (boss) => {
+      const pool = mixed();
+      const rng = seededRng(21);
+      const share = (avoid?: CategoryId) => {
+        const tally: Record<string, number> = {};
+        for (let i = 0; i < 4000; i += 1) {
+          const c = catOf(pool, drawAdventure(all(pool), pool, rng, { boss, weights: weights('easy'), categories, avoid }).id);
+          tally[c] = (tally[c] ?? 0) + 1;
+        }
+        return (c: CategoryId) => (tally[c] ?? 0) / 4000;
+      };
+      const open = share();
+      for (const c of CATS) expect(open(c)).toBeCloseTo(categories[c] / 100, 1);
+      const notFilmy = share('filmy');
+      expect(notFilmy('filmy')).toBe(0);
+      expect(notFilmy('cricket')).toBeCloseTo(30 / 65, 1);
+    });
+
+    it('takes a boss word from the top candidates of the picked category', () => {
+      const pool = mixed();
+      for (let seed = 0; seed < 40; seed += 1) {
+        const r = drawAdventure(all(pool), pool, seededRng(seed), { boss: true, candidates: 3, weights: weights('easy'), categories, avoid: 'khana' });
+        const own = pool.filter((w) => w.category === catOf(pool, r.id));
+        const top = [...own].sort((a, b) => bossScore(b) - bossScore(a)).slice(0, 3).map((w) => w.id);
+        expect(top).toContain(r.id);
+        expect(catOf(pool, r.id)).not.toBe('khana');
+      }
+    });
+
+    it.each([false, true])('makes exactly two rng() calls, boss %s', (boss) => {
+      const pool = mixed();
+      const rng = jest.fn(seededRng(5));
+      drawAdventure(all(pool), pool, rng, { boss, weights: weights('easy'), categories });
+      expect(rng).toHaveBeenCalledTimes(2);
+    });
+  });
 });

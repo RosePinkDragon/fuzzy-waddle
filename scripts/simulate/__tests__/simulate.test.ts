@@ -313,6 +313,7 @@ describe('rule wiring', () => {
       'drawAdventure(bag, pool, env.rng,',
       'tierWeights(rules.draw, run.hits + 1, history)',
       'previousCategory(history)',
+      'categories: rules.draw.categories',
       'switch (rules.draw.kind)',
       "case 'bag':",
       "case 'schedule':",
@@ -512,11 +513,9 @@ describe('an Adventure batch', () => {
     for (const text of [sim, rulesText]) expect(text).not.toMatch(/function (recordOf|noteCompleted|previousCategory|tierWeights)/);
   });
 
-  it('never draws a hard word in the calibration levels', () => {
+  it('draws only easy words in the calibration levels', () => {
     const { records } = adventure({ player: scriptedPlayer('perfect'), policy: POLICIES.none, runs: 30, cap: 20 });
-    for (const r of records) {
-      r.tiers.slice(0, 5).forEach((t) => expect(t).not.toBe('hard'));
-    }
+    for (const r of records) expect(r.tiers.slice(0, 5)).toEqual(['easy', 'easy', 'easy', 'easy', 'easy']);
   });
 });
 
