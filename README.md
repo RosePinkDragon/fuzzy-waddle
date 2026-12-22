@@ -55,6 +55,7 @@ src/
   themes/              a theme is config: colours, lives sign, scenes, power-up names and icons
     themes.ts          the five themes
     scenes/ported/     scene art ported from the mockups (generated, see below)
+    scenes/hero/       the recurring hero of the danger scenes
   copy/strings.ts      every line of copy, including all themed lines
   config/game.json     game name, web origin and bundle IDs (the bundle IDs are placeholders)
   components/          shared UI
@@ -63,7 +64,7 @@ src/
 scripts/port-scenes.js converts the mockup SVG scenes into react-native-svg components
 ```
 
-Scene art comes straight from the mockups. To change a scene, edit the SVG in `design/source/<Screen>.dc.html` and run `npm run port-scenes`. Don't edit files in `src/themes/scenes/ported/` by hand. One scene part responds to the game, so it's drawn by a hand-written component: Tyohar's nine diyas (`DiyaRow`, one per life).
+Scene art comes straight from the mockups. To change a scene, edit the SVG in `design/source/<Screen>.dc.html` and run `npm run port-scenes`. Don't edit files in `src/themes/scenes/ported/` by hand. Only the mockups listed in `scripts/lib/portScenes.js` are ported. Two scenes respond to the game through hand-written components: Tyohar's nine diyas (`DiyaRow`, one per life) and Filmy's danger stages (`filmy/FilmyGame.tsx`, which shows the ported parts for the current stage).
 
 ## Adding or editing words
 
@@ -103,7 +104,7 @@ Each category has one file: `src/data/words/filmy.json`, `khana.json`, `safar.js
 1. Add the word bank `src/data/words/<id>.json` and register it in `src/data/words/index.ts`.
 2. Add the ID to `CategoryId` in `src/game/types.ts`.
 3. Add its copy (`themeCopy`) in `src/copy/strings.ts`.
-4. Add its theme entry in `src/themes/themes.ts`: colours, lives-sign style, power-up icons and scenes. For scenes, add the three mockup files to `design/source/` and run `npm run port-scenes`.
+4. Add its theme entry in `src/themes/themes.ts`: colours, lives-sign style, power-up icons and scenes. For scenes, add the three mockup files to `design/source/`, list them in `scripts/lib/portScenes.js` and run `npm run port-scenes`.
 5. Add a glyph for the home card in `src/themes/glyphs.tsx`.
 
 No new screens are needed.
