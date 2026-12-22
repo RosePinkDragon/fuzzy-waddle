@@ -527,7 +527,7 @@ describe('runs saved by the previous build (schema 1)', () => {
     expect(storage.data).toEqual(before); // the stored bytes are the old document, untouched
   });
 
-  it('saves the next action as version 2 with the same run id and the next revision', async () => {
+  it('saves the next action as the current version with the same run id and the next revision', async () => {
     const storage = new FakeStorage();
     seed(storage);
     const store = makeStore(storage);
@@ -535,11 +535,11 @@ describe('runs saved by the previous build (schema 1)', () => {
     const out = await act(store, doc, { type: 'guess', letter: [...lettersOf(answerOf(doc))].find((l) => !doc.run.current!.correct.includes(l))! });
     expect(out.kind).toBe('saved');
     const saved = JSON.parse(storage.data.get(keys.run('filmy', 'easy'))!);
-    expect(saved).toMatchObject({ schema: 2, rulesVersion: 2, mode: 'easy', runId: v1('easy.playing-powerups').runId, revision: v1('easy.playing-powerups').revision + 1 });
+    expect(saved).toMatchObject({ schema: 2, rulesVersion: 3, mode: 'easy', runId: v1('easy.playing-powerups').runId, revision: v1('easy.playing-powerups').revision + 1 });
     expect(saved.rules.draw).toEqual({ kind: 'bag' });
     expect(storage.writes).toEqual([keys.run('filmy', 'easy')]); // the other two slots were not touched
     expect(storage.data.get(keys.run('filmy', 'medium'))).toBe(V1_DOCS['medium.solved']);
-    // ...and a restart now reads the v2 document.
+    // ...and a restart now reads the upgraded document.
     expect(docOf(await makeStore(storage, BANK_WORDS, 4).open('filmy', 'easy'))).toEqual(docOf(out));
   });
 

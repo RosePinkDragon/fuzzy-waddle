@@ -158,6 +158,7 @@ export function configChanges(config: GameConfig): string[] {
     if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`${path}=${JSON.stringify(b)}`);
   };
   for (const d of Object.keys(config.lives) as (keyof GameConfig['lives'])[]) diff(`lives.${d}`, defaultGameConfig.lives[d], config.lives[d]);
+  diff('livesBackOnSolve', defaultGameConfig.livesBackOnSolve, config.livesBackOnSolve);
   diff('ladder', defaultGameConfig.ladder, config.ladder);
   for (const k of ['gapGrowth', 'croreSteps', 'croreEvery'] as const) {
     diff(`ladderExtension.${k}`, defaultGameConfig.ladderExtension[k], config.ladderExtension[k]);

@@ -185,8 +185,8 @@ describe('lost, capped and sampling', () => {
     expect(s.clubs.every((c) => c.survival === null || c.survival === 1)).toBe(true);
   });
 
-  it('a player who always misses once is all lost and none capped', () => {
-    const s = sum({ player: scriptedPlayer('oneMiss'), cap: 25 });
+  it('a player who always misses once is all lost and none capped when no lives are won back', () => {
+    const s = sum({ player: scriptedPlayer('oneMiss'), cap: 25, config: { livesBackOnSolve: 0 } });
     expect(s.outcomes).toEqual({ lost: 20, capped: 0 });
     expect(s.clubs).toHaveLength(1);
     expect(s.clubs[0].survival).toBe(0);
@@ -263,7 +263,7 @@ describe('header', () => {
 
 describe('flags', () => {
   it('flags lives that break the lives-sign sum, and still runs', () => {
-    const s = sum({ difficulty: 'medium', config: { lives: { medium: 8 } }, player: scriptedPlayer('oneMiss') });
+    const s = sum({ difficulty: 'medium', config: { lives: { medium: 8 }, livesBackOnSolve: 0 }, player: scriptedPlayer('oneMiss') });
     expect(s.header.flags.join('\n')).toContain('needs a lives-sign (locked) change to ship');
     expect(s.outcomes.lost).toBe(20);
     expect(renderText(s)).toContain('FLAG: lives.medium 8 + locked 2');
@@ -275,7 +275,7 @@ describe('flags', () => {
 
   it('notes a saturated removeWrongCount and reports the letters actually removed', () => {
     const s = sum({
-      config: { removeWrongCount: 25, startPowerUps: [0, 0, 0, 30] },
+      config: { removeWrongCount: 25, startPowerUps: [0, 0, 0, 30], livesBackOnSolve: 0 },
       policy: POLICIES.greedy,
       player: scriptedPlayer('oneMiss'),
       difficulty: 'medium',
@@ -304,9 +304,20 @@ describe('every whitelisted setting changes the output', () => {
 
   it('lives', () => {
     const setup = { player: scriptedPlayer('oneMiss') };
-    expect(asJson(proposed(setup, { lives: { easy: 5 } }))).not.toBe(asJson(current(setup)));
-    expect(proposed(setup, { lives: { easy: 5 } }).wordsAtLoss.p50).toBe(5);
-    expect(current(setup).wordsAtLoss.p50).toBe(9);
+    const nine = proposed(setup, { livesBackOnSolve: 0 });
+    const five = proposed(setup, { lives: { easy: 5 }, livesBackOnSolve: 0 });
+    expect(asJson(five)).not.toBe(asJson(nine));
+    expect(five.wordsAtLoss.p50).toBe(5);
+    expect(nine.wordsAtLoss.p50).toBe(9);
+  });
+
+  it('livesBackOnSolve', () => {
+    const setup = { player: scriptedPlayer('oneMiss') };
+    const none = proposed(setup, { livesBackOnSolve: 0 });
+    expect(asJson(none)).not.toBe(asJson(current(setup)));
+    expect(none.header.configChanges).toEqual(['livesBackOnSolve=0']);
+    expect(current(setup).outcomes.lost).toBe(0);
+    expect(none.outcomes.lost).toBe(20);
   });
 
   it('ladder', () => {
@@ -414,8 +425,10 @@ describe('determinism and comparison', () => {
 
   it('shows the sensitivity of a result to the assumed player and policy', () => {
     const order = letterOrder(WORDS);
-    const casual = sum({ player: presetPlayer('casual', order), policy: POLICIES.greedy, runs: 100, cap: 30 });
-    const skilled = sum({ player: presetPlayer('skilled', order), policy: POLICIES.none, runs: 100, cap: 30 });
+    // Without lives won back, so both players reach their limit before the word cap.
+    const noRefund = { livesBackOnSolve: 0 };
+    const casual = sum({ player: presetPlayer('casual', order), policy: POLICIES.greedy, runs: 100, cap: 30, config: noRefund });
+    const skilled = sum({ player: presetPlayer('skilled', order), policy: POLICIES.none, runs: 100, cap: 30, config: noRefund });
     expect(renderText(casual)).toContain('Player model: casual');
     expect(renderText(skilled)).toContain('Player model: skilled');
     expect(renderText(skilled)).toContain('Power-up policy: none');
@@ -762,7 +775,7 @@ describe('runCli', () => {
       expect(r.code).toBe(1);
       expect(r.err).toContain('stages.json: stages: unknown setting');
       expect(r.err).toContain('stages.json: recovery: unknown setting');
-      expect(r.err).toContain('#31 stage pools and #33 earned recovery are not built yet');
+      expect(r.err).toContain('#31 stage pools and other #33 recovery rules are not built yet');
     });
 
     it('a bad value names the path and the setting', () => {

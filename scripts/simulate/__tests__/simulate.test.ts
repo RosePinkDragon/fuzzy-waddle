@@ -106,7 +106,8 @@ describe('simulateBatch', () => {
 
   describe('golden runs', () => {
     it('Easy, one wrong guess per word, no power-ups: every run is lost on word 9 with 8 hits and no club', () => {
-      const { records } = simulateBatch(options({ runs: 40, cap: 120, player: scriptedPlayer('oneMiss') }));
+      // No lives won back, so each word's miss adds up.
+      const { records } = simulateBatch(options({ runs: 40, cap: 120, player: scriptedPlayer('oneMiss'), config: { livesBackOnSolve: 0 } }));
       expect(records).toHaveLength(40);
       for (const r of records) {
         expect(r.outcome).toBe('lost');
@@ -114,6 +115,11 @@ describe('simulateBatch', () => {
         expect(r.hits).toBe(8);
         expect(r.clubs).toBe(0);
       }
+    });
+
+    it('wins lives back on each solve, so one miss per word never runs out under the live rules', () => {
+      const { records } = simulateBatch(options({ runs: 10, cap: 45, player: scriptedPlayer('oneMiss') }));
+      for (const r of records) expect(r).toMatchObject({ outcome: 'capped', words: 45, hits: 45 });
     });
 
     it('a player who never misses loses no life, wins every boss and is capped, not lost', () => {
@@ -139,7 +145,7 @@ describe('simulateBatch', () => {
             cap: 120,
             player: scriptedPlayer('oneMiss'),
             pool: makePool(poolFor('filmy', difficulty)),
-            config: { lives: { [difficulty]: lives } },
+            config: { lives: { [difficulty]: lives }, livesBackOnSolve: 0 },
           }),
         ).records.map((r) => r.words);
       // `lives.easy` is already 9, the most the validator allows, so the +1 step is 8 -> 9.
@@ -270,7 +276,7 @@ describe('simulateBatch', () => {
 
 describe('rule wiring', () => {
   const dir = path.resolve(__dirname, '..');
-  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'drawAdventure', 'recordOf', 'guess', 'applyPowerUp', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
+  const RULE_NAMES = ['startRun', 'nextIsBoss', 'drawBoss', 'drawAdventure', 'recordOf', 'guess', 'applyPowerUp', 'continueRun', 'ladderFor', 'maxLives', 'livesLeft', 'settleIfSolved'];
 
   it('only rules.ts imports the game functions that take a config or ladder', () => {
     const offenders: string[] = [];

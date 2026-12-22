@@ -5,7 +5,7 @@
  * `scripts/simulate/__tests__/simulate.test.ts` scans the other files to keep it so.
  */
 import { applyPowerUp, type PowerUpEffect, type PowerUpSlot } from '@/game/powerUps';
-import { beginWord, guess, livesLeft, maxLives, nextIsBoss, startRun, type GuessResult, type RunState } from '@/game/run';
+import { beginWord, continueRun, guess, livesLeft, maxLives, nextIsBoss, startRun, type GuessResult, type RunState } from '@/game/run';
 import { validateGameConfig, ladderFor, type GameConfig } from '@/game/gameConfig';
 import type { Ladder } from '@/game/milestones';
 import { tierForLevel } from '@/game/difficulty';
@@ -25,8 +25,9 @@ export function freezeConfig<T>(value: T): T {
 }
 
 const NOT_BUILT_HINT =
-  'Only these settings can be simulated: lives, ladder, ladderExtension, startPowerUps, milestoneReward, ' +
-  'removeWrongCount, bossCandidates. #31 stage pools and #33 earned recovery are not built yet, so they cannot be simulated.';
+  'Only these settings can be simulated: lives, livesBackOnSolve, ladder, ladderExtension, startPowerUps, ' +
+  'milestoneReward, removeWrongCount, bossCandidates. #31 stage pools and other #33 recovery rules are not ' +
+  'built yet, so they cannot be simulated.';
 
 /** Validates parsed JSON with the game's own validator and freezes the result. Errors get a hint about what can be simulated. */
 export function loadConfig(json: unknown): LoadedConfig {
@@ -52,6 +53,7 @@ export interface BoundRules {
   recordOf(prev: RunState, next: RunState): WordRecord | null;
   guess(run: RunState, letter: string): { run: RunState; result: GuessResult };
   applyPowerUp(run: RunState, slot: PowerUpSlot, rng: Rng): { run: RunState; effect: PowerUpEffect | null };
+  continueRun(run: RunState): RunState;
   maxLives(run: RunState): number;
   livesLeft(run: RunState): number;
 }
@@ -70,6 +72,7 @@ export function bindRules(config: GameConfig): BoundRules {
     recordOf: (prev, next) => recordOf(prev, next, config),
     guess: (run, letter) => guess(run, letter, ladder, config),
     applyPowerUp: (run, slot, rng) => applyPowerUp(run, slot, rng, ladder, config),
+    continueRun: (run) => continueRun(run, config),
     maxLives: (run) => maxLives(run, config),
     livesLeft: (run) => livesLeft(run, config),
   };

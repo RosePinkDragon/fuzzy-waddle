@@ -65,7 +65,7 @@ Options:
   --json              print JSON instead of text
   --help              show this help
 
-Settings a config may hold: lives, ladder, ladderExtension, startPowerUps,
+Settings a config may hold: lives, livesBackOnSolve, ladder, ladderExtension, startPowerUps,
 milestoneReward, removeWrongCount, bossCandidates.
 `;
 

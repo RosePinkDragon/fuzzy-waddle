@@ -5,6 +5,7 @@ import {
   DIFFICULTY_ORDER,
   DIFFICULTY_RULES,
   LADDER_EXTENSION,
+  LIVES_BACK_ON_SOLVE,
   MILESTONE_REWARD,
   REMOVE_WRONG_COUNT,
   START_POWER_UPS,
@@ -68,7 +69,7 @@ function playRun(seed: number, difficulty: Difficulty, cfg?: GameConfig, maxWord
       run = out.run;
       trace.push({ status: run.status, hits: run.hits, livesLost: run.livesLost, powerUps: run.powerUps, id: drawn.id, action: `g${letter}${out.result}` });
     }
-    run = continueRun(run);
+    run = continueRun(run, cfg);
   }
   return trace;
 }
@@ -82,6 +83,7 @@ describe('defaultGameConfig', () => {
     expect(defaultGameConfig.milestoneReward).toEqual(MILESTONE_REWARD);
     expect(defaultGameConfig.removeWrongCount).toBe(REMOVE_WRONG_COUNT);
     expect(defaultGameConfig.bossCandidates).toBe(BOSS_CANDIDATES);
+    expect(defaultGameConfig.livesBackOnSolve).toBe(LIVES_BACK_ON_SOLVE);
   });
 
   it('is frozen all the way down', () => {
@@ -185,6 +187,20 @@ describe('lives setting', () => {
 
   it('does not change the lives sign', () => {
     expect(lifeMarks('easy', 0)).toEqual(Array(9).fill('live'));
+  });
+});
+
+describe('lives back on solve setting', () => {
+  it('changes how many lives moving on from a solved word wins back', () => {
+    let run = beginWord(startRun('filmy', 'easy'), word('DON'), false);
+    for (const l of ['Z', 'Q', 'X', 'D', 'O', 'N']) run = guess(run, l).run;
+    expect(run.status).toBe('solved');
+    const after = (livesBackOnSolve?: number) =>
+      livesLeft(continueRun(run, livesBackOnSolve === undefined ? undefined : withConfig({ livesBackOnSolve })));
+    expect(after()).toBe(8);
+    expect(after(0)).toBe(6);
+    expect(after(1)).toBe(7);
+    expect(after(9)).toBe(9);
   });
 });
 

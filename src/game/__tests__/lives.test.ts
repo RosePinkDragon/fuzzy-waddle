@@ -66,13 +66,50 @@ describe('lives', () => {
     expect(livesLeft(again.run)).toBe(8);
   });
 
-  it('carries lives over from word to word', () => {
+  it('carries lives over from word to word, with two won back for the solve', () => {
     let run = beginWord(startRun('filmy', 'easy'), word('DON'), false);
-    for (const l of ['X', 'Q', 'D', 'O', 'N']) run = guess(run, l, ladder).run;
+    for (const l of ['X', 'Q', 'Z', 'D', 'O', 'N']) run = guess(run, l, ladder).run;
     expect(run.status).toBe('solved');
     expect(run.hits).toBe(1);
+    // The lives hold through the solved pause.
+    expect(livesLeft(run)).toBe(6);
     run = beginWord(continueRun(run), word('PK'), false);
-    expect(livesLeft(run)).toBe(7);
+    expect(livesLeft(run)).toBe(8);
+  });
+
+  const solvedAfter = (lost: number) => {
+    let run = beginWord(startRun('filmy', 'medium'), word('DON'), false);
+    for (const l of [...'ABCEFGHIJ'.slice(0, lost), 'D', 'O', 'N']) run = guess(run, l, ladder).run;
+    expect(run.status).toBe('solved');
+    return run;
+  };
+
+  it.each([
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [3, 1],
+    [6, 4],
+  ])('moving on from a solved word with %i lives lost leaves %i lost', (lost, left) => {
+    const next = continueRun(solvedAfter(lost));
+    expect(next.status).toBe('ready');
+    expect(next.livesLost).toBe(left);
+    expect(livesLeft(next)).toBeLessThanOrEqual(7);
+  });
+
+  it('wins nothing back on moving on from the milestone screen, which already refilled', () => {
+    const milestone = { ...solvedAfter(3), status: 'milestone' as const };
+    expect(continueRun(milestone).livesLost).toBe(3);
+  });
+
+  it('wins nothing back while a word is being played or after the last life is lost', () => {
+    let run = beginWord(startRun('filmy', 'hard'), word('DON'), false);
+    run = guess(run, 'A', ladder).run;
+    expect(continueRun(run)).toBe(run);
+    for (const l of 'BCEF') run = guess(run, l, ladder).run;
+    expect(run.status).toBe('over');
+    expect(continueRun(run)).toBe(run);
+    expect(livesLeft(run)).toBe(0);
   });
 
   it('ends the run when lives hit 0', () => {

@@ -10,8 +10,8 @@ import { ThemeProvider } from '@/components/ThemeContext';
 import { ui } from '@/copy/strings';
 import { defaultGameConfig, mergeGameConfig } from '@/game/gameConfig';
 import { clubLong, clubShort } from '@/game/milestones';
-import { testEnv } from '@/game/__tests__/helpers';
 import { startDoc, type SessionEnv } from '@/game/runSession';
+import { mixedEnv, testEnv } from '@/game/__tests__/helpers';
 import { currentRules, ladderOf, type SavedRules, type SlotDoc } from '@/game/runSnapshot';
 import { emptyBag } from '@/game/shuffleBag';
 import { THEMES } from '@/themes/themes';
@@ -168,5 +168,25 @@ describe('the flop screen under saved rules', () => {
     const a = JSON.stringify(withRules.toJSON());
     await withRules.unmount();
     expect(JSON.stringify((await ui2(flop(doc))).toJSON())).toBe(a);
+  });
+});
+
+describe('hint chips (#183)', () => {
+  it.each([
+    ['Classic', 'filmy', 'classic', testEnv],
+    ['Adventure', 'adventure', 'adventure', mixedEnv],
+  ] as const)('shows the word chips in a new %s run', async (_name, scope, mode, env) => {
+    const doc = startDoc(scope, mode, { bag: emptyBag(), best: null }, env(1))!;
+    await ui2(game(doc, doc.rules));
+    for (const chip of doc.run.current!.word.chips) expect(screen.getByText(chip)).toBeTruthy();
+  });
+
+  it('keeps them hidden in a challenge of a medium word', async () => {
+    const doc = fresh();
+    const word = { ...doc.run.current!.word, difficulty: 'medium' as const };
+    const run = { ...doc.run, difficulty: 'medium' as const, current: { ...doc.run.current!, word } };
+    await ui2(<GameView theme={theme} run={run} mode="challenge" onPress={noop} onPower={noop} powerEnabled={[true, true, true, true]} onBack={noop} />);
+    expect(screen.getByText(word.clue)).toBeTruthy();
+    for (const chip of word.chips) expect(screen.queryByText(chip)).toBeNull();
   });
 });
