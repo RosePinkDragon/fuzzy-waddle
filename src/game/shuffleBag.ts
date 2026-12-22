@@ -1,6 +1,6 @@
 import { BOSS_CANDIDATES } from './config';
 import { lettersOf } from './answer';
-import { pickTier, type TierWeights } from './adventure';
+import { pickCategory, pickTier, type CategoryWeights, type TierWeights } from './adventure';
 import { nearestTiers } from './difficulty';
 import { shuffle, pick } from './rng';
 import type { CategoryId, Difficulty, Rng, TierStep, Word } from './types';
@@ -122,6 +122,8 @@ export interface AdventureDrawOptions {
   candidates?: number;
   /** The tier weights for this level (`tierWeights` in `adventure.ts`). */
   weights: TierWeights;
+  /** How often each category is drawn. Absent for a run saved before #184, which draws from one combined pool. */
+  categories?: CategoryWeights;
   /** The previous word's category, which is not drawn again while another category has an unused word. */
   avoid?: CategoryId;
 }
@@ -132,35 +134,50 @@ export interface AdventureDrawOptions {
  * `drawScheduled`). Then, in this order:
  * 1. The category rule: while any unused word is from another category, `avoid`'s category is skipped.
  *    This outranks the tier and applies to boss words. When only that category is left, it is drawn from.
- * 2. A boss word is a random pick from the top `candidates` of what is left, by `bossScore`.
- * 3. Any other word takes one `pickTier(weights)` and the first unused word of that tier, or of the nearest
- *    tier that has one (a tie goes to the easier tier). The bag is a uniform shuffle, so that is a uniformly
- *    random unused word of the tier.
- * The rng is used once per word (after any refill shuffle). Keep `drawWord` in scripts/simulate/rules.ts in step.
+ *    With `categories`, a category of weight 0 is skipped in the same way while a weighted one has a word.
+ * 2. A boss word: with `categories`, one is picked by weight (`pickCategory`); then the word is a random pick
+ *    from the top `candidates` of what is left, by `bossScore`.
+ * 3. Any other word takes one `pickTier(weights)`, which names that tier, or the nearest one that has a word
+ *    (a tie goes to the easier tier). With `categories`, one is then picked by weight among those with a word
+ *    of that tier. The word is the first such in the bag, which is a uniform shuffle, so it is a uniformly
+ *    random unused word of the tier (and category).
+ * The rng is used once per word, or twice with `categories` (after any refill shuffle). Keep `drawWord` in
+ * scripts/simulate/rules.ts in step.
  */
 export function drawAdventure(
   bag: BagState,
   pool: readonly Word[],
   rng: Rng,
-  { boss, candidates = BOSS_CANDIDATES, weights, avoid }: AdventureDrawOptions,
+  { boss, candidates = BOSS_CANDIDATES, weights, categories, avoid }: AdventureDrawOptions,
 ): { id: string; bag: BagState } {
   if (!pool.length) throw new Error('Cannot draw from an empty pool');
   const byId = new Map(pool.map((w) => [w.id, w]));
+  const categoryOf = (id: string) => byId.get(id)!.category;
   const remaining = usable(bag, [...byId.keys()], rng);
   const refilled = !bag.remaining.some((id) => byId.has(id));
   let eligible = refilled && remaining.length > 1 ? remaining.filter((id) => id !== bag.last) : remaining;
-  if (avoid) {
-    const elsewhere = eligible.filter((id) => byId.get(id)!.category !== avoid);
-    if (elsewhere.length) eligible = elsewhere;
-  }
+  /** Narrows to the ids that pass, unless none do. */
+  const prefer = (ok: (id: string) => boolean) => {
+    const kept = eligible.filter(ok);
+    if (kept.length) eligible = kept;
+  };
+  if (avoid) prefer((id) => categoryOf(id) !== avoid);
+  if (categories) prefer((id) => categories[categoryOf(id)] > 0);
+  const inOneCategory = (ids: string[]) => {
+    if (!categories) return ids;
+    const category = pickCategory(categories, [...new Set(ids.map(categoryOf))], rng);
+    return ids.filter((id) => categoryOf(id) === category);
+  };
   let chosen: string | undefined;
   if (boss) {
-    chosen = pick(rankBoss(eligible, byId, candidates), rng).id;
+    chosen = pick(rankBoss(inOneCategory(eligible), byId, candidates), rng).id;
   } else {
     const target = pickTier(weights, rng);
     for (const t of nearestTiers(target)) {
-      chosen = eligible.find((id) => byId.get(id)!.difficulty === t);
-      if (chosen !== undefined) break;
+      const ofTier = eligible.filter((id) => byId.get(id)!.difficulty === t);
+      if (!ofTier.length) continue;
+      chosen = inOneCategory(ofTier)[0];
+      break;
     }
   }
   if (chosen === undefined) throw new Error('No word of any tier is left to draw');

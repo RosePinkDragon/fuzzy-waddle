@@ -108,7 +108,7 @@ export interface AdventureState {
  * saved-run core uses): a boss word when the next hit would enter a club, otherwise the next
  * word in the bag (or, with a `schedule`, the next unused word of the tier the level `hits + 1` falls
  * in), then `beginWord`. With `adventure`, the Adventure draw instead (calibration weights or the
- * schedule by level, and the category rule, for boss words too). Keep this in step with it; a test fails
+ * schedule by level, the category weights and the category rule, for boss words too). Keep this in step with it; a test fails
  * when it drifts, and another plays the same seed through both.
  */
 export function drawWord(
@@ -125,6 +125,7 @@ export function drawWord(
     ? rules.drawAdventure(bag, pool.words, rng, {
         boss,
         weights: tierWeights(adventure.rule, run.hits + 1, adventure.history),
+        categories: adventure.rule.categories,
         avoid: previousCategory(adventure.history),
       })
     : boss

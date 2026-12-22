@@ -2,7 +2,7 @@
  * Game tuning lives here so it can change without touching logic or screens.
  * Values come from BRIEF.md section 3.
  */
-import type { Difficulty, DifficultyRules, TierStep } from './types';
+import type { CategoryId, Difficulty, DifficultyRules, TierStep } from './types';
 
 /** The lives sign shows this many marks unless the run has `RUN_LIVES_MARKS` lives; pre-locked ones are drawn faint. */
 export const LIVES_MARKS = 9;
@@ -61,7 +61,9 @@ export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: r
 /**
  * Adventure: one run mode over every category. It plays `rules`' lives and clues (today Medium's), with the
  * hint chips shown (`showChips`). Levels 1 to `calibration.levels` pick a tier at random by
- * `calibration.weights` (easy or medium at 1:1 by tier, not by word count). Later levels follow `schedule`,
+ * `calibration.weights` (easy only, so the run opens gently). `categories` says how often each category is
+ * drawn, relative to the others (the familiar ones more often; a starting value to tune after playing). It is
+ * a weight per draw, so the no-repeat rule pulls the heaviest categories' real share below it. Later levels follow `schedule`,
  * which is Classic's: medium from level 6, hard from 16. The schedule covers every level, so lowering
  * `calibration.levels` never leaves one uncovered. `keep` caps the per-word records a run holds. A run
  * freezes all of this in its saved rules. The adaptive engine (#31) replaces `schedule` with its own rule
@@ -71,12 +73,14 @@ export const ADVENTURE_RULES: {
   rules: Difficulty;
   showChips: boolean;
   calibration: { levels: number; weights: Record<Difficulty, number> };
+  categories: Record<CategoryId, number>;
   schedule: readonly TierStep[];
   keep: number;
 } = {
   rules: 'medium',
   showChips: true,
-  calibration: { levels: 5, weights: { easy: 1, medium: 1, hard: 0 } },
+  calibration: { levels: 5, weights: { easy: 1, medium: 0, hard: 0 } },
+  categories: { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 },
   schedule: CLASSIC_RULES.schedule,
   keep: 20,
 };

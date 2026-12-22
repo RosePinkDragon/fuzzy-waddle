@@ -780,8 +780,10 @@ describe('Adventure', () => {
       calibration: ADVENTURE_RULES.calibration,
       after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule },
       keep: ADVENTURE_RULES.keep,
+      categories: ADVENTURE_RULES.categories,
     });
-    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { steps: unknown } };
+    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { steps: unknown }; categories: unknown };
+    expect(draw.categories).not.toBe(ADVENTURE_RULES.categories);
     expect(draw.calibration.weights).not.toBe(ADVENTURE_RULES.calibration.weights);
     expect(draw.after.steps).not.toBe(ADVENTURE_RULES.schedule);
     // Adventure plays Medium's rules, so retuning Medium retunes it: this pins the link.
@@ -797,7 +799,7 @@ describe('Adventure', () => {
     expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
   });
 
-  it('draws only easy or medium words in levels 1-5, then the schedule, with the nearest-tier fallback', () => {
+  it('draws easy words in levels 1-5, then the schedule, with the nearest-tier fallback', () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const env = mixedEnv(seed);
       const steps = playThrough(noBosses(start(env)), env, MIXED_WORDS.length);
@@ -807,13 +809,8 @@ describe('Adventure', () => {
         const eligible = prev && others.length ? others : unused;
         const tiers = new Set(eligible.map((id) => MIXED_WORDS.find((w) => w.id === id)!.difficulty));
         const word = doc.run.current!.word;
-        if (level <= 5) {
-          expect(`seed ${seed} level ${level}: ${word.difficulty}`).toMatch(/easy|medium|hard/);
-          if (tiers.has('easy') || tiers.has('medium')) expect(word.difficulty).not.toBe('hard');
-        } else {
-          const target = level <= 15 ? 'medium' : 'hard';
-          expect(`seed ${seed} level ${level}: ${word.difficulty}`).toBe(`seed ${seed} level ${level}: ${nearestTiers(target).find((t) => tiers.has(t))}`);
-        }
+        const target = level <= 5 ? 'easy' : level <= 15 ? 'medium' : 'hard';
+        expect(`seed ${seed} level ${level}: ${word.difficulty}`).toBe(`seed ${seed} level ${level}: ${nearestTiers(target).find((t) => tiers.has(t))}`);
       });
     }
   });
@@ -1033,6 +1030,14 @@ describe('Adventure', () => {
       ['a later rule of another kind', (d: any) => (d.rules.draw.after = { kind: 'adaptive' })],
       ['steps that do not start at level 1', (d: any) => (d.rules.draw.after.steps = [{ from: 2, tier: 'easy' }])],
       ['a step tier outside the pool', (d: any) => ((d.rules.pool = ['easy', 'medium']), (d.rules.draw.calibration.weights.hard = 0))],
+      ['category weights that are null', (d: any) => (d.rules.draw.categories = null)],
+      ['category weights that are a list', (d: any) => (d.rules.draw.categories = [35, 30, 15, 12, 8])],
+      ['a missing category weight', (d: any) => delete d.rules.draw.categories.tyohar],
+      ['a weight for an unknown category', (d: any) => (d.rules.draw.categories.masala = 1)],
+      ['an unknown category in place of one', (d: any) => (delete d.rules.draw.categories.tyohar, (d.rules.draw.categories.masala = 8))],
+      ['a negative category weight', (d: any) => (d.rules.draw.categories.filmy = -1)],
+      ['a category weight that is not a number', (d: any) => (d.rules.draw.categories.filmy = '35')],
+      ['category weights that are all zero', (d: any) => (d.rules.draw.categories = { filmy: 0, khana: 0, safar: 0, cricket: 0, tyohar: 0 })],
     ])('recovers visibly from %s', (_name, fn) => {
       corrupt(parseWith(played, fn));
     });
@@ -1056,7 +1061,17 @@ describe('Adventure', () => {
       corrupt(parseWith(lost, (d) => (d.assessment.history[d.assessment.history.length - 1].livesLeft = 1)));
     });
 
+    it('reads a run saved before category weights, keeps it without them and carries on', () => {
+      const copy = JSON.parse(serializeDoc(played));
+      delete copy.rules.draw.categories;
+      const text = JSON.stringify(copy);
+      const r = parseDoc(text, 'adventure', 'adventure');
+      expect(r.ok && serializeDoc(r.doc)).toBe(text);
+      if (r.ok) expect(next(r.doc, mixedEnv(16)).rules.draw).not.toHaveProperty('categories');
+    });
+
     it('accepts well formed custom weights, steps and history size', () => {
+      expect(parseWith(played, (d) => (d.rules.draw.categories = { filmy: 1, khana: 0, safar: 0, cricket: 0.5, tyohar: 0 })).ok).toBe(true);
       expect(parseWith(played, (d) => (d.rules.draw.calibration = { levels: 0, weights: { easy: 0, medium: 0, hard: 2.5 } })).ok).toBe(true);
       expect(parseWith(played, (d) => (d.rules.draw.after.steps = [{ from: 1, tier: 'hard' }])).ok).toBe(true);
     });

@@ -567,13 +567,22 @@ describe('Adventure summary, checked against hand-computed values', () => {
     expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-5', 13], ['6-15', 1], ['16+', 0]]);
   });
 
+  it('gives each category its share of the words, overall and in levels 1-5', () => {
+    const [all, early] = s.adventure!.categoryMix;
+    // 14 words: filmy 6, khana 4, safar 2, cricket 1, tyohar 1. Only run B's sixth word (filmy) is past level 5.
+    expect(all).toEqual({ band: 'all', draws: 14, shares: { filmy: 0.428571, khana: 0.285714, safar: 0.142857, cricket: 0.071429, tyohar: 0.071429 } });
+    expect(early).toEqual({ band: '1-5', draws: 13, shares: { filmy: 0.384615, khana: 0.307692, safar: 0.153846, cricket: 0.076923, tyohar: 0.076923 } });
+    expect(metric(s, 'adventure.1-5.filmy')).toBe(0.384615);
+    expect(renderText(s)).toContain('Adventure category mix');
+  });
+
   it('reads "Theme: all (Adventure)" and records the calibration and schedule', () => {
     expect(s.header.theme).toBe('all (Adventure)');
     expect(s.header.difficulty).toBe('adventure');
-    expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, schedule: draw.after.steps, keep: draw.keep });
+    expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, categories: draw.categories, schedule: draw.after.steps, keep: draw.keep });
     expect(renderText(s)).toContain('Theme: all (Adventure)   Difficulty: adventure');
     expect(renderText(s)).toContain(
-      'Adventure: plays medium rules; levels 1-5 draw by weight (easy 1, medium 1, hard 0), then schedule easy from level 1, medium from level 6, hard from level 16; keeps 20 word records',
+      'Adventure: plays medium rules; levels 1-5 draw by weight (easy 1, medium 0, hard 0), then schedule easy from level 1, medium from level 6, hard from level 16; keeps 20 word records; categories filmy 35, khana 15, safar 12, cricket 30, tyohar 8',
     );
   });
 
