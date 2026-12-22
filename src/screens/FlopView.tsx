@@ -72,6 +72,8 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
         border={theme.scene.lose.border}
         label={theme.scenes.labels.lose}
         style={styles.scene}
+        fit
+        testID="flop-scene"
         overlay={<Stamp text={copy.flopStamp} color={FLOP_STAMP} bg={colors.bg} size={theme.stamp.loseSize} rotate={6} placement="center" />}
       >
         <Scene />

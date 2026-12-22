@@ -65,6 +65,9 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules,
         border={theme.scene.win.border}
         label={theme.scenes.labels.win}
         style={styles.scene}
+        fit
+        shortLift={6}
+        testID="win-scene"
         overlay={
           <Stamp
             text={copy.winStamp}
