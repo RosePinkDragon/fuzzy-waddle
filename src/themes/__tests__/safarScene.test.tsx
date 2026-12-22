@@ -208,8 +208,8 @@ describe('the Safar loops', () => {
 
   it('has a loop for every part the art marks to move, bar the goat (its body stays put) and the train (on its own clock)', () => {
     const dir = path.resolve(__dirname, '../scenes/ported');
-    // The fall's parts move on tracks, not loops: safarFall.test.tsx.
-    const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar') && !f.startsWith('SafarFail')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    // The fall's and the Undo's parts move on tracks, not loops: safarFall.test.tsx and safarUndo.test.tsx.
+    const art = fs.readdirSync(dir).filter((f) => /^Safar(?!Fail|Repair)/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
     const marked = new Set([...art.join('').matchAll(/<Move name="(\w+)">/g)].map((m) => m[1]));
     const looped = new Set([VALLEY_LOOPS, ...STILL_STAGES.map((s) => SAFAR_LOOPS[s].parts)].flatMap(Object.keys));
     expect([...looped, 'goat', 'train'].sort()).toEqual([...marked].sort());
