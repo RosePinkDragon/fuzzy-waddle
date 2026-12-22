@@ -14,7 +14,7 @@ import { Tiles } from '@/components/Tiles';
 import { Txt } from '@/components/Txt';
 import { Notice } from '@/components/Notice';
 import { useBeatMotion, useSceneAnimate } from '@/components/useBeatMotion';
-import { useSceneMoment } from '@/hooks/useSceneMoment';
+import { useSceneMoment, useSceneStatus } from '@/hooks/useSceneMoment';
 import { challenge, level, themeCopy, unsaved, type LevelMode } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
 import { sceneFacts } from '@/game/chase';
@@ -91,8 +91,10 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
-  const facts = sceneFacts(run, rules?.config);
-  const moment = useSceneMoment(wordKey, (facts && theme.scenes.statusFor?.(facts)) ?? null);
+  // Always there: the run has a word on screen.
+  const facts = sceneFacts(run, rules?.config)!;
+  const moment = useSceneMoment(wordKey, facts);
+  const status = useSceneStatus(wordKey, theme.scenes.statusFor?.(facts, moment) ?? null);
   const keepTop = theme.scenes.gameKeepTop;
   // The box is the content width less its border; the art is 366 wide.
   const keepHeight =
@@ -142,7 +144,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           backdrop={Backdrop && <Backdrop />}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
-          <Scene marks={marks} stage={stage} animate={animate} facts={facts} />
+          <Scene marks={marks} stage={stage} animate={animate} facts={facts} moment={moment} />
         </SceneBox>
       </Animated.View>
 
@@ -167,7 +169,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
       {/* Out of the layout and out of sight, and always there: a live region must exist before it has anything to say. */}
       <View role="status" accessibilityLiveRegion="polite" style={styles.status} testID="scene-status">
         <Txt size={1} color={theme.colors.text}>
-          {moment}
+          {status}
         </Txt>
       </View>
     </Screen>

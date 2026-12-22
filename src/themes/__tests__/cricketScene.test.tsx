@@ -185,7 +185,7 @@ describe('the Cricket scoreboard', () => {
     const picture = cricketGameLabel('uneasy');
     expect(cricketGameLabel('uneasy', facts)).toBe(`${picture} ${chase.boardA11y(chaseScore(facts))}`);
     const won = { ...facts, openTiles: 9, solved: true };
-    expect(cricketGameLabel('uneasy', won)).toBe(`${picture} ${chase.wonA11y(chaseScore(won))}`);
+    expect(cricketGameLabel('uneasy', won)).toBe(`${chase.sixPicture} ${chase.wonA11y(chaseScore(won))}`);
     const out = { ...facts, livesLost: 7 };
     expect(cricketGameLabel('out', out)).toBe(`${chase.bowledPicture} ${chase.allOutA11y(chaseScore(out))}`);
   });

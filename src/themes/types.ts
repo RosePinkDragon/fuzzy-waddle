@@ -5,6 +5,7 @@ import type { SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
 import type { LifeMark } from '@/game/difficulty';
 import type { ThemeId } from '@/game/types';
+import type { SceneMoment } from '@/hooks/useSceneMoment';
 
 import type { IconName } from './icons';
 
@@ -63,6 +64,8 @@ export interface SceneProps {
    * (the challenge landing): draw no score then, as it would give away the letter count.
    */
   facts?: SceneFacts;
+  /** What has just happened to the word (an Undo, a solve), for art with a beat for it. Absent without `facts`. */
+  moment?: SceneMoment;
 }
 
 /** A lost word's scene gets the same counts as the game it ended. */
@@ -86,7 +89,7 @@ export interface ThemeScenes {
   /** The same for a lost word's art. Without it, `labels.lose` holds. */
   loseLabelFor?: (facts?: SceneFacts) => string;
   /** A result a screen reader is told as it comes in (`useSceneMoment`), or null while there is none. */
-  statusFor?: (facts: SceneFacts) => string | null;
+  statusFor?: (facts: SceneFacts, moment: SceneMoment) => string | null;
   /** The highest row of the game art (of 200) that a short screen must still show. */
   gameKeepTop?: number;
 }
