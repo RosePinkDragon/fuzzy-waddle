@@ -27,6 +27,10 @@ function bowledFrame(frame, parts) {
   const name = `CricketFail${capital(frame)}`;
   return { source: 'CricketFailBeat', frame: `Cricket fail frame ${frame}:`, name, parts, rest: `${name}Under` };
 }
+/** A frame of Cricket's DRS and six storyboard. With `under`, its ground shadows are exported as `<name>Under`. */
+function drsFrame(name, frame, parts, under) {
+  return { source: 'CricketDRS', frame: `Cricket ${frame}:`, name, parts, ...(under && { rest: `${name}Under` }) };
+}
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
   // is what moves in it. The stumps never change either, and the board is live text (`cricket/Board`).
@@ -44,6 +48,13 @@ const SCENES = [
   bowledFrame('land', ['effects', 'hero']),
   bowledFrame('dazed', ['effects', 'hero']),
   bowledFrame('out', ['bowler', 'stumps', 'bat', 'hero', 'kit']),
+  // The DRS review's ball track and the winning six (#205), from their one storyboard. The stadium, ground, stumps and
+  // board are the stages'. The six's trail is all that comes from its own frame: the hit frame's hero stays for it.
+  drsFrame('CricketReview', 'DRS frame review', ['effects']),
+  drsFrame('CricketSixBefore', 'win frame before', ['bowler', 'hero', 'bat', 'ball'], true),
+  drsFrame('CricketSixHit', 'win frame hit', ['bowler', 'hero', 'burst'], true),
+  drsFrame('CricketSixTrail', 'win frame six', ['trail']),
+  drsFrame('CricketSixJump', 'win frame jump', ['confetti', 'bowler', 'hero'], true),
   // Calm has no effects. Only the last life draws anything of its own in the sky (its red tint).
   { source: 'FilmyCalm', name: 'FilmyCalm', parts: ['crocodile', 'cliff', 'hero'], rest: 'FilmyBackdrop' },
   { source: 'FilmyDanger', name: 'FilmyDanger', parts: STAGE_PARTS },
