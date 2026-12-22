@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { CRICKET_SIX_BEAT, MOTION } from '@/themes/motion';
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import type { Track } from '../hero/tracks';
+import type { KeyTrack as Track } from '../hero/tracks';
 import { Still } from '../move';
 import * as P from '../ported';
 

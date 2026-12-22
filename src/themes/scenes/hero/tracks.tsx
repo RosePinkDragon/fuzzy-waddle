@@ -19,13 +19,34 @@ export interface Pose {
 
 /**
  * The pose reached at a time of the beat, in ms, and how the part gets there from the key before: steadily,
- * speeding up (`in`), slowing down (`out`), or by a jump at that time (`step`).
+ * speeding up (`in`), slowing down (`out`), both (`inOut`, #215), or by a jump at that time (`step`).
  */
-export type Key = readonly [at: number, pose: Pose, ease?: 'in' | 'out' | 'step'];
+export type Key = readonly [at: number, pose: Pose, ease?: 'in' | 'out' | 'inOut' | 'step'];
 
-export interface Track {
+/** Poses keyed together, a whole pose at a time. */
+export interface KeyTrack {
   pivot?: readonly [number, number];
   keys: readonly Key[];
+}
+
+/** One amount of a pose keyed on its own: the value reached at a time, and how it got there. */
+export type Stop = readonly [at: number, value: number, ease?: Key[2]];
+
+/** Amounts keyed apart (#215), for a part whose shift and turn ease differently over the same time. */
+export interface ChannelTrack {
+  pivot?: readonly [number, number];
+  channels: Partial<Readonly<Record<keyof Pose, readonly Stop[]>>>;
+}
+
+export type Track = KeyTrack | ChannelTrack;
+
+/** How far along a segment is at `u` (0 to 1) of its time. */
+function eased(u: number, ease: Key[2]): number {
+  'worklet';
+  if (ease === 'in') return u * u;
+  if (ease === 'out') return 1 - (1 - u) * (1 - u);
+  if (ease === 'inOut') return u * u * (3 - 2 * u);
+  return u;
 }
 
 /** Where a track is at `t` ms. It holds its first pose before the first key, and its last after the last. */
@@ -38,9 +59,7 @@ export function poseAt(keys: readonly Key[], t: number): Required<Pose> {
   let u = 0;
   if (next > 0 && next < keys.length && keys[next][2] !== 'step') {
     to = keys[next][1];
-    u = (t - at) / (keys[next][0] - at);
-    if (keys[next][2] === 'in') u = u * u;
-    if (keys[next][2] === 'out') u = 1 - (1 - u) * (1 - u);
+    u = eased((t - at) / (keys[next][0] - at), keys[next][2]);
   }
   const mix = (a: number, b: number) => a + (b - a) * u;
   return {
@@ -51,11 +70,30 @@ export function poseAt(keys: readonly Key[], t: number): Required<Pose> {
   };
 }
 
+/** The same rules for one amount's stops, or `rest` for an amount with none. */
+function valueAt(stops: readonly Stop[] | undefined, t: number, rest: number): number {
+  'worklet';
+  if (!stops) return rest;
+  let next = 0;
+  while (next < stops.length && stops[next][0] <= t) next++;
+  const [at, from] = stops[Math.max(0, next - 1)];
+  if (next === 0 || next === stops.length || stops[next][2] === 'step') return from;
+  return from + (stops[next][1] - from) * eased((t - at) / (stops[next][0] - at), stops[next][2]);
+}
+
+/** A track's pose at `t` ms, however it is keyed. */
+export function poseOf(track: Track, t: number): Required<Pose> {
+  'worklet';
+  if ('keys' in track) return poseAt(track.keys, t);
+  const { x, y, r, o } = track.channels;
+  return { x: valueAt(x, t, 0), y: valueAt(y, t, 0), r: valueAt(r, t, 0), o: valueAt(o, t, 1) };
+}
+
 /**
  * Whether a track fades its part. Only then is the part's paint set: a group with a paint of its own shows it
  * whatever the frame around it says, so a hidden frame's parts would all come back.
  */
-const fades = (track: Track) => track.keys.some(([, pose]) => pose.o !== undefined);
+const fades = (track: Track) => ('keys' in track ? track.keys.some(([, pose]) => pose.o !== undefined) : !!track.channels.o);
 
 const matrixAt = (track: Track, pose: Required<Pose>) => {
   'worklet';
@@ -76,7 +114,7 @@ function Following({ track, clock, ms, from, to, children }: FollowingProps) {
   const fading = fades(track);
   const animatedProps = useAnimatedProps(() => {
     const now = clock.get();
-    const pose = poseAt(track.keys, now * ms);
+    const pose = poseOf(track, now * ms);
     // Faded through its paint, never the group (see `Loop.opacity`).
     return groupProps(matrixAt(track, pose), 1, fading ? (now >= from && now < to ? pose.o : 0) : undefined);
   });
@@ -89,7 +127,7 @@ function Following({ track, clock, ms, from, to, children }: FollowingProps) {
 
 /** A pose that stays: a plain group, so nothing is animated. */
 function Held({ track, at, children }: { track: Track; at: number; children: ReactNode }) {
-  const pose = poseAt(track.keys, at);
+  const pose = poseOf(track, at);
   const paint = pose.o < 1 ? { fillOpacity: pose.o, strokeOpacity: pose.o } : null;
   return (
     <G transform={`matrix(${matrixAt(track, pose).join(' ')})`} {...paint}>
