@@ -1,7 +1,8 @@
 /**
  * The frame player of a living scene (#189, shared by themes since #202): a storyboard's frames in named
- * slots on one clock, shown and hidden through their paint. A theme gives it the art and the timings. A beat
- * that may not animate is its last frame, still.
+ * slots on one clock, shown and hidden through their paint. A theme gives it the art and the timings. Named
+ * parts may also move along tracks on the same clock (#204, `./tracks`). A beat that may not animate is its
+ * last frame, still.
  */
 import { useEffect, type ComponentType, type ReactNode } from 'react';
 import {
@@ -20,6 +21,7 @@ import { MOTION } from '@/themes/motion';
 
 import type { MoveProps, SceneMove } from '../move';
 import { AnimatedG, groupProps, INHERITED, matrixOf } from './motion';
+import { Tracked, type Track } from './tracks';
 
 /** When each frame starts and ends, on a clock of 0 to 1. The last one stays. */
 export function framesOf<F extends string>(beat: readonly { readonly frame: F; readonly share: number }[]) {
@@ -74,6 +76,13 @@ export interface FrameBeat<F extends string, Slot extends string> {
   art: Record<F, Partial<Record<Slot, ComponentType<MoveProps>>>>;
   /** How far down a frame's hero travels, from its start to its end. */
   drift?: Partial<Record<F, readonly [number, number]>>;
+  /**
+   * Art that stays on through the whole beat, by slot: only its tracks move it, so each track of it ends at no
+   * move at all. A slot with a cast has no frame art.
+   */
+  cast?: Partial<Record<Slot, ComponentType<MoveProps>>>;
+  /** Keyframes for the art's named parts, on the beat's clock. */
+  tracks?: Readonly<Record<string, Track>>;
   /** How long the beat takes. */
   ms: number;
   /** How long reduce motion holds the first frame before it fades to the last. */
@@ -84,7 +93,7 @@ export interface FrameBeat<F extends string, Slot extends string> {
 
 /** Plays a beat, and returns what draws a slot of it. The scene calls it in drawing order. */
 export function useFrames<F extends string, Slot extends string>(beat: FrameBeat<F, Slot>, animate: boolean, reduced: boolean) {
-  const { id, frames: all, art, drift, ms, holdMs, Move } = beat;
+  const { id, frames: all, art, drift, cast, tracks, ms, holdMs, Move } = beat;
   const clock = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
     if (!animate) return;
@@ -101,8 +110,30 @@ export function useFrames<F extends string, Slot extends string>(beat: FrameBeat
   // Still: only the last frame. Reduced: only the first and last.
   const frames = !animate ? [all[last]] : reduced ? [all[0], all[last]] : all;
 
-  return (name: Slot) =>
-    frames.map(({ frame, from, to }) => {
+  /** The art, on show from `from` to `to`, with its tracks followed at `time`. */
+  const tracked = (Art: ComponentType<MoveProps>, time: SharedValue<number> | number, from = 0, to = 2) =>
+    tracks ? <Tracked Art={Art} tracks={tracks} time={time} from={from} to={to} ms={ms} Still={Move} /> : <Art Move={Move} />;
+  const moving = animate && !reduced;
+
+  return function drawSlot(name: Slot) {
+    const Whole: ComponentType<MoveProps> | undefined = cast?.[name];
+    if (Whole) {
+      if (!animate) return <Whole Move={Move} />;
+      const on = { clock, from: 0, to: 2, testID: `${id}-${name}-cast` };
+      if (!reduced) return <Shown {...on}>{tracked(Whole, clock)}</Shown>;
+      // The beat's two ends crossfade: the cast as the beat starts, and as it is left.
+      return (
+        <>
+          <Shown {...on} fade="out">
+            {tracked(Whole, 0)}
+          </Shown>
+          <Shown {...on} testID={`${id}-${name}-end`} fade="in">
+            <Whole Move={Move} />
+          </Shown>
+        </>
+      );
+    }
+    return frames.map(({ frame, from, to }) => {
       const Part: ComponentType<MoveProps> | undefined = art[frame][name];
       if (!Part) return null;
       return animate ? (
@@ -115,10 +146,11 @@ export function useFrames<F extends string, Slot extends string>(beat: FrameBeat
           fade={reduced ? (frame === all[0].frame ? 'out' : 'in') : undefined}
           testID={`${id}-${name}-${frame}`}
         >
-          <Part Move={Move} />
+          {moving ? tracked(Part, clock, from, to) : <Part Move={Move} />}
         </Shown>
       ) : (
         <Part key={frame} Move={Move} />
       );
     });
+  };
 }
