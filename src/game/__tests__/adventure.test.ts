@@ -1,4 +1,4 @@
-import { ADVENTURE_RULES } from '../config';
+import { ADVENTURE_RULES, CLASSIC_RULES } from '../config';
 import {
   noteCompleted,
   pickCategory,
@@ -29,34 +29,48 @@ const only = (tier: Difficulty): TierWeights => ({ easy: 0, medium: 0, hard: 0, 
 const ladder = new Ladder([{ crore: 50, hits: 10 }, { crore: 100, hits: 20 }]);
 
 describe('ADVENTURE_RULES', () => {
-  it('calibrates levels 1-5 on easy words only, favours the familiar categories and plays Medium rules', () => {
-    expect(ADVENTURE_RULES.calibration).toEqual({ levels: 5, weights: { easy: 1, medium: 0, hard: 0 } });
+  it('calibrates levels 1-10 on easy words only, favours the familiar categories and plays Medium rules', () => {
+    expect(ADVENTURE_RULES.calibration).toEqual({ levels: 10, weights: { easy: 1, medium: 0, hard: 0 } });
     expect(ADVENTURE_RULES.categories).toEqual({ filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 });
     expect(ADVENTURE_RULES.rules).toBe('medium');
     expect(ADVENTURE_RULES.keep).toBe(20);
   });
+
+  it('turns medium at level 11 and hard at 21, later than Classic does', () => {
+    expect(ADVENTURE_RULES.schedule).toEqual([
+      { from: 1, tier: 'easy' },
+      { from: 11, tier: 'medium' },
+      { from: 21, tier: 'hard' },
+    ]);
+    expect(CLASSIC_RULES.schedule).toEqual([
+      { from: 1, tier: 'easy' },
+      { from: 6, tier: 'medium' },
+      { from: 16, tier: 'hard' },
+    ]);
+  });
 });
 
 describe('tierWeights', () => {
-  it('gives the calibration weights for levels 1-5, as a copy', () => {
-    for (let level = 1; level <= 5; level += 1) {
+  it('gives the calibration weights for levels 1-10, as a copy', () => {
+    for (let level = 1; level <= 10; level += 1) {
       const w = tierWeights(rule, level, []);
       expect(w).toEqual(only('easy'));
       expect(w).not.toBe(rule.calibration.weights);
     }
   });
 
-  it('puts all the weight on the schedule tier from level 6: medium to 15, hard from 16', () => {
-    expect(tierWeights(rule, 6, [])).toEqual(only('medium'));
-    expect(tierWeights(rule, 15, [])).toEqual(only('medium'));
-    expect(tierWeights(rule, 16, [])).toEqual(only('hard'));
+  it('puts all the weight on the schedule tier from level 11: medium to 20, hard from 21', () => {
+    expect(tierWeights(rule, 11, [])).toEqual(only('medium'));
+    expect(tierWeights(rule, 20, [])).toEqual(only('medium'));
+    expect(tierWeights(rule, 21, [])).toEqual(only('hard'));
     expect(tierWeights(rule, 1000, [])).toEqual(only('hard'));
   });
 
   it('applies the schedule from level 1 when there is no calibration', () => {
     const none = { ...rule, calibration: { ...rule.calibration, levels: 0 } };
     expect(tierWeights(none, 1, [])).toEqual(only('easy'));
-    expect(tierWeights(none, 6, [])).toEqual(only('medium'));
+    expect(tierWeights(none, 10, [])).toEqual(only('easy'));
+    expect(tierWeights(none, 11, [])).toEqual(only('medium'));
   });
 
   it('throws on level 0 and on fractional or non-finite levels', () => {
@@ -65,7 +79,7 @@ describe('tierWeights', () => {
 
   it('ignores the history while the rule is the schedule', () => {
     const history: WordRecord[] = Array.from({ length: 8 }, (_, i) => record({ level: i + 1, wrong: i }));
-    for (const level of [1, 5, 6, 16, 40]) expect(tierWeights(rule, level, history)).toEqual(tierWeights(rule, level, []));
+    for (const level of [1, 10, 11, 21, 40]) expect(tierWeights(rule, level, history)).toEqual(tierWeights(rule, level, []));
   });
 });
 
@@ -171,7 +185,7 @@ describe('levelOf', () => {
   });
 
   it('is right either side of the calibration and the boss', () => {
-    expect([levelOf(at(4, 'playing')), levelOf(at(5, 'playing')), levelOf(at(5, 'solved'))]).toEqual([5, 6, 5]);
+    expect([levelOf(at(9, 'playing')), levelOf(at(10, 'playing')), levelOf(at(10, 'solved'))]).toEqual([10, 11, 10]);
     expect([levelOf(at(14, 'playing')), levelOf(at(15, 'playing')), levelOf(at(15, 'milestone'))]).toEqual([15, 16, 15]);
     expect(levelOf(startRun('filmy', 'medium'))).toBe(1);
   });

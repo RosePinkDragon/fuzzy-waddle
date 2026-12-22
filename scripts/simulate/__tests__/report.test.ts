@@ -549,9 +549,10 @@ describe('Adventure summary, checked against hand-computed values', () => {
     repeats: 0,
   });
   // Run A repeats filmy once (1 of its 4 follow-on words) and uses 3 categories; B uses 5 and never repeats; C has one word; D uses 2.
+  // B's last two words are put at levels 10 and 11, either side of the first band's end.
   const result: BatchResult = {
     options: { ...batch().options, runs: 4, theme: 'adventure', difficulty: 'medium', adventure: draw },
-    records: [rec([F, F, K, S, K]), rec([F, K, S, C, T, F]), rec([F]), rec([F, K])],
+    records: [rec([F, F, K, S, K]), { ...rec([F, K, S, C, T, F]), levels: [1, 2, 3, 4, 10, 11] }, rec([F]), rec([F, K])],
   };
   const s = summarize(result, CTX);
 
@@ -564,15 +565,15 @@ describe('Adventure summary, checked against hand-computed values', () => {
   });
 
   it('puts the tier mix by level band next to them', () => {
-    expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-5', 13], ['6-15', 1], ['16+', 0]]);
+    expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-10', 13], ['11-20', 1], ['21+', 0]]);
   });
 
-  it('gives each category its share of the words, overall and in levels 1-5', () => {
+  it('gives each category its share of the words, overall and in levels 1-10', () => {
     const [all, early] = s.adventure!.categoryMix;
-    // 14 words: filmy 6, khana 4, safar 2, cricket 1, tyohar 1. Only run B's sixth word (filmy) is past level 5.
+    // 14 words: filmy 6, khana 4, safar 2, cricket 1, tyohar 1. Only run B's sixth word (filmy) is past level 10.
     expect(all).toEqual({ band: 'all', draws: 14, shares: { filmy: 0.428571, khana: 0.285714, safar: 0.142857, cricket: 0.071429, tyohar: 0.071429 } });
-    expect(early).toEqual({ band: '1-5', draws: 13, shares: { filmy: 0.384615, khana: 0.307692, safar: 0.153846, cricket: 0.076923, tyohar: 0.076923 } });
-    expect(metric(s, 'adventure.1-5.filmy')).toBe(0.384615);
+    expect(early).toEqual({ band: '1-10', draws: 13, shares: { filmy: 0.384615, khana: 0.307692, safar: 0.153846, cricket: 0.076923, tyohar: 0.076923 } });
+    expect(metric(s, 'adventure.1-10.filmy')).toBe(0.384615);
     expect(renderText(s)).toContain('Adventure category mix');
   });
 
@@ -582,7 +583,7 @@ describe('Adventure summary, checked against hand-computed values', () => {
     expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, categories: draw.categories, schedule: draw.after.steps, keep: draw.keep });
     expect(renderText(s)).toContain('Theme: all (Adventure)   Difficulty: adventure');
     expect(renderText(s)).toContain(
-      'Adventure: plays medium rules; levels 1-5 draw by weight (easy 1, medium 0, hard 0), then schedule easy from level 1, medium from level 6, hard from level 16; keeps 20 word records; categories filmy 35, khana 15, safar 12, cricket 30, tyohar 8',
+      'Adventure: plays medium rules; levels 1-10 draw by weight (easy 1, medium 0, hard 0), then schedule easy from level 1, medium from level 11, hard from level 21; keeps 20 word records; categories filmy 35, khana 15, safar 12, cricket 30, tyohar 8',
     );
   });
 
@@ -681,7 +682,7 @@ describe('runCli', () => {
     expect(json.header.adventure).toMatchObject({ rules: 'medium', keep: 20 });
     expect(json.header.pool.size).toBe(poolFor('adventure', 'medium', ['easy', 'medium', 'hard']).length);
     expect(json.header.flags).toEqual([]);
-    expect(json.adventure.bands.map((b: { band: string }) => b.band)).toEqual(['1-5', '6-15', '16+']);
+    expect(json.adventure.bands.map((b: { band: string }) => b.band)).toEqual(['1-10', '11-20', '21+']);
     expect(json.adventure.backToBack.draws).toBe(0);
     const text = run([...small, '--difficulty', 'adventure']).out;
     expect(text).toContain('Theme: all (Adventure)   Difficulty: adventure');

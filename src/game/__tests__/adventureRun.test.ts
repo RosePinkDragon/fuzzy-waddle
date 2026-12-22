@@ -8,6 +8,7 @@ import { reduce, startDoc, type SessionEnv } from '../runSession';
 import { adventureRules, ladderOf, parseDoc, serializeDoc, type SlotDoc } from '../runSnapshot';
 import { seededRng } from '../rng';
 import { drawAdventure, emptyBag } from '../shuffleBag';
+import type { TierStep } from '../types';
 
 /**
  * One Adventure run on the real word bank and the real ladder (no test ladder), by a perfect solver.
@@ -21,12 +22,30 @@ function envFor(seed: number): SessionEnv {
 
 const startLive = (env: SessionEnv) => startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env) as SlotDoc;
 
-/** A run as one saved before #184 holds it: easy or medium at 1:1 in levels 1-5, and no category weights. */
-function startOld(env: SessionEnv): SlotDoc {
+// The rules older saves hold, written out: a saved run must not follow edits to `ADVENTURE_RULES`.
+const STEPS_BEFORE_196: TierStep[] = [
+  { from: 1, tier: 'easy' },
+  { from: 6, tier: 'medium' },
+  { from: 16, tier: 'hard' },
+];
+/** Before #184: easy or medium at 1:1 in levels 1-5, and no category weights. */
+const DRAW_BEFORE_184: AdventureDraw = {
+  kind: 'adventure',
+  calibration: { levels: 5, weights: { easy: 1, medium: 1, hard: 0 } },
+  after: { kind: 'schedule', steps: STEPS_BEFORE_196 },
+  keep: 20,
+};
+/** Before #196: easy only in levels 1-5, categories by weight. */
+const DRAW_BEFORE_196: AdventureDraw = {
+  ...DRAW_BEFORE_184,
+  calibration: { levels: 5, weights: { easy: 1, medium: 0, hard: 0 } },
+  categories: { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 },
+};
+
+/** A run as one saved under `draw` holds it: its first word drawn by that rule, then through a save and load. */
+function startSaved(env: SessionEnv, draw: AdventureDraw): SlotDoc {
   const rules = adventureRules();
-  const { categories: _, ...rest } = rules.draw as AdventureDraw;
-  const draw: AdventureDraw = { ...rest, calibration: { levels: 5, weights: { easy: 1, medium: 1, hard: 0 } } };
-  const first = drawAdventure(emptyBag(), BANK, env.rng, { boss: false, weights: tierWeights(draw, 1, []) });
+  const first = drawAdventure(emptyBag(), BANK, env.rng, { boss: false, weights: tierWeights(draw, 1, []), categories: draw.categories });
   const run = startRun('adventure', 'medium', rules.config.startPowerUps);
   const doc = { ...startLive(envFor(0)), rules: { ...rules, draw }, run: beginWord(run, BANK.find((w) => w.id === first.id)!, false), bag: first.bag };
   const saved = parseDoc(serializeDoc(doc), 'adventure', 'adventure');
@@ -77,19 +96,29 @@ describe('an Adventure run through the whole word bank', () => {
     expect(steps.slice(0, 100).filter((s, i) => i && s.category === steps[i - 1].category)).toEqual([]);
   });
 
-  it('draws only easy words in levels 1-5, whatever the seed', () => {
+  it('draws normal words easy to level 9, medium at 11-19 and hard from 21 to 30, with no repeat, whatever the seed', () => {
     for (let s = 1; s <= 100; s += 1) {
       const env = envFor(s);
       let run = startLive(env);
-      for (let level = 1; level <= 5; level += 1) {
-        expect(`seed ${s} level ${level}: ${run.run.current!.word.difficulty}`).toBe(`seed ${s} level ${level}: easy`);
-        for (const letter of lettersOf(run.run.current!.word.answer)) {
+      const ids = new Set<string>();
+      for (let level = 1; level <= 30; level += 1) {
+        const { word, isBoss } = run.run.current!;
+        ids.add(word.id);
+        // Levels 10 and 20 are boss rounds, which the boss rule draws, not the schedule.
+        expect(isBoss).toBe(level === 10 || level === 20);
+        if (!isBoss) {
+          const tier = level <= 10 ? 'easy' : level <= 20 ? 'medium' : 'hard';
+          expect(`seed ${s} level ${level}: ${word.difficulty}`).toBe(`seed ${s} level ${level}: ${tier}`);
+        }
+        for (const letter of lettersOf(word.answer)) {
           const r = reduce(run, { type: 'guess', letter }, env);
           if (r.kind === 'changed') run = r.doc;
         }
         const r = reduce(run, { type: 'continue' }, env);
-        if (r.kind === 'changed') run = r.doc;
+        if (r.kind !== 'changed') throw new Error(`seed ${s} level ${level}: continue was ${r.kind}`);
+        run = r.doc;
       }
+      expect(ids.size).toBe(30);
     }
   });
 
@@ -105,7 +134,7 @@ describe('an Adventure run through the whole word bank', () => {
 });
 
 describe('an Adventure run saved before #184', () => {
-  const { steps } = playBank(7, startOld);
+  const { steps } = playBank(7, (env) => startSaved(env, DRAW_BEFORE_184));
 
   it('keeps its old draw: the same words from the same random numbers (golden)', () => {
     expect(steps.slice(0, 12).map((s) => s.id)).toEqual(GOLDEN_SEED_7_BEFORE_184);
@@ -113,9 +142,28 @@ describe('an Adventure run saved before #184', () => {
   });
 });
 
+describe('an Adventure run saved before #196', () => {
+  const start = (env: SessionEnv) => startSaved(env, DRAW_BEFORE_196);
+
+  it('keeps easy words to level 5 and the old schedule after it (golden)', () => {
+    const { doc, steps } = playBank(7, start);
+    expect(doc.rules.draw).toEqual(DRAW_BEFORE_196);
+    expect(steps.slice(0, 12).map((s) => s.id)).toEqual(GOLDEN_SEED_7_BEFORE_196);
+  });
+
+  it('takes the live rule on a new run', () => {
+    const env = envFor(7);
+    const r = reduce(start(env), { type: 'newRun' }, env);
+    if (r.kind !== 'changed') throw new Error(r.kind);
+    expect(r.doc.rules.draw).toEqual(adventureRules().draw);
+    expect(r.doc.rules.draw).not.toEqual(DRAW_BEFORE_196);
+  });
+});
+
 // Captured once each draw was final. They also depend on the word bank: adding, removing or re-tiering a playable
 // word changes them, and then the new ids are the ones to paste here (the other tests in this file still have to
-// pass as they are).
+// pass as they are). The two older rules are written out above, so editing `ADVENTURE_RULES` never changes their
+// goldens: if one of those fails after a rules change, saved runs have broken.
 // Before #184: calibration 1:1 easy:medium by tier, Classic's schedule after, the category rule.
 const GOLDEN_SEED_7_BEFORE_184 = [
   'tyohar-022',
@@ -132,8 +180,8 @@ const GOLDEN_SEED_7_BEFORE_184 = [
   'filmy-053',
 ];
 
-// The live rule: easy only in levels 1-5, categories by weight.
-const GOLDEN_SEED_7 = [
+// Before #196: easy only in levels 1-5, categories by weight.
+const GOLDEN_SEED_7_BEFORE_196 = [
   'khana-004',
   'tyohar-013',
   'khana-008',
@@ -146,4 +194,20 @@ const GOLDEN_SEED_7 = [
   'filmy-069',
   'cricket-020',
   'safar-016',
+];
+
+// The live rule: easy only in levels 1-10, categories by weight.
+const GOLDEN_SEED_7 = [
+  'khana-004',
+  'tyohar-013',
+  'khana-008',
+  'cricket-010',
+  'filmy-046',
+  'tyohar-004',
+  'filmy-013',
+  'safar-014',
+  'cricket-001',
+  'filmy-069',
+  'cricket-023',
+  'safar-019',
 ];

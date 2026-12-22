@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
@@ -15,15 +15,23 @@ interface SceneBoxProps {
   overlay?: ReactNode;
   /** The art is never drawn shorter than this many px, so a shorter box loses its bottom, not its top. */
   keepHeight?: number;
+  /** A box too short for the whole art shrinks the art and overlay together, instead of cropping the top. */
+  fit?: boolean;
+  /** How far, at full size, a shrunk box raises the overlay: a tilted bottom stamp's corner then stays inside. */
+  shortLift?: number;
   style?: ViewStyle;
   testID?: string;
 }
 
 /**
  * A scene: art drawn at 366 x artHeight, scaled to the box width and cropped
- * from the top when the box is shorter (SVG "xMidYMax slice").
+ * from the top when the box is shorter (SVG "xMidYMax slice"). With `fit`, a short
+ * box gets narrower instead, so the whole picture stays in view.
  */
-export function SceneBox({ artHeight, bg, border, label, children, overlay, keepHeight, style, testID }: SceneBoxProps) {
+export function SceneBox({ artHeight, bg, border, label, children, overlay, keepHeight, fit, shortLift = 0, style, testID }: SceneBoxProps) {
+  // The room the screen leaves for the scene, measured only when the scene has to fit in it.
+  const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
+  const short = fit && room ? shortFit(room, artHeight, border?.width ?? 0) : null;
   const art = (
     <Svg
       width="100%"
@@ -36,14 +44,15 @@ export function SceneBox({ artHeight, bg, border, label, children, overlay, keep
       {children}
     </Svg>
   );
-  return (
+  const box = (
     <View
-      testID={testID}
+      testID={fit && testID ? `${testID}-box` : testID}
       style={[
         styles.box,
         { backgroundColor: bg, maxHeight: artHeight },
         border && { borderWidth: border.width, borderColor: border.color, borderStyle: border.style ?? 'solid' },
-        style,
+        !fit && style,
+        short && { alignSelf: 'center', width: short.width },
       ]}
     >
       {keepHeight === undefined ? (
@@ -52,11 +61,49 @@ export function SceneBox({ artHeight, bg, border, label, children, overlay, keep
         // Taller than its box when the box is short: `top` wins over `bottom`, and the box clips the rest.
         <View style={[StyleSheet.absoluteFill, { minHeight: keepHeight }]}>{art}</View>
       )}
-      {overlay}
+      {fit ? (
+        // Always there, so a stamp isn't mounted again (replaying its entrance) once the box is measured.
+        <View
+          testID={testID && `${testID}-overlay`}
+          pointerEvents="none"
+          style={
+            short
+              ? [styles.scaled, short.overlay, { top: -shortLift * short.scale, transform: [{ scale: short.scale }] }]
+              : StyleSheet.absoluteFill
+          }
+        >
+          {overlay}
+        </View>
+      ) : (
+        overlay
+      )}
+    </View>
+  );
+  if (!fit) return box;
+  return (
+    <View testID={testID} style={[styles.room, { maxHeight: artHeight }, style]} onLayout={(e) => setRoom(e.nativeEvent.layout)}>
+      {box}
     </View>
   );
 }
 
+/**
+ * For a box too short to show all the art: the full-height picture scaled down by
+ * `scale`, as the box's outer width and the size the overlay is laid out at before
+ * scaling. Null when the box is tall enough, so it draws as it always did.
+ */
+function shortFit(room: { width: number; height: number }, artHeight: number, borderWidth: number) {
+  const width = room.width - 2 * borderWidth;
+  const height = room.height - 2 * borderWidth;
+  const full = Math.min((width * artHeight) / 366, artHeight - 2 * borderWidth);
+  // Half a pixel of slack for layout rounding.
+  if (width <= 0 || height <= 0 || height >= full - 0.5) return null;
+  const scale = height / full;
+  return { scale, width: width * scale + 2 * borderWidth, overlay: { width, height: full } };
+}
+
 const styles = StyleSheet.create({
+  room: { flex: 1 },
   box: { flex: 1, borderRadius: 14, overflow: 'hidden' },
+  scaled: { position: 'absolute', left: 0, transformOrigin: 'top left' },
 });
