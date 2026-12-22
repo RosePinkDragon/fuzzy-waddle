@@ -1,4 +1,4 @@
-/** #188: on a short screen, Filmy's scene keeps the hero's hands and the cliff edge; other themes are as before. */
+/** #188: on a short screen, a living scene keeps its rows (the hero's head and hands); other themes are as before. */
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
@@ -57,16 +57,17 @@ afterEach(() => {
 });
 
 describe('the game scene on a short screen', () => {
-  // Filmy's 3px border leaves 360px of art for 366 units; Cricket's scene has none.
+  // Filmy's 3px border leaves 360px of art for 366 units; Safar's and Cricket's scenes have none.
   it.each([
     ['filmy', 360],
+    ['safar', 366],
     ['cricket', 366],
   ] as const)('draws %s art tall enough to hold everything from row 74 down', async (id, width) => {
     await show(id);
     expect(keptHeights()).toEqual([expect.closeTo((126 * width) / 366, 5)]);
   });
 
-  it.each(THEME_ORDER.filter((id) => id !== 'filmy' && id !== 'cricket'))('leaves %s cropping as before', async (id) => {
+  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket'].includes(id)))('leaves %s cropping as before', async (id) => {
     await show(id);
     expect(keptHeights()).toEqual([]);
   });

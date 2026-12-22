@@ -45,7 +45,7 @@ The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one w
 |---|---|
 | Filmy | letters of BOLLYWOOD |
 | Khana | 9 cooker whistles |
-| Safar | 9 coaches |
+| Safar | 9 planks |
 | Cricket | 9 wickets |
 | Tyohar | 9 diyas |
 

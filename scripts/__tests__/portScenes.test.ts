@@ -97,6 +97,16 @@ describe('port-scenes', () => {
     for (const source of ['CricketUneasy', 'CricketDanger', 'CricketLastLife']) expect(shared(source)).toEqual(calm);
   });
 
+  // #213: only the calm mockup's backdrop and always-there parts are exported, so the other three must match.
+  it('has one backdrop, valley, flags, posts and low cloud across the four safar stage mockups', () => {
+    const shared = (source: string) => {
+      const { parts } = splitParts(/<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(read(source))![1]);
+      return { backdrop: parts.backdrop, valley: parts.valley, flags: parts.flags, posts: parts.posts, lowcloud: parts.lowcloud };
+    };
+    const calm = shared('SafarCalm');
+    for (const source of ['SafarUneasy', 'SafarDanger', 'SafarLastLife']) expect(shared(source)).toEqual(calm);
+  });
+
   it('ports no writing, and only the sentence about the picture from a label that ends in a score', () => {
     const files = portScenes(read);
     for (const [file, content] of files) {

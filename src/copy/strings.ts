@@ -147,7 +147,7 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
     shareLine: 'Ek bhi train miss nahi hui. Tu bata?',
     cardLabel: 'TICKET',
     answerNoun: 'place',
-    livesLabel: 'COACHES',
+    livesLabel: 'PLANKS',
     powerUps: ['Window Seat', 'Rasta Pucho', 'Chain Kheecho', 'TC Check'],
   },
   cricket: {

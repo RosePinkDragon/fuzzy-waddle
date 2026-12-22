@@ -70,7 +70,20 @@ const SCENES = [
   { source: 'KhanaLose', name: 'KhanaLose' },
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
-  { source: 'Safar', name: 'Safar' },
+  // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every
+  // stage, so only calm exports them.
+  {
+    source: 'SafarCalm',
+    name: 'SafarCalm',
+    parts: ['backdrop', 'valley', 'friends', 'flags', 'deck', 'rail', 'posts', 'goat', 'hero', 'lowcloud'],
+  },
+  { source: 'SafarDanger', name: 'SafarDanger', parts: ['friends', 'deck', 'rail', 'goat', 'hero', 'hole', 'effects'] },
+  {
+    source: 'SafarLastLife',
+    name: 'SafarLastLife',
+    parts: ['tint', 'friends', 'ledge', 'wreckL', 'wreckR', 'rail', 'goat', 'hero', 'effects'],
+  },
+  { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'goat', 'hero'] },
   { source: 'SafarLose', name: 'SafarLose' },
   { source: 'SafarWin', name: 'SafarWin' },
   { source: 'Tyohar', name: 'Tyohar' },

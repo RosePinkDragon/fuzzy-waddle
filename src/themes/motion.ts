@@ -39,6 +39,15 @@ export const MOTION = Object.freeze({
   cricketUneasyLoopMs: 3600,
   cricketDangerLoopMs: 2800,
   cricketLastLifeLoopMs: 2000,
+  /**
+   * Safar's stage clocks (#213, design/source/SafarStageMotion), and the one for its valley: the sky, clouds,
+   * flags, far lights, mist and birds under every stage, which a stage change never restarts.
+   */
+  safarCalmLoopMs: 9600,
+  safarUneasyLoopMs: 4000,
+  safarDangerLoopMs: 3200,
+  safarLastLifeLoopMs: 2400,
+  valleyLoopMs: 24000,
   /** The wicket number on Cricket's scoreboard pops up and back as a wicket falls. */
   wicketPopMs: 160,
   /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
