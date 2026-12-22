@@ -1,9 +1,12 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
- * ./ported); the live parts (Tyohar's diyas, Filmy's danger stages) are layered on.
+ * ./ported); the live parts (Tyohar's diyas, Filmy's and Cricket's danger stages, Cricket's scoreboard) are
+ * layered on.
  */
 import type { SceneProps, ThemeScenes } from '../types';
 
+import { CricketGame, cricketGameLabel } from './cricket/CricketGame';
+import { CricketStadium } from './cricket/CricketGround';
 import { DiyaRow } from './DiyaRow';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
 import * as P from './ported';
@@ -35,10 +38,14 @@ export const safarScenes: ThemeScenes = {
 };
 
 export const cricketScenes: ThemeScenes = {
-  Game: P.CricketScene,
+  Game: CricketGame,
+  Backdrop: CricketStadium,
   Win: P.CricketWinScene,
   Lose: P.CricketLoseScene,
-  labels: labels(P.CricketSceneLabel, P.CricketWinSceneLabel, P.CricketLoseSceneLabel),
+  labels: labels(cricketGameLabel('calm'), P.CricketWinSceneLabel, P.CricketLoseSceneLabel),
+  gameLabelFor: cricketGameLabel,
+  // Above the scoreboard and the batsman's head at every stage (the crop line of CricketStages700).
+  gameKeepTop: 74,
 };
 
 function TyoharGame({ marks }: SceneProps) {

@@ -34,6 +34,13 @@ export const MOTION = Object.freeze({
   uneasyLoopMs: 2000,
   dangerLoopMs: 1400,
   lastLifeLoopMs: 1200,
+  /** Cricket's stage clocks (#203), slower than Filmy's at every tense stage. Its ground runs on `skyLoopMs`. */
+  cricketCalmLoopMs: 9600,
+  cricketUneasyLoopMs: 3600,
+  cricketDangerLoopMs: 2800,
+  cricketLastLifeLoopMs: 2000,
+  /** The wicket number on Cricket's scoreboard pops up and back as a wicket falls. */
+  wicketPopMs: 160,
 });
 
 export type MotionKey = keyof typeof MOTION;

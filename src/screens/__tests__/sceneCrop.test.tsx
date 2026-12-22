@@ -57,18 +57,21 @@ afterEach(() => {
 });
 
 describe('the game scene on a short screen', () => {
-  it('draws Filmy art tall enough to hold everything from row 74 down', async () => {
-    await show('filmy');
-    // 126 of the 200 rows, at 360px of art for 366 units.
-    expect(keptHeights()).toEqual([expect.closeTo((126 * 360) / 366, 5)]);
+  // Filmy's 3px border leaves 360px of art for 366 units; Cricket's scene has none.
+  it.each([
+    ['filmy', 360],
+    ['cricket', 366],
+  ] as const)('draws %s art tall enough to hold everything from row 74 down', async (id, width) => {
+    await show(id);
+    expect(keptHeights()).toEqual([expect.closeTo((126 * width) / 366, 5)]);
   });
 
-  it.each(THEME_ORDER.filter((id) => id !== 'filmy'))('leaves %s cropping as before', async (id) => {
+  it.each(THEME_ORDER.filter((id) => id !== 'filmy' && id !== 'cricket'))('leaves %s cropping as before', async (id) => {
     await show(id);
     expect(keptHeights()).toEqual([]);
   });
 
-  it('tightens the gap between blocks for Filmy only', async () => {
+  it('tightens the gap between blocks only for a theme with rows to keep', async () => {
     const columnGap = async (id: ThemeId) => {
       const view = await show(id);
       const gap = columnOf(screen.toJSON());
@@ -76,6 +79,7 @@ describe('the game scene on a short screen', () => {
       return gap;
     };
     expect(await columnGap('filmy')).toBe(6);
+    expect(await columnGap('cricket')).toBe(6);
     expect(await columnGap('khana')).toBe(8);
   });
 });

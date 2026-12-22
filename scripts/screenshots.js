@@ -48,7 +48,7 @@ const HEIGHTS = [844, 700];
 const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery', 'unsaved', 'replaced'];
 const SETTLE_MS = 700;
 /** Themes whose game art changes with the danger stage, so each stage is shot too. */
-const STAGED_THEMES = ['filmy'];
+const STAGED_THEMES = ['filmy', 'cricket'];
 /** Their game shots all use one word on two tile rows with a two-line clue: the shortest the scene gets. */
 const CROP_WORDS = { filmy: 'filmy-035' };
 /** Win and flop shots use a word on two rows, which leaves those scenes the least room. */
