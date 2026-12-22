@@ -1,0 +1,81 @@
+/** #188: on a short screen, Filmy's scene keeps the hero's hands and the cliff edge; other themes are as before. */
+import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import * as ScreenModule from '@/components/Screen';
+import { word } from '@/game/__tests__/helpers';
+import { beginWord, startRun } from '@/game/run';
+import { GameView } from '@/screens/GameView';
+import { THEMES, THEME_ORDER } from '@/themes/themes';
+import type { ThemeId } from '@/game/types';
+
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.setTimeout(30000);
+
+const show = (id: ThemeId) =>
+  render(
+    <GameView
+      theme={THEMES[id]}
+      run={beginWord(startRun(id, 'medium'), word('KAL HO NAA HO'), false)}
+      mode="run"
+      runMode="classic"
+      onPress={jest.fn()}
+      onPower={jest.fn()}
+      powerEnabled={[false, false, false, false]}
+      onBack={jest.fn()}
+    />,
+  );
+
+/** The smallest height the art is given inside the scene box, if any. */
+const keptHeights = () => {
+  const found: number[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    const { props, children } = node as { props: { style?: object }; children: unknown[] | null };
+    const min = (StyleSheet.flatten(props.style) as { minHeight?: number; position?: string } | undefined) ?? {};
+    if (min.position === 'absolute' && min.minHeight) found.push(min.minHeight);
+    children?.forEach(walk);
+  };
+  walk(screen.toJSON());
+  return found;
+};
+
+/** The screen column's gap: the one style with both a top padding and a gap. */
+const columnOf = (node: unknown): number | undefined => {
+  if (!node || typeof node !== 'object') return undefined;
+  const { props, children } = node as { props: { style?: object }; children: unknown[] | null };
+  const style = (StyleSheet.flatten(props.style) ?? {}) as { paddingTop?: number; gap?: number };
+  if (style.paddingTop !== undefined && style.gap !== undefined) return style.gap;
+  return children?.map(columnOf).find((gap) => gap !== undefined);
+};
+
+beforeEach(() => {
+  jest.spyOn(ScreenModule, 'useScreenSize').mockReturnValue({ width: 390, height: 700, contentWidth: 366, compact: true });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('the game scene on a short screen', () => {
+  it('draws Filmy art tall enough to hold everything from row 74 down', async () => {
+    await show('filmy');
+    // 126 of the 200 rows, at 360px of art for 366 units.
+    expect(keptHeights()).toEqual([expect.closeTo((126 * 360) / 366, 5)]);
+  });
+
+  it.each(THEME_ORDER.filter((id) => id !== 'filmy'))('leaves %s cropping as before', async (id) => {
+    await show(id);
+    expect(keptHeights()).toEqual([]);
+  });
+
+  it('tightens the gap between blocks for Filmy only', async () => {
+    const columnGap = async (id: ThemeId) => {
+      const view = await show(id);
+      const gap = columnOf(screen.toJSON());
+      await view.unmount();
+      return gap;
+    };
+    expect(await columnGap('filmy')).toBe(6);
+    expect(await columnGap('khana')).toBe(8);
+  });
+});

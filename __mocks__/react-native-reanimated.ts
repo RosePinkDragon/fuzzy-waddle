@@ -61,6 +61,7 @@ export function useSharedValue<T>(initial: T) {
 }
 
 export const useAnimatedStyle = <T,>(style: () => T) => style();
+export const useAnimatedProps = <T,>(props: () => T) => props();
 export const withTiming = (to: number, config: { duration: number; reduceMotion: ReduceMotion }) => ({ kind: 'timing', to, ...config });
 export const withSequence = (...steps: unknown[]) => ({ kind: 'sequence', steps });
 

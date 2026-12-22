@@ -53,7 +53,7 @@ export type LivesStyle =
 
 export interface SceneProps {
   marks: LifeMark[];
-  /** How much danger the run is in; art may draw it (#117). */
+  /** How much danger the run is in; art may draw it (Filmy does, #188). */
   stage: DangerStage;
   /** False on mount and on a new word: show `stage` as it is. True: a change of stage may animate. */
   animate: boolean;
@@ -67,6 +67,10 @@ export interface ThemeScenes {
   /** Drawn at 366x220. */
   Lose: ComponentType<object>;
   labels: { game: string; win: string; lose: string };
+  /** For game art that changes with the stage: its label then. Without it, `labels.game` holds. */
+  gameLabelFor?: (stage: DangerStage) => string;
+  /** The highest row of the game art (of 200) that a short screen must still show. */
+  gameKeepTop?: number;
 }
 
 export interface Theme {

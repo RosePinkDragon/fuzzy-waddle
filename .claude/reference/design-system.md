@@ -24,13 +24,24 @@ This sheet points at values rather than copying them. List conflicts under Disag
 
 | Screen | Mockup | Built in |
 |---|---|---|
-| Game (×5) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar` | `src/screens/GameView.tsx` |
-| Danger stage cues (#116, all themes): `LastLifePulse`, `FilmyLastLife`, `FilmyFailBeat`, `FilmyStageMotion` | Last-life sign and pulse, relief and fail beat timing. The stage and fail art is #117 | `LivesSign`, `useBeatMotion.ts`, `GameView` |
+| Game (×5) | `Main`, `Khana`, `Safar`, `Cricket`, `Tyohar`. Filmy's art now comes from its stage stills (below), not `Main` | `src/screens/GameView.tsx` |
+| Filmy danger stage stills (#188): `FilmyCalm`, `FilmyUneasy`, `FilmyDanger`, `FilmyLastLife`; `FilmyStages700` is the short-phone crop reference and `CharacterSheet` the hero | One still per stage, crossfaded | `src/themes/scenes/filmy/FilmyGame.tsx`, `src/themes/scenes/hero/` |
+| Danger stage cues (#116, all themes): `LastLifePulse`, `FilmyLastLife`, `FilmyFailBeat`, `FilmyStageMotion` | Last-life sign and pulse, relief and fail beat timing. Filmy's stills are #188; its loops, stage motion and fail art are #189 | `LivesSign`, `useBeatMotion.ts`, `GameView` |
 | Win, the milestone screen (×5) | `Win`, `KhanaWin`, … | `src/screens/MilestoneView.tsx` |
 | Flop (×5) | `Lose`, `KhanaLose`, … | `src/screens/FlopView.tsx` |
 | Saved-run states (×5 themes); the difficulty picker in these mockups was removed (#169) | `Resume-Picker-A` (and `-Cricket`, `-Khana`, `-Safar`, `-Tyohar`), `Resume-Picker-A-MultiSaved`, `-FirstVisit`, `-Bests`, `-Unsaved`, `Resume-NewRunConfirm`, `Resume-RecoveryNotice`, `Resume-GameUnsaved`, `Resume-WordReplaced` (`Resume-Picker-B` was not chosen) | `src/components/Notice.tsx` (the picker route is gone, #169), `GameView` (the unsaved strip) |
 | Mode-select home (#170): `Modes-Home` (returning, saved runs and bests), `Modes-Home-FirstVisit`, `Modes-Home-ResumePrompt`, `Modes-Home-ResumePrompt-Adventure` (sources in `design/source/Modes-Home*.dc.html`) | 2 + 2 + 1 category cards with the last centred, the Adventure card with its decorative category strip, the 7-lives footnote, and the Resume / Start fresh bottom sheet | `src/app/index.tsx`, `src/components/HomeCards.tsx`, `src/components/ResumeSheet.tsx` |
 | Challenge | **None.** Built in the same style and flagged for review ([README](../../README.md#flagged-for-design-review)). | `src/app/c/` |
+
+## Recurring hero
+
+One person in every theme's danger scenes (`CharacterSheet`; code in `src/themes/scenes/hero/`). Costumes change per theme and sit over the body; the head, face, build and red scarf never do.
+
+- **Build** (`HERO`, art units of the 366×200 scene): head r 9, body 36, legs 40 (knee halfway), arms 34, hands r 4, no feet or hair. Limbs are a 4-wide cream line (`#FFF4DC`) over a 7-wide ink outline (`#1A0409`), which carries him on light grounds.
+- **Scarf** (`#E0343F`): tied at the neck in every costume, lifting further as danger rises.
+- **Expressions** (`HERO_LOOKS`): calm, uneasy (1 sweat drop), danger (2), last life (3) and fail (eyes shut, yelp).
+- **Drawing him:** `HeroFigure` takes a pose (expression, head, hands and a limb path). Filmy's stills are ported from the mockups instead, and a test checks they match it.
+- **Fate stays cartoon:** falls, splashes, soot, a big bang; never blood, injuries or a body shown after the fail beat. No words on costumes.
 
 ## Layout and fit
 
@@ -38,6 +49,8 @@ This sheet points at values rather than copying them. List conflicts under Disag
 - **Short screens:** below `COMPACT_HEIGHT` (`Screen.tsx`), each screen tightens its gaps. See the `compact` gap in `GameView`, `MilestoneView` and `FlopView`.
 - **Notices and sheets** (`src/components/Notice.tsx`): feedback never goes inside a scene. `Notice` is an inline banner (a title, a body and an optional 44×44 dismiss) or the one-line dashed game strip, with `role="status"`. `NoticeSheet` is a bottom sheet in a native `Modal` with the platform slide, a scrim and a header title; it is used for the recovery and replaced-word notices (the New run sheet went with the picker, #171). `ChoiceButton` is the 12px-radius button the sheets and the home's resume prompt share. NOT SAVED on the home is the saving-off `Notice` and a card that says "Not saved" instead of "Run saved" (there is no picker card chip); on the game it is the strip at 844px and a `Header` `status` chip on compact screens.
 - **Scenes:** art is drawn at the sizes in BRIEF section 4 (`artHeight` in `SceneBox`). It's capped at that height and crops from the top on short phones. There's no writing inside scenes except the lives sign.
+- **Stage art** (#188, Filmy only so far): `calm`, `uneasy`, `danger` and `lastLife` each have a still, and `out` holds the last-life one until #189. A change of stage crossfades over `MOTION.reducedFadeMs` while `animate` is true, and snaps otherwise. Only opacity animates, and only the current and outgoing parts are mounted. The scene's screen-reader label follows the stage (`ThemeScenes.gameLabelFor`, from each mockup's `aria-label`).
+- **Short-screen crop** (`gameKeepTop`, Filmy 74): art with rows to keep is never drawn so short that they are cropped; a shorter box loses the bottom (water) instead (`SceneBox` `keepHeight`). On compact screens such a theme also has smaller gaps (6px, and 8px above the keyboard), so a two-row word with a two-line clue still leaves the scene about 130px.
 - **Lives sign:** top-centre in the scene, always worded "X LEFT". It moves above the scene when the scene is shorter than `SIGN_INSIDE_MIN` in `GameView.tsx`.
   - **Mark counts (#167):** a 7-life run (Classic and Adventure) shows 7 marks with none locked. A challenge keeps 9 marks, with its word tier's lives live and the rest locked (Easy 9 and none, Medium 7 and 2, Hard 5 and 4). `signMarkCount(savedLives)` in `difficulty.ts` picks the count: 7 for a saved 7-life run, otherwise 9. `lifeMarks` takes a mark count.
   - **Filmy** spells its sign with letters: `PICTURE` for 7 marks, `BOLLYWOOD` for 9 (`lives.runGroups` and `lives.groups` in `themes.ts`).
@@ -73,7 +86,7 @@ This sheet points at values rather than copying them. List conflicts under Disag
 1. Write each screen as `design/source/<Name>.dc.html`, starting from the closest existing file and keeping its structure.
 2. `node scripts/render-mockups.js design/source/<Name>.dc.html` saves `design/screens/<Name>.png` at 390×844 and lists layout problems.
 3. `node scripts/render-mockups.js --height 700 --out /tmp/mockups-700 design/source/<Name>.dc.html` checks the short phone. Don't commit those renders.
-4. Changed scene art goes into the app with `npm run port-scenes`. Never edit `src/themes/scenes/ported/` by hand.
+4. Changed scene art goes into the app with `npm run port-scenes`. Never edit `src/themes/scenes/ported/` by hand. Only the mockups listed in `scripts/lib/portScenes.js` are ported, so add a new scene source there. A stage mockup wraps its moving parts in `<g data-part="sky|crocodile|effects|hero">` (and `cliff`), which changes nothing on screen.
 
 ## Checking built screens
 

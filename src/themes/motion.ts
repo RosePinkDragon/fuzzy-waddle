@@ -11,7 +11,7 @@ export const MOTION = Object.freeze({
   tilePopMs: 160,
   /** A win or flop stamp drops onto the scene. */
   stampDropMs: 260,
-  /** Under reduce motion, a pop or drop becomes a plain fade of this length. */
+  /** Under reduce motion, a pop or drop becomes a plain fade of this length. Also the crossfade between danger stage stills (#188). */
   reducedFadeMs: 150,
   /** The last-life zoom on web: two beats, split by `LAST_LIFE_PULSE` (#116). */
   pulseMs: 600,

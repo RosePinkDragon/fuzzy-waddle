@@ -13,6 +13,8 @@ interface SceneBoxProps {
   children: ReactNode;
   /** Absolutely positioned things on top of the art (lives sign, stamps). */
   overlay?: ReactNode;
+  /** The art is never drawn shorter than this many px, so a shorter box loses its bottom, not its top. */
+  keepHeight?: number;
   style?: ViewStyle;
   testID?: string;
 }
@@ -21,7 +23,19 @@ interface SceneBoxProps {
  * A scene: art drawn at 366 x artHeight, scaled to the box width and cropped
  * from the top when the box is shorter (SVG "xMidYMax slice").
  */
-export function SceneBox({ artHeight, bg, border, label, children, overlay, style, testID }: SceneBoxProps) {
+export function SceneBox({ artHeight, bg, border, label, children, overlay, keepHeight, style, testID }: SceneBoxProps) {
+  const art = (
+    <Svg
+      width="100%"
+      height="100%"
+      viewBox={`0 0 366 ${artHeight}`}
+      preserveAspectRatio="xMidYMax slice"
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
+      {children}
+    </Svg>
+  );
   return (
     <View
       testID={testID}
@@ -32,16 +46,12 @@ export function SceneBox({ artHeight, bg, border, label, children, overlay, styl
         style,
       ]}
     >
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox={`0 0 366 ${artHeight}`}
-        preserveAspectRatio="xMidYMax slice"
-        accessibilityRole="image"
-        accessibilityLabel={label}
-      >
-        {children}
-      </Svg>
+      {keepHeight === undefined ? (
+        art
+      ) : (
+        // Taller than its box when the box is short: `top` wins over `bottom`, and the box clips the rest.
+        <View style={[StyleSheet.absoluteFill, { minHeight: keepHeight }]}>{art}</View>
+      )}
       {overlay}
     </View>
   );

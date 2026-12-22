@@ -1,19 +1,23 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
- * ./ported); the live part (Tyohar's diyas) is layered on.
+ * ./ported); the live parts (Tyohar's diyas, Filmy's danger stages) are layered on.
  */
 import type { SceneProps, ThemeScenes } from '../types';
 
 import { DiyaRow } from './DiyaRow';
+import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
 import * as P from './ported';
 
 const labels = (game: string, win: string, lose: string) => ({ game, win, lose });
 
 export const filmyScenes: ThemeScenes = {
-  Game: P.MainScene,
+  Game: FilmyGame,
   Win: P.WinScene,
   Lose: P.LoseScene,
-  labels: labels(P.MainSceneLabel, P.WinSceneLabel, P.LoseSceneLabel),
+  labels: labels(filmyGameLabel('calm'), P.WinSceneLabel, P.LoseSceneLabel),
+  gameLabelFor: filmyGameLabel,
+  // Above the cliff edge and the hero's hands at every stage (the crop line of FilmyStages700).
+  gameKeepTop: 74,
 };
 
 export const khanaScenes: ThemeScenes = {
