@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import type { ThemeCopy } from '@/copy/strings';
+import type { SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
 import type { LifeMark } from '@/game/difficulty';
 import type { ThemeId } from '@/game/types';
@@ -57,7 +58,15 @@ export interface SceneProps {
   stage: DangerStage;
   /** False on mount and on a new word: show `stage` as it is. True: a change of stage may animate. */
   animate: boolean;
+  /**
+   * Counts about the word on screen, for art that keeps a score (#127). Absent while the tiles aren't shown
+   * (the challenge landing): draw no score then, as it would give away the letter count.
+   */
+  facts?: SceneFacts;
 }
+
+/** A lost word's scene gets the same counts as the game it ended. */
+export type LoseSceneProps = Pick<SceneProps, 'facts'>;
 
 export interface ThemeScenes {
   /** Drawn at 366x200. */
@@ -65,7 +74,7 @@ export interface ThemeScenes {
   /** Drawn at 366x200. */
   Win: ComponentType<object>;
   /** Drawn at 366x220. */
-  Lose: ComponentType<object>;
+  Lose: ComponentType<LoseSceneProps>;
   labels: { game: string; win: string; lose: string };
   /** For game art that changes with the stage: its label then. Without it, `labels.game` holds. */
   gameLabelFor?: (stage: DangerStage) => string;
