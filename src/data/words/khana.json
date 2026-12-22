@@ -115,7 +115,7 @@
       "Delhi",
       "Main course"
     ],
-    "clue": "Tandoori murgh, makhani gravy, naan ke saath.",
+    "clue": "Tandoori murgh, makhani gravy, roti ya jeera rice ke saath.",
     "extraClue": "Gravy mein makkhan aur cream, dhabe ka legend.",
     "status": "draft"
   },
@@ -369,6 +369,486 @@
     ],
     "clue": "Beech mein naram, kinaare crispy. Kerala ke stew ka partner.",
     "extraClue": "Chawal aur nariyal ka ghol, ek khaas kadhai mein.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-032",
+    "answer": "ALOO PARATHA",
+    "difficulty": "easy",
+    "chips": [
+      "Breakfast",
+      "Flatbread"
+    ],
+    "clue": "Subah ki garam roti, andar masaledar bharwan. Makkhan upar se.",
+    "extraClue": "Ghee se sekhi layered roti, saath mein dahi ya achaar.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-033",
+    "answer": "UPMA",
+    "difficulty": "easy",
+    "chips": [
+      "Breakfast",
+      "South India"
+    ],
+    "clue": "Suji ka garam nashta, upar se rai aur curry patta ka tadka.",
+    "extraClue": "Rawa ko bhoonkar banta hai, thick porridge jaisa.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-034",
+    "answer": "LASSI",
+    "difficulty": "easy",
+    "chips": [
+      "Drink",
+      "Yogurt-based"
+    ],
+    "clue": "Dahi ka thanda glass, upar malai. Garmi ka dost.",
+    "extraClue": "Dahi se bana drink, mithaa ya namkeen.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-035",
+    "answer": "RASMALAI",
+    "difficulty": "easy",
+    "chips": [
+      "Sweet",
+      "Bengal"
+    ],
+    "clue": "Doodh mein tairte hue narm gole, ilaichi ki khushboo.",
+    "extraClue": "Bengal se aayi mithai, chhena ke gole chashni aur doodh mein.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-036",
+    "answer": "LADDU",
+    "difficulty": "easy",
+    "chips": [
+      "Sweet",
+      "All India"
+    ],
+    "clue": "Gol mithai, pooja ke baad prasad mein milti hai.",
+    "extraClue": "Chashni ya gud se bandha hua gola.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-037",
+    "answer": "KHEER",
+    "difficulty": "easy",
+    "chips": [
+      "Sweet",
+      "All India"
+    ],
+    "clue": "Doodh, chawal aur chini ki meethi katori. Tyohar ka classic.",
+    "extraClue": "Rice pudding, ilaichi aur meve ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-038",
+    "answer": "GAJAR HALWA",
+    "difficulty": "easy",
+    "chips": [
+      "Sweet",
+      "Milk-based"
+    ],
+    "clue": "Sardiyon ki lal meethi, kaddukas ki hui sabzi se banti hai.",
+    "extraClue": "Doodh, ghee aur ilaichi mein pakta hai.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-039",
+    "answer": "PAKORA",
+    "difficulty": "easy",
+    "chips": [
+      "Snack",
+      "Fritter"
+    ],
+    "clue": "Baarish ke mausam mein sabse pehle yaad aane wali tali cheez.",
+    "extraClue": "Besan mein lipti sabziyan, tel mein tali hui.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-040",
+    "answer": "PALAK PANEER",
+    "difficulty": "easy",
+    "chips": [
+      "Main course",
+      "Veg"
+    ],
+    "clue": "Hari gravy mein safed cubes. Dhaba wala favourite.",
+    "extraClue": "Hare patton ki puree mein doodh se bane tukde.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-041",
+    "answer": "TANDOORI CHICKEN",
+    "difficulty": "easy",
+    "chips": [
+      "Non-veg",
+      "Starter"
+    ],
+    "clue": "Lal rang ki marinated roast, mitti ke oven mein pakti hai.",
+    "extraClue": "Dahi aur masale mein marinate karke koyle ki aanch par bhuna.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-042",
+    "answer": "SAMBAR",
+    "difficulty": "easy",
+    "chips": [
+      "South India",
+      "Lentil"
+    ],
+    "clue": "Thali ka khatta masaledar saathi. Rice ya vada ke saath.",
+    "extraClue": "Toor dal aur imli ke paani wali sabzi.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-043",
+    "answer": "NAAN",
+    "difficulty": "easy",
+    "chips": [
+      "Bread",
+      "Tandoor"
+    ],
+    "clue": "Butter lagakar paros do, garam aur phoola hua.",
+    "extraClue": "Tandoor mein pakne wali soft roti.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-044",
+    "answer": "KADHI",
+    "difficulty": "easy",
+    "chips": [
+      "Curry",
+      "Yogurt-based"
+    ],
+    "clue": "Dahi aur besan ki khatti-meethi gravy, chawal ke saath.",
+    "extraClue": "Kabhi kabhi chhoti tali goliyan andar tairti hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-045",
+    "answer": "DAHI VADA",
+    "difficulty": "easy",
+    "chips": [
+      "Chaat",
+      "Lentil"
+    ],
+    "clue": "Thande, malaidar ghol mein doobe hue narm gole, upar imli ki chutney.",
+    "extraClue": "Urad ke tale hue gole, thande malaidar ghol mein bhige.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-046",
+    "answer": "MASALA CHAI",
+    "difficulty": "easy",
+    "chips": [
+      "Drink",
+      "Hot"
+    ],
+    "clue": "Subah ki pehli garam pyali, adrak aur ilaichi wali.",
+    "extraClue": "Doodh, patti, adrak aur ilaichi ek saath ubalte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-047",
+    "answer": "SANDESH",
+    "difficulty": "hard",
+    "chips": [
+      "Sweet",
+      "Bengal"
+    ],
+    "clue": "Bangla mithai ki dukaan ki narm shaan, chhena aur chini se bani.",
+    "extraClue": "Doodh aur chini se bani, kabhi kabhi paneer se bhi.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-048",
+    "answer": "KATHI ROLL",
+    "difficulty": "medium",
+    "chips": [
+      "Street food",
+      "Kolkata"
+    ],
+    "clue": "Bengal ki galiyon se aaya, paratha mein lipta hua.",
+    "extraClue": "Bhuna hua kabab, roomali ya paratha mein.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-049",
+    "answer": "ROGAN JOSH",
+    "difficulty": "medium",
+    "chips": [
+      "Non-veg",
+      "Kashmir"
+    ],
+    "clue": "Kashmir ka lal masaledar gosht, wazwan ki jaan.",
+    "extraClue": "Lamb ki gravy, Kashmiri mirch ka rang.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-050",
+    "answer": "BHEL PURI",
+    "difficulty": "medium",
+    "chips": [
+      "Chaat",
+      "Street food"
+    ],
+    "clue": "Beach pe chalte hue khaya jaata hai, murmura aur chatpati chutney.",
+    "extraClue": "Puffed rice, sev aur imli ki chutney.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-051",
+    "answer": "DABELI",
+    "difficulty": "hard",
+    "chips": [
+      "Snack",
+      "Kutch"
+    ],
+    "clue": "Kutch ka masaledar bun, andar aloo masala aur anaar.",
+    "extraClue": "Mandvi se aayi, masale wale aloo ka snack.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-052",
+    "answer": "SARSON DA SAAG",
+    "difficulty": "hard",
+    "chips": [
+      "Winter",
+      "Curry"
+    ],
+    "clue": "Hari sabzi, makke ki roti ke saath. Makkhan ki dhaar!",
+    "extraClue": "Hare patton ki gravy, sardiyon ka Punjabi combo.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-053",
+    "answer": "THEPLA",
+    "difficulty": "hard",
+    "chips": [
+      "Gujarat",
+      "Flatbread"
+    ],
+    "clue": "Safar ka saathi, kai din tak kharab nahi hota.",
+    "extraClue": "Methi ya masale wali Gujarati roti.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-054",
+    "answer": "RABRI",
+    "difficulty": "hard",
+    "chips": [
+      "Sweet",
+      "Milk-based"
+    ],
+    "clue": "Doodh ko ghanta bhar ubaalo, parte aur ilaichi ke saath.",
+    "extraClue": "Gaadha doodh, kesar aur meve ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-055",
+    "answer": "PETHA",
+    "difficulty": "hard",
+    "chips": [
+      "Sweet",
+      "Ash gourd"
+    ],
+    "clue": "Safed kaanch jaisi mithai, kaddu jaisi sabzi se.",
+    "extraClue": "Ash gourd ka translucent candy.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-056",
+    "answer": "KHAKHRA",
+    "difficulty": "hard",
+    "chips": [
+      "Gujarat",
+      "Snack"
+    ],
+    "clue": "Patli, kadak, garam pyali ke saath crunchy Gujarati snack.",
+    "extraClue": "Atta ki roti ko sekkar banate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-057",
+    "answer": "BAINGAN BHARTA",
+    "difficulty": "medium",
+    "chips": [
+      "Sabzi",
+      "Smoky"
+    ],
+    "clue": "Aag pe bhuna hua, mash kiya hua, smoky sabzi.",
+    "extraClue": "Aag pe jalakar mash ki hui, tamatar aur pyaaz ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-058",
+    "answer": "DAL BATI",
+    "difficulty": "hard",
+    "chips": [
+      "Rajasthan",
+      "Main course"
+    ],
+    "clue": "Marwari thali ki sabse bhaari jodi, ghee mein bhigi.",
+    "extraClue": "Kadak gehu ki golaiyan, churma ke saath parosi jaati hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-059",
+    "answer": "HALEEM",
+    "difficulty": "medium",
+    "chips": [
+      "Non-veg",
+      "Stew"
+    ],
+    "clue": "Ramzan ka khaas, der tak ghotte hue meat aur daal.",
+    "extraClue": "Gehun, dal aur gosht ka stew.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-060",
+    "answer": "SHAHI TUKDA",
+    "difficulty": "hard",
+    "chips": [
+      "Sweet",
+      "Mughal"
+    ],
+    "clue": "Daawat ka dessert, tali hui bread doodh mein bhigi.",
+    "extraClue": "Mughal daur ki bread pudding, kesar aur meve se sajti hai.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-061",
+    "answer": "CHHENA PODA",
+    "difficulty": "hard",
+    "chips": [
+      "Odisha",
+      "Sweet"
+    ],
+    "clue": "Odisha ki jali hui mithai, upar se kaali par andar se narm.",
+    "extraClue": "Doodh ke phate hue gole, chini aur suji ke saath ghanton tak sekhe jaate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-062",
+    "answer": "BISI BELE BATH",
+    "difficulty": "hard",
+    "chips": [
+      "Karnataka",
+      "Rice"
+    ],
+    "clue": "Mysore ke mahal se jodi jaane wali daal-chawal ki masaledar dish.",
+    "extraClue": "Kai sabziyon aur imli ke saath, upar se ghee ki dhaar.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-063",
+    "answer": "AVIAL",
+    "difficulty": "hard",
+    "chips": [
+      "Kerala",
+      "Veg"
+    ],
+    "clue": "Sabziyon ki mili-juli thali, nariyal tel ki khushboo.",
+    "extraClue": "Kerala ki thali ka haqdaar, nariyal aur curry patta ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-064",
+    "answer": "SHUKTO",
+    "difficulty": "hard",
+    "chips": [
+      "Bengal",
+      "Veg"
+    ],
+    "clue": "Bengali thali ki shuruaat, halki kadvi sabzi.",
+    "extraClue": "Halki kadvi sabziyon ka mel, chawal ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-065",
+    "answer": "PUTTU",
+    "difficulty": "hard",
+    "chips": [
+      "Kerala",
+      "Breakfast"
+    ],
+    "clue": "Bhaap mein pakne wala cylindrical nashta, nariyal ke saath.",
+    "extraClue": "Chawal ya ragi ka aata, kadala curry ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-066",
+    "answer": "DUM ALOO",
+    "difficulty": "hard",
+    "chips": [
+      "Kashmir",
+      "Veg"
+    ],
+    "clue": "Chhote gol kand ki gaadhi lal gravy, roti ke saath.",
+    "extraClue": "Kashmiri aur Bengali dono ke apne versions.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-067",
+    "answer": "GHEVAR",
+    "difficulty": "hard",
+    "chips": [
+      "Rajasthan",
+      "Sweet"
+    ],
+    "clue": "Sawan ki jaali wali mithai.",
+    "extraClue": "Chashni mein bhigi, shahad ke chhatte jaisi.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-068",
+    "answer": "SOHAN HALWA",
+    "difficulty": "hard",
+    "chips": [
+      "Sweet",
+      "Saffron"
+    ],
+    "clue": "Kadak par pighalne wali, kesar aur meve se bhari mithai.",
+    "extraClue": "Doodh, chini aur cornflour ko ghee mein pakate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-069",
+    "answer": "SEEKH KEBAB",
+    "difficulty": "hard",
+    "chips": [
+      "Non-veg",
+      "Grill"
+    ],
+    "clue": "Qeema ko lapetkar mangal par bhoona jaata hai.",
+    "extraClue": "Mangal ya tandoor par pakta, lamb ya chicken ka qeema.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-070",
+    "answer": "MISHTI DOI",
+    "difficulty": "hard",
+    "chips": [
+      "Bengal",
+      "Sweet"
+    ],
+    "clue": "Bengal ki thandi, jami hui mithai.",
+    "extraClue": "Doodh aur chini se jama dahi.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-071",
+    "answer": "KULCHA",
+    "difficulty": "hard",
+    "chips": [
+      "Bread",
+      "Tandoor"
+    ],
+    "clue": "Tandoor mein sekhi, maide ki gol roti. Aksar stuffed milti hai.",
+    "extraClue": "Maide ka aata, mitti ke matke mein khamir uthta hai.",
     "status": "draft"
   }
 ]
