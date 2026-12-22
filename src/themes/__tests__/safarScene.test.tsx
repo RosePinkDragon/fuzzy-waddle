@@ -65,7 +65,8 @@ interface Recorded {
 const animations = () => sharedValueSets.filter((v): v is Recorded => typeof v === 'object');
 /** The rounds of the clocks started. */
 const clocks = () => animations().flatMap((a) => (a.kind === 'repeat' ? [a.animation!.duration] : []));
-const fades = () => animations().flatMap((a) => (a.kind === 'timing' ? [a.duration] : []));
+/** The plain timings: the train's passes, which have an end callback, are not fades. */
+const fades = () => animations().flatMap((a) => (a.kind === 'timing' && !('callback' in a) ? [a.duration] : []));
 interface Move {
   matrix: number[];
   opacity: number;
@@ -204,7 +205,7 @@ describe('the Safar loops', () => {
     }
   });
 
-  it('has a loop for every part the art marks to move, bar the walking goat and the parked train', () => {
+  it('has a loop for every part the art marks to move, bar the walking goat and the train, which runs on its own', () => {
     const dir = path.resolve(__dirname, '../scenes/ported');
     const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
     const marked = new Set([...art.join('').matchAll(/<Move name="(\w+)">/g)].map((m) => m[1]));
@@ -286,10 +287,10 @@ describe('the Safar loops', () => {
     expect(clocks().length).toBeGreaterThan(0);
   });
 
-  it('cancels both clocks and their amplitudes on leaving the screen', async () => {
+  it('cancels both clocks, their amplitudes and the train on leaving the screen', async () => {
     const hook = await render(scene('calm'));
     await hook.unmount();
-    expect(cancelled).toHaveLength(4);
+    expect(cancelled).toHaveLength(5);
   });
 
   it('is still under reduce motion, every star lit, and changes by a plain fade', async () => {

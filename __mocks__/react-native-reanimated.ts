@@ -91,7 +91,12 @@ export const withRepeat = (animation: unknown, reps: number, reverse: boolean, _
   reverse,
   reduceMotion,
 });
-export const withTiming = (to: number, config: { duration: number; reduceMotion: ReduceMotion }) => ({ kind: 'timing', to, ...config });
+/** A timing that was given an end callback keeps it, so a test can finish (`true`) or cancel (`false`) it (#214). */
+export const withTiming = (
+  to: number,
+  config: { duration: number; reduceMotion: ReduceMotion },
+  callback?: (finished?: boolean) => void,
+) => ({ kind: 'timing', to, ...config, ...(callback && { callback }) });
 export const withSequence = (...steps: unknown[]) => ({ kind: 'sequence', steps });
 
 export const ZoomIn = builder('ZoomIn');
