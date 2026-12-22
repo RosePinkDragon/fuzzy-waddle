@@ -11,7 +11,7 @@ export const MOTION = Object.freeze({
   tilePopMs: 160,
   /** A win or flop stamp drops onto the scene. */
   stampDropMs: 260,
-  /** Under reduce motion, a pop or drop becomes a plain fade of this length. Also the crossfade between danger stage stills (#188). */
+  /** Under reduce motion, a pop or drop becomes a plain fade of this length. Also a danger stage change then (#189). */
   reducedFadeMs: 150,
   /** The last-life zoom on web: two beats, split by `LAST_LIFE_PULSE` (#116). */
   pulseMs: 600,
@@ -19,6 +19,15 @@ export const MOTION = Object.freeze({
   reliefMs: 360,
   /** The fail beat the scene art plays (#117). It must end by `FLOP_DELAY_MS`, when the flop screen appears. */
   failBeatMs: 900,
+  /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */
+  stageChangeMs: 400,
+  /** The step into the last life, which changes more. */
+  lastLifeChangeMs: 450,
+  /** One cycle of each stage's steady loop: all a second or longer, so nothing flashes. */
+  calmLoopMs: 2400,
+  uneasyLoopMs: 2000,
+  dangerLoopMs: 1400,
+  lastLifeLoopMs: 1200,
 });
 
 export type MotionKey = keyof typeof MOTION;

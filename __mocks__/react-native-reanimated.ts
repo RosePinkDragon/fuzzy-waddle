@@ -6,7 +6,8 @@
  * `Animated.View` is a plain `View`, so the `entering` prop reaches the rendered element and tests read it
  * there. The animation builders are chainable and only record what was asked: `kind`, `ms` and
  * `reduceMotionV` (the field the real builders use). A shared value keeps what it was last set to, nothing
- * moves over time, and every `set` is listed in `sharedValueSets`.
+ * moves over time, and every `set` is listed in `sharedValueSets`. Each `useAnimatedProps` result is listed in
+ * `animatedPropsResults` and each cancelled shared value in `cancelled` (#189).
  */
 const { View } = jest.requireActual('react-native');
 const { useState } = jest.requireActual('react');
@@ -61,7 +62,30 @@ export function useSharedValue<T>(initial: T) {
 }
 
 export const useAnimatedStyle = <T,>(style: () => T) => style();
-export const useAnimatedProps = <T,>(props: () => T) => props();
+/** What each `useAnimatedProps` worked out, at render time. */
+export const animatedPropsResults: unknown[] = [];
+
+export function useAnimatedProps<T>(props: () => T) {
+  const result = props();
+  animatedPropsResults.push(result);
+  return result;
+}
+
+/** Every shared value whose animation was cancelled. */
+export const cancelled: unknown[] = [];
+export const cancelAnimation = (shared: unknown) => {
+  cancelled.push(shared);
+};
+
+export const Easing = { linear: (t: number) => t };
+export const withDelay = (ms: number, animation: unknown, reduceMotion: ReduceMotion) => ({ kind: 'delay', ms, animation, reduceMotion });
+export const withRepeat = (animation: unknown, reps: number, reverse: boolean, _callback: unknown, reduceMotion: ReduceMotion) => ({
+  kind: 'repeat',
+  animation,
+  reps,
+  reverse,
+  reduceMotion,
+});
 export const withTiming = (to: number, config: { duration: number; reduceMotion: ReduceMotion }) => ({ kind: 'timing', to, ...config });
 export const withSequence = (...steps: unknown[]) => ({ kind: 'sequence', steps });
 

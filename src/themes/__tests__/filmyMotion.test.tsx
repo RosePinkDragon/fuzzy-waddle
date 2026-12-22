@@ -1,0 +1,216 @@
+/** #189: the Filmy stage loops and the stage changes between them. */
+import { act, render, screen } from '@testing-library/react-native';
+import Svg from 'react-native-svg';
+
+import type { DangerStage } from '@/game/danger';
+import { lifeMarks } from '@/game/difficulty';
+import { animatedPropsResults, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
+
+import { MOTION } from '../motion';
+import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
+import { loopAt, matrixOf } from '../scenes/hero/motion';
+import { THEMES } from '../themes';
+
+let mockReduced = false;
+const mockListeners = new Set<() => void>();
+const mockGet = jest.fn(() => mockReduced);
+jest.mock('@/lib/reducedMotion', () => ({
+  reducedMotion: {
+    get: () => mockGet(),
+    subscribe: (listener: () => void) => {
+      mockListeners.add(listener);
+      return () => mockListeners.delete(listener);
+    },
+  },
+}));
+
+const scene = (stage: DangerStage, animate = false, livesLost = 0) => {
+  const Scene = THEMES.filmy.scenes.Game;
+  return (
+    <Svg>
+      <Scene marks={lifeMarks('medium', livesLost)} stage={stage} animate={animate} />
+    </Svg>
+  );
+};
+
+interface Recorded {
+  kind: string;
+  to?: number;
+  ms?: number;
+  duration?: number;
+  reps?: number;
+  animation?: Recorded;
+}
+const animations = () => sharedValueSets.filter((v): v is Recorded => typeof v === 'object');
+/** The stage loops started, with the wait before each. */
+const loops = () =>
+  animations().flatMap((a) => {
+    const [delay, repeat] = a.kind === 'delay' ? [a.ms, a.animation!] : [0, a];
+    return repeat.kind === 'repeat' ? [{ delay, period: repeat.animation!.duration, reps: repeat.reps }] : [];
+  });
+/** The durations of the layers' fades. */
+const fades = () => animations().flatMap((a) => (a.kind === 'timing' ? [a.duration] : []));
+const moves = () => animatedPropsResults as { matrix: number[]; opacity: number }[];
+const tree = () => JSON.stringify(screen.toJSON());
+const mounted = () => [...tree().matchAll(/"filmy-hero-(\w+)"/g)].map((m) => m[1]);
+const clear = () => {
+  sharedValueSets.length = 0;
+  animatedPropsResults.length = 0;
+  cancelled.length = 0;
+};
+const setReduced = (on: boolean) =>
+  act(async () => {
+    mockReduced = on;
+    mockListeners.forEach((listener) => listener());
+  });
+
+beforeEach(() => {
+  mockReduced = false;
+  mockGet.mockClear();
+  clear();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+const IDENTITY = [1, 0, 0, 1, 0, 0];
+const PERIODS = [
+  ['calm', MOTION.calmLoopMs],
+  ['uneasy', MOTION.uneasyLoopMs],
+  ['danger', MOTION.dangerLoopMs],
+  ['lastLife', MOTION.lastLifeLoopMs],
+] as const;
+
+describe('the Filmy stage loops', () => {
+  it.each(PERIODS)('starts one repeating clock at %s, from its still', async (stage, period) => {
+    await render(scene(stage));
+    expect(loops()).toEqual([{ delay: 0, period, reps: -1 }]);
+    expect(fades()).toEqual([]);
+    expect(moves().length).toBeGreaterThan(0);
+    for (const move of moves()) expect(move).toEqual({ matrix: IDENTITY, opacity: 1 });
+  });
+
+  it('is left alone, not even re-rendered, by a guess that keeps the stage', async () => {
+    const hook = await render(scene('uneasy', false, 3));
+    clear();
+    mockGet.mockClear();
+    await hook.rerender(scene('uneasy', false, 4));
+    expect(sharedValueSets).toEqual([]);
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('cancels the loop on a new stage and on leaving the screen', async () => {
+    const hook = await render(scene('calm'));
+    await hook.rerender(scene('uneasy'));
+    expect(cancelled).toHaveLength(1);
+    await hook.unmount();
+    expect(cancelled).toHaveLength(2);
+  });
+
+  it('has no loop under reduce motion, and drops a running one when it is switched on', async () => {
+    mockReduced = true;
+    const hook = await render(scene('danger'));
+    expect(loops()).toEqual([]);
+    await setReduced(false);
+    expect(loops()).toHaveLength(1);
+    clear();
+    await setReduced(true);
+    expect(cancelled).toHaveLength(1);
+    expect(loops()).toEqual([]);
+    expect(sharedValueSets).toContain(0);
+    await hook.unmount();
+  });
+
+  it('starts and ends every part at its still, and keeps to the approved amplitudes', () => {
+    for (const { parts } of Object.values(FILMY_LOOPS)) {
+      for (const loop of Object.values(parts)) expect(loopAt(loop.shape, 0)).toBe(0);
+    }
+    expect(loopAt('swing', 0.25)).toBeCloseTo(1);
+    expect(loopAt('swing', 0.75)).toBeCloseTo(-1);
+    expect(loopAt('breathe', 0.5)).toBeCloseTo(1);
+    expect(FILMY_LOOPS.danger.parts.jaw.rotate).toBe(-6);
+    expect(FILMY_LOOPS.lastLife.parts.sparks.opacity).toBe(-0.3);
+  });
+
+  it('turns a part about its pivot, which stays put', () => {
+    expect(matrixOf(0, 0, 0, 1, [190, 80])).toEqual(IDENTITY);
+    const [a, b, c, d, e, f] = matrixOf(0, 0, 8, 1.5, [193, 124]);
+    expect(a * 193 + c * 124 + e).toBeCloseTo(193);
+    expect(b * 193 + d * 124 + f).toBeCloseTo(124);
+  });
+});
+
+describe('a Filmy stage change', () => {
+  const CHANGES: [DangerStage, DangerStage, number][] = [
+    ['calm', 'uneasy', MOTION.stageChangeMs],
+    ['uneasy', 'danger', MOTION.stageChangeMs],
+    ['danger', 'lastLife', MOTION.lastLifeChangeMs],
+    ['calm', 'lastLife', MOTION.lastLifeChangeMs],
+    ['lastLife', 'danger', MOTION.reliefMs],
+    ['uneasy', 'calm', MOTION.reliefMs],
+  ];
+
+  it.each(CHANGES)('goes from %s to %s in %i ms, then starts the new loop', async (from, to, ms) => {
+    jest.useFakeTimers();
+    const hook = await render(scene(from));
+    clear();
+    await hook.rerender(scene(to, true));
+    expect(mounted()).toEqual([from, to]);
+    expect(new Set(fades())).toEqual(new Set([ms]));
+    expect(loops()).toEqual([expect.objectContaining({ delay: ms })]);
+    await act(async () => jest.advanceTimersByTime(ms));
+    expect(mounted()).toEqual([to]);
+    // Dropping the outgoing stage does not restart the loop.
+    expect(loops()).toHaveLength(1);
+  });
+
+  it('leaves the sky alone until the last life dims it', async () => {
+    const skies = () => [...tree().matchAll(/"filmy-sky-(\w+)"/g)].map((m) => m[1]);
+    const hook = await render(scene('calm'));
+    await hook.rerender(scene('uneasy', true));
+    expect(skies()).toEqual(['uneasy']);
+    await hook.rerender(scene('lastLife', true));
+    expect(skies()).toEqual(['uneasy', 'lastLife']);
+  });
+
+  it('slides the crocodile in and drops the hero to his fingertips', async () => {
+    const hook = await render(scene('uneasy'));
+    clear();
+    await hook.rerender(scene('danger', true));
+    const matrices = moves().map((m) => m.matrix);
+    expect(matrices).toContainEqual([1, 0, 0, 1, 24, 0]);
+    expect(matrices).toContainEqual([1, 0, 0, 1, 0, -5]);
+  });
+
+  it('never keeps more than the current and outgoing poses, even mid-change', async () => {
+    jest.useFakeTimers();
+    const hook = await render(scene('calm'));
+    await hook.rerender(scene('uneasy', true));
+    await hook.rerender(scene('danger', true));
+    expect(mounted()).toEqual(['uneasy', 'danger']);
+    // Lives won back before the change ends.
+    await hook.rerender(scene('uneasy', true));
+    expect(mounted()).toEqual(['danger', 'uneasy']);
+    await act(async () => jest.advanceTimersByTime(MOTION.reliefMs));
+    expect(mounted()).toEqual(['uneasy']);
+  });
+
+  it('snaps when it may not animate', async () => {
+    const hook = await render(scene('danger'));
+    clear();
+    await hook.rerender(scene('calm'));
+    expect(mounted()).toEqual(['calm']);
+    expect(fades()).toEqual([]);
+    expect(loops()).toEqual([expect.objectContaining({ delay: 0 })]);
+  });
+
+  it('is a short plain fade under reduce motion', async () => {
+    mockReduced = true;
+    const hook = await render(scene('uneasy'));
+    clear();
+    await hook.rerender(scene('danger', true));
+    expect(new Set(fades())).toEqual(new Set([MOTION.reducedFadeMs]));
+    for (const move of moves()) expect(move.matrix).toEqual(IDENTITY);
+    expect(loops()).toEqual([]);
+  });
+});
