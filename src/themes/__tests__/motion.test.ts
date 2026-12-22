@@ -12,7 +12,7 @@ import * as path from 'path';
 
 import { FLOP_DELAY_MS, SOLVED_PAUSE_MS } from '@/game/config';
 
-import { MOTION } from '../motion';
+import { LAST_LIFE_PULSE, MOTION } from '../motion';
 
 describe('MOTION', () => {
   it('keeps today\'s timings', () => {
@@ -35,6 +35,19 @@ describe('MOTION', () => {
   it('fits every beat inside the game holds', () => {
     const longest = Math.max(...Object.values(MOTION));
     expect(longest).toBeLessThanOrEqual(Math.min(SOLVED_PAUSE_MS, FLOP_DELAY_MS));
+  });
+
+  it('plays the fail beat inside the flop hold (#116)', () => {
+    expect(MOTION.failBeatMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
+  });
+
+  it('keeps the relief beat within 400ms', () => {
+    expect(MOTION.reliefMs).toBeLessThanOrEqual(400);
+  });
+
+  it('splits the whole last-life pulse into two beats that end at rest', () => {
+    expect(LAST_LIFE_PULSE.reduce((sum, s) => sum + s.share, 0)).toBeCloseTo(1);
+    expect(LAST_LIFE_PULSE.map((s) => s.scale)).toEqual([1.05, 1, 1.03, 1]);
   });
 
   it('makes the reduced fade shorter than the motion it replaces', () => {

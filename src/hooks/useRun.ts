@@ -1,7 +1,8 @@
 /**
  * Glue between a saved run (`lib/runController`) and the run route. Everything about the run
  * (words, bags, bests, the solved pause, saving, recovery) lives in the controller; this hook
- * wraps it with `useSyncExternalStore`, wires the app lifecycle and plays the wrong-guess haptic.
+ * wraps it with `useSyncExternalStore`, wires the app lifecycle, plays the wrong-guess and last-life
+ * haptics and hands the screen the beat of the player's last action.
  *
  * The controller lives for the route's lifetime, so a StrictMode remount can't open (draw or
  * migrate) twice. A new one is made once a recovery notice has been shown, because a controller
@@ -12,8 +13,10 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { PowerUpSlot } from '@/game/powerUps';
 import { canUse } from '@/game/powerUps';
 import type { RunMode, RunScope } from '@/game/types';
-import { exposeRunForTests, subscribeLifecycle, wrongHaptic } from '@/lib/device';
+import { exposeRunForTests, lastLifeHaptic, subscribeLifecycle, wrongHaptic } from '@/lib/device';
 import { createRunController, markRecoveryShown, recoveryEntry, recoveryShown, type RunControllerOptions } from '@/lib/runController';
+
+import { useBeat } from './useBeat';
 
 const SLOTS: PowerUpSlot[] = [0, 1, 2, 3];
 
@@ -47,19 +50,25 @@ export function useRun(scope: RunScope, mode: RunMode, options: RunControllerOpt
     if (run) exposeRunForTests(run);
   }, [run]);
 
+  const [beat, fireBeat] = useBeat();
+
   const press = useCallback(
     async (letter: string) => {
-      const result = await controller.press(letter);
-      if (result === 'wrong') wrongHaptic();
+      const outcome = await controller.press(letter);
+      if (!outcome) return;
+      if (outcome.beat === 'lastLife') lastLifeHaptic();
+      else if (outcome.result === 'wrong') wrongHaptic();
+      fireBeat(outcome.beat);
     },
-    [controller],
+    [controller, fireBeat],
   );
 
   const usePower = useCallback(
     async (slot: PowerUpSlot) => {
-      await controller.usePower(slot);
+      const outcome = await controller.usePower(slot);
+      fireBeat(outcome?.beat ?? null);
     },
-    [controller],
+    [controller, fireBeat],
   );
 
   const keepPlaying = useCallback(() => controller.keepPlaying(), [controller]);
@@ -86,6 +95,8 @@ export function useRun(scope: RunScope, mode: RunMode, options: RunControllerOpt
     notice: snapshot.notice,
     /** True when this run beat the best it started with. */
     isNewBest: snapshot.isNewBest,
+    /** The last beat a player action earned; null until one does. */
+    beat,
     press,
     usePower,
     powerEnabled,

@@ -5,9 +5,11 @@
  *
  * `Animated.View` is a plain `View`, so the `entering` prop reaches the rendered element and tests read it
  * there. The animation builders are chainable and only record what was asked: `kind`, `ms` and
- * `reduceMotionV` (the field the real builders use).
+ * `reduceMotionV` (the field the real builders use). A shared value keeps what it was last set to, nothing
+ * moves over time, and every `set` is listed in `sharedValueSets`.
  */
 const { View } = jest.requireActual('react-native');
+const { useState } = jest.requireActual('react');
 
 export enum ReduceMotion {
   System = 'system',
@@ -40,6 +42,27 @@ function builder(kind: string) {
     reduceMotion: (value: ReduceMotion) => new RecordedAnimation(kind).reduceMotion(value),
   };
 }
+
+/** Every value set on a shared value, oldest first. Tests clear it between renders. */
+export const sharedValueSets: unknown[] = [];
+
+export function useSharedValue<T>(initial: T) {
+  const [shared] = useState(() => {
+    let value = initial;
+    return {
+      get: () => value,
+      set: (next: T) => {
+        value = next;
+        sharedValueSets.push(next);
+      },
+    };
+  });
+  return shared;
+}
+
+export const useAnimatedStyle = <T,>(style: () => T) => style();
+export const withTiming = (to: number, config: { duration: number; reduceMotion: ReduceMotion }) => ({ kind: 'timing', to, ...config });
+export const withSequence = (...steps: unknown[]) => ({ kind: 'sequence', steps });
 
 export const ZoomIn = builder('ZoomIn');
 export const FadeIn = builder('FadeIn');

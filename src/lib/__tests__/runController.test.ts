@@ -202,9 +202,9 @@ describe('queued actions', () => {
   it('returns the guess and the effect so the screen can react', async () => {
     const { controller } = make(new FakeStorage());
     await controller.start();
-    expect(await controller.press(wrongLetters(controller)[0])).toBe('wrong');
-    expect(await controller.press(rightLetters(controller)[0])).toBe('correct');
-    expect(await controller.usePower(0)).toMatchObject({ slot: 0 });
+    expect(await controller.press(wrongLetters(controller)[0])).toEqual({ result: 'wrong', beat: null });
+    expect(await controller.press(rightLetters(controller)[0])).toEqual({ result: 'correct', beat: null });
+    expect(await controller.usePower(0)).toMatchObject({ effect: { slot: 0 } });
   });
 
   it('drops a press that arrives for a word that is already solved', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { CluePanel } from '@/components/CluePanel';
 import { Header } from '@/components/Header';
@@ -11,13 +12,17 @@ import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Tiles } from '@/components/Tiles';
 import { Notice } from '@/components/Notice';
+import { useBeatMotion, useSceneAnimate } from '@/components/useBeatMotion';
 import { challenge, level, themeCopy, unsaved, type LevelMode } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
+import { dangerStage } from '@/game/danger';
 import { lifeMarks } from '@/game/difficulty';
 import { clubShort, ladder, progressLabel } from '@/game/milestones';
 import type { PowerUpSlot } from '@/game/powerUps';
-import { levelOf, livesLeft, type RunState } from '@/game/run';
+import { levelOf, livesLeft, maxLives, type RunState } from '@/game/run';
 import { ladderOf, type SavedRules } from '@/game/runSnapshot';
+import type { Beat } from '@/hooks/useBeat';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { Theme } from '@/themes/types';
 
 /** Below this scene height the lives sign moves above the scene so it does not cover the hero. */
@@ -34,18 +39,26 @@ interface GameViewBaseProps {
   saved?: boolean;
   /** The rules a saved run started under. Without them (a challenge) the live rules apply. */
   rules?: SavedRules;
+  /** The beat of the player's last action (`useRun`, `useChallenge`). */
+  beat?: Beat | null;
 }
 
 /** A saved run names its mode (the header counts levels); a challenge is one word and has no mode. */
 type GameViewProps = GameViewBaseProps & ({ mode: 'run'; runMode: LevelMode } | { mode: 'challenge'; runMode?: undefined });
 
-export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules, runMode }: GameViewProps) {
+export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onBack, saved = true, rules, runMode, beat = null }: GameViewProps) {
   const { contentWidth, compact } = useScreenSize();
   const [sceneHeight, setSceneHeight] = useState(200);
   const play = run.current!;
   const answer = play.word.answer;
   const marks = lifeMarks(run.difficulty, run.livesLost, rules?.config.lives[run.difficulty]);
   const left = livesLeft(run, rules?.config);
+  // The stage reads lives only, so it holds through the solved pause and never hints at the answer.
+  const stage = dangerStage(left, maxLives(run, rules?.config));
+  const lastLife = stage === 'lastLife';
+  const animate = useSceneAnimate(play.word.id, left);
+  const reduced = useReduceMotion();
+  const { sceneStyle, signStyle } = useBeatMotion(beat, reduced);
   const rungs = rules ? ladderOf(rules) : ladder;
   const signAbove = sceneHeight < SIGN_INSIDE_MIN;
   const playing = run.status === 'playing';
@@ -72,7 +85,11 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
 
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
-  const sign = <LivesSign marks={marks} left={left} />;
+  const sign = (
+    <Animated.View style={signStyle}>
+      <LivesSign marks={marks} left={left} lastLife={lastLife} halo={reduced && Platform.OS === 'web'} />
+    </Animated.View>
+  );
   // In Adventure the header names the category of the word on screen.
   const category = themeCopy[play.word.category];
 
@@ -95,8 +112,9 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
         <Notice variant="strip" icon="cloudOff" title={unsaved.gameStripTitle} body={unsaved.gameStripBody} testID="unsaved-strip" />
       )}
 
-      <View
-        style={styles.sceneRegion}
+      <Animated.View
+        testID="scene-region"
+        style={[styles.sceneRegion, sceneStyle]}
         onLayout={(e: LayoutChangeEvent) => setSceneHeight(Math.round(e.nativeEvent.layout.height))}
       >
         {signAbove && sign}
@@ -108,9 +126,9 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           testID="game-scene"
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
-          <Scene marks={marks} />
+          <Scene marks={marks} stage={stage} animate={animate} />
         </SceneBox>
-      </View>
+      </Animated.View>
 
       <Tiles answer={answer} shown={shown} maxWidth={contentWidth} maxHeight={compact ? 104 : 160} />
 

@@ -11,6 +11,8 @@ import { AppState } from 'react-native';
 
 import { recovery, wordReplaced } from '@/copy/strings';
 import { ALPHABET, lettersOf } from '@/game/answer';
+import { UNDO } from '@/game/powerUps';
+import { livesLeft } from '@/game/run';
 import { seededRng } from '@/game/rng';
 import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
 import type { Difficulty, RunMode, RunScope, ThemeId } from '@/game/types';
@@ -37,7 +39,7 @@ jest.mock('expo-router', () => {
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
-  ImpactFeedbackStyle: { Medium: 'medium' },
+  ImpactFeedbackStyle: { Medium: 'medium', Heavy: 'heavy' },
 }));
 
 // A short ladder: the second word is the first boss round.
@@ -268,6 +270,109 @@ describe('a run through the hook', () => {
     expect(game(second).run!.current!.word.id).not.toBe('filmy-gone');
     await act(async () => game(second).dismissNotice());
     expect(game(second).notice).toBeNull();
+  });
+});
+
+describe('lives beats (#116)', () => {
+  const lives = (m: Mounted) => livesLeft(game(m).run!, game(m).doc!.rules.config);
+  /** Misses until `left` lives remain. */
+  async function missDownTo(m: Mounted, left: number) {
+    const letters = wrongLetters(m).filter((l) => !game(m).run!.current!.wrong.includes(l));
+    for (const l of letters.slice(0, lives(m) - left)) await press(m, l);
+  }
+  const buzzes = () => jest.mocked(Haptics.impactAsync).mock.calls.map(([style]) => style);
+  const nextMiss = (m: Mounted) => wrongLetters(m).find((l) => !game(m).run!.current!.wrong.includes(l))!;
+
+  it('fires lastLife once with the stronger buzz in place of the usual one, then fail', async () => {
+    const m = await mount(new FakeStorage());
+    await missDownTo(m, 2);
+    expect(game(m).beat).toBeNull();
+    jest.mocked(Haptics.impactAsync).mockClear();
+    await press(m, nextMiss(m));
+    expect(game(m).beat).toEqual({ kind: 'lastLife', n: 1 });
+    expect(buzzes()).toEqual(['heavy']);
+
+    await press(m, [...lettersOf(answerOf(m))][0]);
+    expect(game(m).beat).toEqual({ kind: 'lastLife', n: 1 });
+    await press(m, nextMiss(m));
+    expect(game(m).run!.status).toBe('over');
+    expect(game(m).beat).toEqual({ kind: 'fail', n: 2 });
+    expect(buzzes()).toEqual(['heavy', 'medium']);
+  });
+
+  it('gives relief on Undo and takes the next key at once', async () => {
+    const m = await mount(new FakeStorage());
+    await missDownTo(m, 1);
+    const key = nextMiss(m);
+    await act(async () => {
+      // No wait between the two: the relief beat holds nothing up.
+      await Promise.all([game(m).usePower(UNDO), game(m).press(key)]);
+    });
+    expect(game(m).run!.current!.wrong).toContain(key);
+    // Undo went 1 to 2 (relief), and the key then dropped back to 1.
+    expect(game(m).beat).toEqual({ kind: 'lastLife', n: 3 });
+  });
+
+  it('reports relief for Undo on its own', async () => {
+    const m = await mount(new FakeStorage());
+    await missDownTo(m, 1);
+    await act(async () => game(m).usePower(UNDO));
+    expect(lives(m)).toBe(2);
+    expect(game(m).beat).toEqual({ kind: 'relief', n: 2 });
+  });
+
+  it('has no beat or buzz on a remount or an app restart at one life', async () => {
+    const storage = new FakeStorage();
+    const first = await mount(storage);
+    await missDownTo(first, 1);
+    await first.hook.unmount();
+    jest.mocked(Haptics.impactAsync).mockClear();
+
+    const second = await mount(storage, { seed: 7 });
+    expect(lives(second)).toBe(1);
+    expect(game(second).beat).toBeNull();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+
+  it('adds no beat when a solved word is continued and lives come back', async () => {
+    jest.useFakeTimers();
+    const m = await mount(new FakeStorage());
+    await missDownTo(m, 1);
+    await solve(m);
+    expect(lives(m)).toBe(1);
+    const beat = game(m).beat;
+    await act(async () => jest.advanceTimersByTimeAsync(PAUSE));
+    await waitFor(() => expect(game(m).run!.status).toBe('playing'));
+    expect(lives(m)).toBe(3);
+    expect(game(m).beat).toBe(beat);
+  });
+
+  it('adds no beat for a boss win or the refilled next word', async () => {
+    jest.useFakeTimers();
+    const m = await mount(new FakeStorage());
+    await solve(m);
+    await act(async () => jest.advanceTimersByTimeAsync(PAUSE));
+    await waitFor(() => expect(game(m).run!.current!.isBoss).toBe(true));
+    await missDownTo(m, 1);
+    const beat = game(m).beat;
+    await solve(m);
+    expect(game(m).run!.status).toBe('milestone');
+    await act(async () => game(m).keepPlaying());
+    expect(lives(m)).toBe(9);
+    expect(game(m).beat).toBe(beat);
+  });
+
+  it('plays no fail beat when a lost run is opened again', async () => {
+    const storage = new FakeStorage();
+    const first = await mount(storage);
+    await missDownTo(first, 0);
+    expect(game(first).beat?.kind).toBe('fail');
+    await first.hook.unmount();
+
+    const second = await mount(storage);
+    await press(second, 'A');
+    expect(game(second).run!.status).toBe('over');
+    expect(game(second).beat).toBeNull();
   });
 });
 

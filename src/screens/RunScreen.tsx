@@ -120,6 +120,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
         powerEnabled={game.powerEnabled}
         onBack={home}
         saved={game.saved}
+        beat={game.beat}
       />
       <NoticeSheet
         theme={theme}

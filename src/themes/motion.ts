@@ -13,6 +13,23 @@ export const MOTION = Object.freeze({
   stampDropMs: 260,
   /** Under reduce motion, a pop or drop becomes a plain fade of this length. */
   reducedFadeMs: 150,
+  /** The last-life zoom on web: two beats, split by `LAST_LIFE_PULSE` (#116). */
+  pulseMs: 600,
+  /** The relief beat when lives come back on the word on screen. Keys stay live. */
+  reliefMs: 360,
+  /** The fail beat the scene art plays (#117). It must end by `FLOP_DELAY_MS`, when the flop screen appears. */
+  failBeatMs: 900,
 });
 
 export type MotionKey = keyof typeof MOTION;
+
+/** The steps of the last-life zoom, in order: the scale to reach, and the share of `pulseMs` it takes. */
+export const LAST_LIFE_PULSE: readonly { scale: number; share: number }[] = [
+  { scale: 1.05, share: 0.25 },
+  { scale: 1, share: 0.25 },
+  { scale: 1.03, share: 0.2 },
+  { scale: 1, share: 0.3 },
+];
+
+/** The opacity the lives sign fades up from on a relief beat. */
+export const RELIEF_FADE_FROM = 0.3;
