@@ -16,7 +16,8 @@
  * run), home-resume-prompt (the Resume / Start fresh sheet over the saved Filmy card),
  * home-resume-prompt-adventure (the same over the Adventure card) and home-unsaved (storage blocked, so the
  * saving-off notice shows). They are the design/screens/Modes-Home*.png states. "game" shoots the first word (<theme>-game) and the boss round that follows it
- * (<theme>-game-boss). "win" is the milestone screen, which shows the theme's win scene
+ * (<theme>-game-boss), then the last life (<theme>-game-last-life) and, for themes whose art changes with
+ * the danger stage, each stage on the way (<theme>-game-stage-6, -4 and -2 lives left). "win" is the milestone screen, which shows the theme's win scene
  * (design/screens/*Win.png). "challenge" covers its landing, game, solved and failed
  * states, plus the bad-link screen. The saved-run states: "recovery" is the recovery sheet
  * over the Classic route; "unsaved" is the game with storage blocked; "replaced" is the
@@ -46,6 +47,8 @@ const WIDTH = 390;
 const HEIGHTS = [844, 700];
 const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery', 'unsaved', 'replaced'];
 const SETTLE_MS = 700;
+/** Themes whose game art changes with the danger stage, so each stage is shot too. */
+const STAGED_THEMES = ['filmy'];
 /** Per-wait timeout, so a broken build fails in seconds rather than minutes. */
 const WAIT_MS = 10000;
 
@@ -371,8 +374,17 @@ class Shooter {
         await this.freshStorage();
         await this.open(`/play/${theme}`, 'game-screen');
         const answer = await this.currentAnswer();
-        // Six misses leave one of Classic's seven lives.
-        await this.press([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => !answer.includes(l)).slice(0, 6));
+        const wrong = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => !answer.includes(l));
+        // Of Classic's seven lives: calm at 6, uneasy at 4 and danger at 2.
+        let missed = 0;
+        for (const misses of STAGED_THEMES.includes(theme) ? [1, 3, 5] : []) {
+          await this.press(wrong.slice(missed, misses));
+          missed = misses;
+          await this.settle();
+          await this.shot(`${theme}-game-stage-${7 - misses}`);
+        }
+        // Six misses leave one life.
+        await this.press(wrong.slice(missed, 6));
         await this.page.waitForSelector(byTestId('lives-sign-last'));
         await this.settle();
         await this.shot(`${theme}-game-last-life`);
