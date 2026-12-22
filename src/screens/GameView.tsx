@@ -123,7 +123,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           artHeight={200}
           bg={theme.scene.game.bg}
           border={theme.scene.game.border}
-          label={theme.scenes.labels.game}
+          label={theme.scenes.gameLabelFor?.(stage) ?? theme.scenes.labels.game}
           testID="game-scene"
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
