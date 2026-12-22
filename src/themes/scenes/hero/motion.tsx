@@ -234,7 +234,8 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
 
 /**
  * A clock of its own for what moves under every stage (Filmy's sky, Cricket's ground), which a stage change
- * never restarts. `Clock` runs it, and `Move` moves the art's named parts that have a loop in `loops`.
+ * never restarts. `Clock` runs it, `Move` moves the art's named parts that have a loop in `loops`, and
+ * `useClock` hands the clock to a part drawn live (Tyohar's diya flames).
  */
 export function steadyClock(periodMs: number, loops: Readonly<Record<string, Loop>>) {
   const Context = createContext<StageClock | null>(null);
@@ -244,8 +245,10 @@ export function steadyClock(periodMs: number, loops: Readonly<Record<string, Loo
     return <Context.Provider value={clock}>{children}</Context.Provider>;
   }
 
+  const useClock = () => useContext(Context)!;
+
   function Move({ name, children }: { name: string; children: ReactNode }) {
-    const clock = useContext(Context)!;
+    const clock = useClock();
     const loop = loops[name];
     if (!loop) return <>{children}</>;
     return (
@@ -255,7 +258,7 @@ export function steadyClock(periodMs: number, loops: Readonly<Record<string, Loo
     );
   }
 
-  return { Clock, Move };
+  return { Clock, Move, useClock };
 }
 
 export interface StageChange<S> {

@@ -49,6 +49,15 @@ export const MOTION = Object.freeze({
   safarLastLifeLoopMs: 2400,
   valleyLoopMs: 24000,
   /**
+   * Tyohar's stage clocks (#223, design/source/TyoharStageMotion), and the one for its mohalla: the stars,
+   * windows, door, bulbs, kandeel and diya flames under every stage, which a stage change never restarts.
+   */
+  tyoharCalmLoopMs: 9600,
+  tyoharUneasyLoopMs: 4000,
+  tyoharDangerLoopMs: 3200,
+  tyoharLastLifeLoopMs: 2400,
+  mohallaLoopMs: 24000,
+  /**
    * Safar's toy train (#214): how long it takes to cross from just out of sight on one side to just out of
    * sight on the other, and the shortest and longest wait, picked at random, before it comes back.
    */

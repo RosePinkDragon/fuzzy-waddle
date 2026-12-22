@@ -1,0 +1,241 @@
+/**
+ * The Tyohar game scene by danger stage (#126, #223): the hero tied to the sutli bomb in the mohalla, with each
+ * stage's monkey and hero from the ported mockups. Each stage loops steadily and a stage change plays between
+ * two of them (design/source/TyoharStageMotion). The shared stage player draws it, over the mohalla's own clock
+ * (`Mohalla`). The diyas, fuse and spark follow every life, not only the stage. At `out` the last life stays on
+ * until the blast is built.
+ */
+import { createContext, memo, useContext, useState, type ComponentType } from 'react';
+
+import type { DangerStage } from '@/game/danger';
+import type { LifeMark } from '@/game/difficulty';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { MOTION } from '@/themes/motion';
+
+import type { SceneProps } from '../../types';
+import { DiyaRow } from '../DiyaRow';
+import { useStageChange, type Loop, type Offset } from '../hero/motion';
+import { drawn, useStages, type Drawn, type StagedScene } from '../hero/stages';
+import { Still, type MoveProps } from '../move';
+import * as P from '../ported';
+import { Fuse, FuseContext, Spark, sparkPlace, UNLIT } from './Fuse';
+import { mohalla } from './Mohalla';
+
+type Slot = 'tint' | 'monkey' | 'bomb' | 'hero' | 'effects' | 'spark';
+type Point = readonly [number, number];
+
+/** The bomb is the same in every stage; only its loop differs. */
+const bomb = P.TyoharCalmBombScene;
+
+const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
+  calm: { monkey: P.TyoharCalmMonkeyScene, bomb, hero: P.TyoharCalmHeroScene, label: P.TyoharCalmSceneLabel },
+  uneasy: {
+    monkey: P.TyoharUneasyMonkeyScene,
+    bomb,
+    hero: P.TyoharUneasyHeroScene,
+    spark: Spark,
+    label: P.TyoharUneasySceneLabel,
+  },
+  danger: {
+    monkey: P.TyoharDangerMonkeyScene,
+    bomb,
+    hero: P.TyoharDangerHeroScene,
+    effects: P.TyoharDangerEffectsScene,
+    spark: Spark,
+    label: P.TyoharDangerSceneLabel,
+  },
+  lastLife: {
+    tint: P.TyoharLastLifeTintScene,
+    monkey: P.TyoharLastLifeMonkeyScene,
+    bomb,
+    hero: P.TyoharLastLifeHeroScene,
+    effects: P.TyoharLastLifeEffectsScene,
+    spark: Spark,
+    label: P.TyoharLastLifeSceneLabel,
+  },
+};
+
+const swing = (rotate: number, pivot: Point, cycles = 1, offset = 0): Loop => ({ shape: 'swing', rotate, pivot, cycles, offset });
+const blink = (cycles: number): Loop => ({ shape: 'blink', opacity: -1, cycles });
+const bob = (dy: number, cycles: number): Loop => ({ shape: 'breathe', dy, cycles });
+/** Runs out, fading, and starts again. */
+const fly = (dx: number, dy: number, offset = 0): Loop => ({ shape: 'ramp', dx, dy, opacity: -1, cycles: 2, offset });
+/** Sweat, falling. */
+const drip = (dy: number): Loop => ({ shape: 'ramp', dy, opacity: -1, cycles: 2 });
+
+// Where his legs turn, and where he and the bomb rock.
+const HIPS: Point = [233, 127];
+const SEAT: Point = [232, 179];
+const flicker = (rotate: number, offset = 0): Loop => ({ shape: 'breathe', opacity: -0.5, rotate, pivot: [112, 178.5], cycles: 2, offset });
+
+/** The spark is one art moved along the fuse, so it loops the same in every lit stage. */
+const SPARK: Readonly<Record<string, Loop>> = {
+  glow: { shape: 'breathe', opacity: -0.5, cycles: 2 },
+  sparkA: flicker(12),
+  sparkB: flicker(-14, 0.5),
+  ember1: fly(-3, -9),
+  ember2: fly(4, -8, 0.5),
+};
+
+/** The keys are the mockups' `data-move` names. Pivots are in the art's coordinates. */
+export const TYOHAR_LOOPS: StagedScene<Slot>['loops'] = {
+  // He swings his legs, looks about and blinks, and the monkey bobs and tosses the twine roll.
+  calm: {
+    periodMs: MOTION.tyoharCalmLoopMs,
+    parts: {
+      upper: swing(1.6, HIPS, 3),
+      head: { ...swing(5, [232, 100], 3, 0.2), dx: 1 },
+      legL: swing(8, HIPS, 4),
+      legR: swing(-8, HIPS, 4, 0.15),
+      eyes: blink(3),
+      scarf: swing(6, [228, 103], 3),
+      monkey: bob(-1.6, 4),
+      mHead: swing(4, [287, 158], 3),
+      mArm: swing(8, [283, 162], 4),
+      mTail: swing(8, [295, 172], 4),
+      mEyes: blink(2),
+    },
+  },
+  // He leans in the twine to look, the monkey giggles and the spark spits embers.
+  uneasy: {
+    periodMs: MOTION.tyoharUneasyLoopMs,
+    parts: {
+      upper: swing(2.5, HIPS),
+      head: { shape: 'breathe', dx: -2, rotate: -5, pivot: [228, 101] },
+      legL: swing(6, HIPS),
+      scarf: swing(8, [233, 103], 2),
+      drops: drip(9),
+      mArm: swing(6, [47, 162], 2),
+      mHead: swing(4, [43, 158], 2),
+      monkey: bob(-2, 2),
+      mTail: swing(9, [35, 172], 2),
+      ...SPARK,
+    },
+  },
+  // He wriggles and kicks, the bomb rocks and the monkey sways.
+  danger: {
+    periodMs: MOTION.tyoharDangerLoopMs,
+    parts: {
+      hero: swing(2.5, SEAT, 2),
+      bomb: swing(2.5, SEAT, 2),
+      upper: swing(6, [234, 127], 2, 0.25),
+      head: swing(5, [245, 102], 2, 0.5),
+      legL: swing(12, HIPS, 2),
+      legR: swing(-12, HIPS, 2, 0.2),
+      scarf: swing(8, [240, 104], 2),
+      drops: drip(9),
+      wriggle: { shape: 'breathe', opacity: -1, cycles: 2 },
+      monkey: swing(2.5, [34, 180]),
+      mTail: swing(8, [27, 172], 2),
+      ...SPARK,
+    },
+  },
+  // He puffs at the spark and kicks, the bomb rocks and the kadhai lifts.
+  lastLife: {
+    periodMs: MOTION.tyoharLastLifeLoopMs,
+    parts: {
+      hero: swing(2, SEAT, 2),
+      bomb: swing(2, SEAT, 2),
+      head: { shape: 'breathe', dx: -2.5, rotate: -6, pivot: [227, 102], cycles: 2 },
+      legL: swing(10, HIPS, 2),
+      legR: swing(-10, HIPS, 2, 0.2),
+      scarf: swing(9, [233, 103], 2),
+      drops: drip(8),
+      blow: fly(-5, 5),
+      smoke: { shape: 'breathe', dy: -4, opacity: -0.5 },
+      shake: { shape: 'breathe', opacity: -0.8, cycles: 2 },
+      monkey: { shape: 'swing', dx: 0.8, cycles: 2 },
+      pot: bob(-2.4, 1),
+      mTail: swing(6, [22, 177]),
+      ...SPARK,
+    },
+  },
+};
+
+/** Where the monkey sits in each still: he runs from the bomb to the fuse to light it, then backs off. */
+const MONKEY: Record<Drawn, Point> = { calm: [288, 165], uneasy: [42, 165], danger: [34, 165], lastLife: [30, 167] };
+
+const run = (own: Drawn, other: Drawn): Offset => ({ dx: MONKEY[other][0] - MONKEY[own][0], dy: MONKEY[other][1] - MONKEY[own][1] });
+
+const TYOHAR: StagedScene<Slot> = {
+  id: 'tyohar',
+  stills: STILLS,
+  loops: TYOHAR_LOOPS,
+  partTravel: { monkey: run },
+  Move: Still,
+};
+
+/** What the scene is called to screen readers. */
+export function tyoharGameLabel(stage: DangerStage): string {
+  return STILLS[drawn(stage)].label;
+}
+
+const DiyaContext = createContext<Pick<SceneProps, 'marks' | 'animate'> & { reduced: boolean }>({
+  marks: [] as LifeMark[],
+  animate: false,
+  reduced: false,
+});
+
+/** The diyas read the lives themselves, so a lost life that keeps the stage leaves the art alone. */
+function Diyas() {
+  return <DiyaRow {...useContext(DiyaContext)} />;
+}
+
+function TyoharStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
+  const slot = useStages(TYOHAR, shown, animate, reduced);
+  return (
+    <>
+      {slot('tint')}
+      <Fuse />
+      {slot('monkey')}
+      {slot('bomb')}
+      {slot('hero')}
+      {slot('effects')}
+      {slot('spark')}
+    </>
+  );
+}
+
+/**
+ * Only the stage changes the picture, and `animate` matters only as it does, so a guess that keeps the stage
+ * doesn't re-render the art.
+ */
+const TyoharArt = memo(
+  function TyoharArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+    const reduced = useReduceMotion();
+    return (
+      <mohalla.Clock running={!reduced}>
+        <P.TyoharCalmSkyScene Move={mohalla.Move} />
+        <P.TyoharCalmLampsScene Move={mohalla.Move} />
+        <P.TyoharCalmStreetScene Move={mohalla.Move} />
+        <P.TyoharCalmStringScene Move={mohalla.Move} />
+        <Diyas />
+        <TyoharStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+      </mohalla.Clock>
+    );
+  },
+  (was, next) => was.stage === next.stage,
+);
+
+export function TyoharGame({ marks, stage, animate }: SceneProps) {
+  const reduced = useReduceMotion();
+  const place = sparkPlace(stage, marks.filter((m) => m === 'live').length);
+  const ms = (was: number, now: number) => {
+    if (reduced) return MOTION.reducedFadeMs;
+    return now > was ? MOTION.reliefMs : MOTION.stageChangeMs;
+  };
+  const change = useStageChange(place, animate, ms);
+  // Once the fuse is out again, the spark fades where it was.
+  const [lit, setLit] = useState(place === UNLIT ? 5 : place);
+  if (place !== UNLIT && place !== lit) setLit(place);
+  // While it runs on, the fuse ahead of it is not yet burnt. Running back, it is whole behind it at once.
+  const burntTo = Math.max(place, change.from ?? place);
+  const from = place === UNLIT || change.from === UNLIT ? null : change.from;
+  return (
+    <DiyaContext.Provider value={{ marks, animate, reduced }}>
+      <FuseContext.Provider value={{ burntTo, lit, from, ms: change.ms, reduced }}>
+        <TyoharArt stage={stage} animate={animate} />
+      </FuseContext.Provider>
+    </DiyaContext.Provider>
+  );
+}

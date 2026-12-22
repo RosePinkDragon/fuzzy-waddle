@@ -57,17 +57,18 @@ afterEach(() => {
 });
 
 describe('the game scene on a short screen', () => {
-  // Filmy's 3px border leaves 360px of art for 366 units; Safar's and Cricket's scenes have none.
+  // Filmy's 3px border leaves 360px of art for 366 units and Tyohar's 1px leaves 364; Safar and Cricket have none.
   it.each([
     ['filmy', 360],
     ['safar', 366],
     ['cricket', 366],
+    ['tyohar', 364],
   ] as const)('draws %s art tall enough to hold everything from row 74 down', async (id, width) => {
     await show(id);
     expect(keptHeights()).toEqual([expect.closeTo((126 * width) / 366, 5)]);
   });
 
-  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket'].includes(id)))('leaves %s cropping as before', async (id) => {
+  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket', 'tyohar'].includes(id)))('leaves %s cropping as before', async (id) => {
     await show(id);
     expect(keptHeights()).toEqual([]);
   });

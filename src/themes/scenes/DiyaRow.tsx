@@ -1,59 +1,84 @@
 /**
- * The diyas in the Tyohar game scene, one per mark (up to nine). They follow the lives sign: lit
- * for lives left, smoking for lives lost, and faint for pre-locked marks. A mark the sign doesn't
- * have draws no diya, so a 7-life run shows seven (the two end spots are left empty).
- * Positions and colours come from design/source/Tyohar.dc.html.
+ * The diyas in the Tyohar game scene, one per mark of the lives sign (#223): lit for lives left, smoking for
+ * lives lost, and faint for pre-locked marks. A run has seven spots and a challenge nine. A lost life's flame
+ * fades out. Shapes, colours and the seven spots come from design/source/TyoharCalm.dc.html; bowls and smoke
+ * are each one path, as there. It runs on the mohalla's clock (`tyohar/Mohalla`).
  */
-import { Circle, G, Path } from 'react-native-svg';
+import { Path } from 'react-native-svg';
 
 import type { LifeMark } from '@/game/difficulty';
+import { MOTION } from '@/themes/motion';
 
-const SPOTS: [number, number][] = [
-  [31, 126],
-  [69, 121],
-  [107, 117],
-  [145, 115],
-  [183, 114],
-  [221, 115],
-  [259, 117],
-  [297, 121],
-  [335, 126],
-];
+import { useStageChange } from './hero/motion';
+import { Fading, FLAME_LOOPS, mohalla } from './tyohar/Mohalla';
 
-function Lit() {
-  return (
-    <>
-      <Circle cx="0" cy="-12" r="14" fill="#FFC93C" opacity="0.18" />
-      <Path d="M0 -24 Q7 -12 0 -6 Q-7 -12 0 -24 Z" fill="#FFC93C" />
-      <Path d="M0 -18 Q3 -11 0 -8 Q-3 -11 0 -18 Z" fill="#FF6B1C" />
-      <Path d="M-13 -4 Q0 10 13 -4 Z" fill="#C8641E" />
-      <Path d="M-13 -4 H13" stroke="#E08A3A" strokeWidth="2" />
-    </>
-  );
+/** The foot of every flame and the rim of every bowl. */
+export const DIYA_Y = 131;
+
+/** Nine stand closer than seven, so the last one stays clear of the fuse and the bomb. */
+export const diyaX = (spot: number, count: number) => 16 + spot * (count > 7 ? 19.5 : 24.5);
+
+const n = (v: number) => Math.round(v * 100) / 100;
+const bowl = (x: number) => `M${n(x - 8)} ${DIYA_Y}Q${x} 144 ${n(x + 8)} 131z`;
+const smoke = (x: number) => `M${x} 129q-3 -4 0 -7q3 -3 0 -7`;
+const outerFlame = (x: number) => `M${x} 118.4Q${n(x + 5.46)} 126.8 ${x} 131Q${n(x - 5.46)} 126.8 ${x} 118.4z`;
+const innerFlame = (x: number) => `M${x} 123.8Q${n(x + 3.12)} 128.6 ${x} 131Q${n(x - 3.12)} 128.6 ${x} 123.8z`;
+
+const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+interface DiyaRowProps {
+  marks: LifeMark[];
+  /** False on mount and on a new word: show the marks as they are. */
+  animate?: boolean;
+  reduced?: boolean;
 }
 
-function Out({ smoke }: { smoke: boolean }) {
-  return (
-    <>
-      {smoke && <Path d="M0 -6 q-4 -6 0 -10 q4 -4 0 -10" fill="none" stroke="#B892CF" strokeWidth="2" opacity="0.7" />}
-      <Path d="M-13 -4 Q0 10 13 -4 Z" fill="#8A4A1E" />
-      <Path d="M-13 -4 H13" stroke="#A0602E" strokeWidth="2" />
-    </>
-  );
-}
+export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProps) {
+  const lit = (all: string) => all.split(',').filter((m) => m === 'live').length;
+  const { from, ms } = useStageChange(marks.join(), animate, (was, now) => {
+    if (reduced) return MOTION.reducedFadeMs;
+    return lit(now) > lit(was) ? MOTION.reliefMs : MOTION.stageChangeMs;
+  });
+  const before = from?.split(',');
+  const clock = mohalla.useClock();
+  const xs = marks.map((_, i) => diyaX(i, marks.length));
+  const where = (mark: LifeMark) => xs.filter((_, i) => marks[i] === mark);
+  const bowls = (mark: LifeMark) => where(mark).map(bowl).join('');
+  const full = bowls('live');
+  const used = bowls('used');
+  const locked = bowls('locked');
 
-export function DiyaRow({ marks }: { marks: LifeMark[] }) {
-  // Fewer marks than spots hides the spare spots at both ends, so the row stays centred on the rangoli.
-  const skip = Math.max(0, Math.floor((SPOTS.length - marks.length) / 2));
   return (
     <>
-      {SPOTS.map(([x, y], i) => {
-        const mark = marks[i - skip];
-        if (!mark) return null;
+      {!!full && <Path testID="diya-lit" d={full} fill="#E0772A" stroke="#1A0409" strokeWidth="1.2" {...ROUND} />}
+      {!!used && <Path testID="diya-used" d={used} fill="#85543A" stroke="#1A0409" strokeWidth="1.2" {...ROUND} />}
+      {!!locked && (
+        <Path testID="diya-locked" d={locked} fill="#85543A" stroke="#1A0409" strokeWidth="1.2" fillOpacity={0.35} strokeOpacity={0.35} {...ROUND} />
+      )}
+      {!!used && (
+        <mohalla.Move name="wisp">
+          <Path testID="diya-smoke" d={where('used').map(smoke).join('')} fill="none" stroke="#D9C2E8" strokeWidth="1.6" opacity="0.75" {...ROUND} />
+        </mohalla.Move>
+      )}
+      {marks.map((mark, i) => {
+        const live = mark === 'live';
+        const was = before?.[i] === 'live';
+        // A flame that has just gone out stays for as long as it fades.
+        if (!live && !was) return null;
+        const x = xs[i];
         return (
-          <G key={i} transform={`translate(${x} ${y})`} opacity={mark === 'locked' ? 0.35 : 1}>
-            {mark === 'live' ? <Lit /> : <Out smoke={mark === 'used'} />}
-          </G>
+          <Fading
+            key={i}
+            shown={live}
+            fading={before !== undefined && was !== live}
+            ms={ms}
+            clock={clock}
+            loop={{ ...FLAME_LOOPS[i % FLAME_LOOPS.length], pivot: [x, DIYA_Y] }}
+            testID={`diya-flame-${i}`}
+          >
+            <Path d={outerFlame(x)} fill="#FFB52E" stroke="#1A0409" strokeWidth="0.8" {...ROUND} />
+            <Path d={innerFlame(x)} fill="#FFF1B8" />
+          </Fading>
         );
       })}
     </>

@@ -50,6 +50,8 @@ jest.mock('@/themes/scenes/cricket/CricketFail', () => ({ CricketFlop: () => nul
 jest.mock('@/themes/scenes/cricket/CricketGround', () => ({ CricketStadium: () => null }));
 jest.mock('@/themes/scenes/safar/SafarGame', () => ({ SafarGame: () => null, safarGameLabel: () => '' }));
 jest.mock('@/themes/scenes/safar/SafarValley', () => ({ SafarBackdrop: () => null }));
+jest.mock('@/themes/scenes/tyohar/TyoharGame', () => ({ TyoharGame: () => null, tyoharGameLabel: () => '' }));
+jest.mock('@/themes/scenes/tyohar/Mohalla', () => ({ TyoharBackdrop: () => null }));
 
 jest.setTimeout(40000);
 
