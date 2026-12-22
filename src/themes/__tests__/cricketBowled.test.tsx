@@ -118,8 +118,9 @@ describe('the bowled beat', () => {
     for (const [a, b, c, d] of matrices) expect(a * d - b * c).toBeCloseTo(1);
   });
 
-  // A group with a paint of its own ignores its frame's, so on web every frame showed at once.
-  it('leaves a part that does not fade to take its frame\u2019s paint, so hidden frames stay hidden', async () => {
+  // A group with a paint of its own ignores its frame's, so on web every frame showed at once. The mock leaves
+  // animated props off the nodes: this reads the paint set as written, the next two what the worklets return.
+  it('gives a part that does not fade no paint of its own', async () => {
     const hook = await render(game('lastLife', false));
     await hook.rerender(game('out', true));
     const frames = drawn().filter((n) => /^cricket-bowled-(under|hero|ball)-\w+$/.test(String(n.props.testID)));
@@ -127,6 +128,32 @@ describe('the bowled beat', () => {
     for (const frame of frames) {
       for (const n of nodes(frame).slice(1)) expect(n.props.fillOpacity).toBeUndefined();
     }
+  });
+
+  it('shows only the first frame and the cast as the beat starts', async () => {
+    const hook = await render(game('lastLife', false));
+    clear();
+    await hook.rerender(game('out', true));
+    const painted = animatedPropsResults as { fillOpacity?: number }[];
+    // The first frame's under, hero and ball, and the four cast slots.
+    expect(painted.filter((p) => p.fillOpacity === 1)).toHaveLength(7);
+  });
+
+  it('hides the fallen helmet while reduce motion holds the first frame', async () => {
+    mockReduced = true;
+    const hook = await render(game('lastLife', false));
+    await hook.rerender(game('out', true));
+    const kit = drawn().find((n) => n.props.testID === 'cricket-bowled-kit-cast')!;
+    expect(nodes(kit).slice(1).some((n) => n.props.fillOpacity === 0)).toBe(true);
+  });
+
+  // Android draws every mounted shape each frame, the hidden ones too.
+  it('mounts no more than about 260 shapes', async () => {
+    const hook = await render(game('lastLife', false));
+    await hook.rerender(game('out', true));
+    const count = drawn().filter((n) => /^RNSVG(Path|Rect|Circle|Ellipse|Line)$/.test(n.type)).length;
+    expect(count).toBeGreaterThan(200);
+    expect(count).toBeLessThanOrEqual(260);
   });
 
   it('keeps the chase on the board until the ball hits, then says all out', async () => {
