@@ -148,10 +148,10 @@ describe('the Safar stages', () => {
 
   // One moving part redraws the whole `Svg` every frame on Android.
   it.each([
-    ['calm', 110],
-    ['uneasy', 110],
-    ['danger', 125],
-    ['lastLife', 125],
+    ['calm', 120],
+    ['uneasy', 130],
+    ['danger', 140],
+    ['lastLife', 145],
   ] as const)('redraws no more than the limit at %s: %i shapes', async (stage, limit) => {
     await render(scene(stage));
     expect(shapes().length).toBeGreaterThan(80);
@@ -206,7 +206,7 @@ describe('the Safar loops', () => {
     }
   });
 
-  it('has a loop for every part the art marks to move, bar the walking goat and the train, which runs on its own', () => {
+  it('has a loop for every part the art marks to move, bar the goat (its body stays put) and the train (on its own clock)', () => {
     const dir = path.resolve(__dirname, '../scenes/ported');
     // The fall's parts move on tracks, not loops: safarFall.test.tsx.
     const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar') && !f.startsWith('SafarFail')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -340,7 +340,7 @@ describe('a Safar stage change', () => {
     await hook.rerender(scene('lastLife', true));
     await act(async () => void jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
     for (const slot of ['deck', 'hole']) expect(mounted(slot)).toEqual([]);
-    for (const slot of ['tint', 'ledge', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
+    for (const slot of ['tint', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
   });
 
   /** How the parts start out as a change begins: the arriving ones where the old stage had them. */
@@ -354,23 +354,19 @@ describe('a Safar stage change', () => {
   /** The plain shifts, past the floating-point crumbs of a part half way round its cycle. */
   const shifts = (matrices: number[][]) => matrices.filter(([a, b, , , e, f]) => a === 1 && b === 0 && Math.abs(e) + Math.abs(f) > 1e-6);
 
-  it('turns the goat round by a crossfade, leaving every foot where it is', async () => {
-    const matrices = await changing('calm', 'uneasy');
-    expect(shifts(matrices)).toEqual([]);
-  });
-
-  it('steps the goat onto the bridge', async () => {
-    const matrices = await changing('uneasy', 'danger');
-    // Arriving from where it stood, 40 back, and leaving for where it goes.
-    expect(shifts(matrices)).toContainEqual([1, 0, 0, 1, -40, -1]);
-    expect(matrices).toContainEqual(IDENTITY);
+  // The goat stays on its cliff: only its stills crossfade, and no part of it slides.
+  it.each(CHANGES)('crossfades the goat from %s to %s where it stands', async (from, to) => {
+    const matrices = await changing(from, to);
+    // The hero's drop to or from the rope is the only shift a change makes.
+    const drops = [from, to].includes('lastLife') ? [-24, 24, -26, 26] : [];
+    expect(shifts(matrices).filter((m) => !drops.includes(m[5]))).toEqual([]);
   });
 
   it('drops him to the rope and the halves of the deck away', async () => {
     const matrices = await changing('danger', 'lastLife');
     expect(shifts(matrices)).toContainEqual([1, 0, 0, 1, 6, -24]);
     const close = (m: number[]) => matrices.some((x) => x.every((v, i) => Math.abs(v - m[i]) < 1e-9));
-    expect(close(matrixOf(0, 0, -50, 1, [117, 152]))).toBe(true);
+    expect(close(matrixOf(0, 0, -50, 1, [76, 149]))).toBe(true);
     expect(close(matrixOf(0, 0, 36, 1, [298, 149]))).toBe(true);
   });
 

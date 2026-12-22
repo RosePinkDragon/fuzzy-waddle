@@ -165,6 +165,10 @@ const layersAt = (t: number) => (
 const FRAMES = [0, 130, 320, 620, 990, 1200];
 /** Parts of a storyboard frame that the stages' valley and clouds draw, not the fall. */
 const BEHIND = ['backdrop', 'valley', 'lowcloud'];
+/** The flags and posts are the stages' own, drawn between the fall's layers. */
+const STAGES = [...BEHIND, 'flags', 'posts'];
+/** A frame without the planks that have left the bottom of the scene, which the app hides. */
+const inView = (body: string) => body.replace(/<g transform="translate\([\d.]+ 215\.0\)[^>]*data-move="plank\d">[\s\S]*?<\/g>/g, '');
 
 describe('the fall, frame by frame', () => {
   const frames = svgs('SafarFailBeat', 200);
@@ -185,9 +189,8 @@ describe('the fall, frame by frame', () => {
 
   it.each(FRAMES.map((t, i) => [t, i]))('at %i ms is the storyboard frame, shape for shape', async (t, i) => {
     await render(layersAt(t));
-    // The flags and posts are the stages' own, drawn between the layers.
-    const changing = mockupShapes(frames[i].body, [...BEHIND, 'flags', 'posts']);
-    expect(changing.length).toBeGreaterThan(60);
+    const changing = mockupShapes(inView(frames[i].body), STAGES);
+    expect(changing.length).toBeGreaterThan(50);
     expectSame(visible(screen.toJSON()), changing);
   });
 });
@@ -271,11 +274,25 @@ describe('the fall as it plays', () => {
     const shown = (slots: Slot[], t: number) =>
       slots.filter((slot) => Object.values(tracksOf(slot)).some((track) => poseOf(track, t).o === 1)).length;
     for (let t = 0; t <= FALL_MS; t += 5) {
-      expect([t, shown(['goatGnaw', 'goatBite', 'goatBack', 'goatPeer'], t)]).toEqual([t, 1]);
+      const goats = (['goatGnaw', 'goatStare'] as const).filter((slot) => poseOf(tracksOf(slot).goat, t).o === 1);
+      expect([t, goats.length]).toEqual([t, 1]);
       expect([t, shown(['railHeld', 'railSnapped', 'railHanging'], t)]).toEqual([t, 1]);
       expect([t, shown(['heroHang', 'bagFly', 'bagCaught'], t)]).toEqual([t, 1]);
       const hero = (['heroHang', 'heroRun', 'heroDrop'] as const).filter((slot) => poseOf(tracksOf(slot).hero, t).o === 1);
       expect([t, hero.length]).toEqual([t, t < 770 ? 1 : 0]);
+    }
+  });
+
+  // A settled matrix can be dropped on a later commit (`hero/motion`), so nothing may rest moved where it shows.
+  it('ends every part as it is drawn, or hidden', () => {
+    const still = { x: 0, y: 0, r: 0 };
+    for (const [slot, { tracks }] of layers) {
+      // His limbs are inside him, and go when he does.
+      if (tracks.hero && poseOf(tracks.hero, FALL_MS).o === 0) continue;
+      for (const [name, track] of Object.entries(tracks)) {
+        const pose = poseOf(track, FALL_MS);
+        if (pose.o !== 0) expect([slot, name, pose]).toEqual([slot, name, expect.objectContaining(still)]);
+      }
     }
   });
 
@@ -307,8 +324,8 @@ describe('the fall as it plays', () => {
       nodes(screen.toJSON())
         .filter((n) => new RegExp(`^safar-fall-\\w+-${suffix}$`).test(String(n.props.testID)))
         .flatMap((n) => visible(n));
-    expectSame(half('cast'), mockupShapes(frames[0].body, [...BEHIND, 'flags', 'posts']));
-    expectSame(half('end'), mockupShapes(frames[5].body, [...BEHIND, 'flags', 'posts']));
+    expectSame(half('cast'), mockupShapes(frames[0].body, STAGES));
+    expectSame(half('end'), mockupShapes(inView(frames[5].body), STAGES));
   });
 
   // Android draws every mounted shape each frame, the hidden ones too.
@@ -323,9 +340,17 @@ describe('the fall as it plays', () => {
 describe('a lost run, still', () => {
   it('is the last frame, flags and posts too, with nothing animated', async () => {
     await render(beat(false));
-    expectSame(visible(screen.toJSON()), mockupShapes(svgs('SafarFailBeat', 200)[5].body, BEHIND));
+    expectSame(visible(screen.toJSON()), mockupShapes(inView(svgs('SafarFailBeat', 200)[5].body), BEHIND));
     expect(animations()).toEqual([]);
     expect(animatedPropsResults).toEqual([]);
+  });
+
+  // Through the scene, so a run lost before it was reopened never replays the fall.
+  it('is that frame on the game scene too, with no fall to play', async () => {
+    await render(scene('out', false));
+    expectSame(visible(screen.toJSON()), mockupShapes(inView(svgs('SafarFailBeat', 200)[5].body), ['backdrop']));
+    expect(mounted()).toEqual([]);
+    expect(animations().filter((a) => a.duration === FALL_MS)).toEqual([]);
   });
 
   it('is the flop mockup on the flop screen, shape for shape, with the train parked', async () => {
@@ -338,7 +363,7 @@ describe('a lost run, still', () => {
     const [flop] = svgs('SafarFlop', 220);
     // The app draws the whole still gorge, then what moves in it. The mockup interleaves them.
     const sorted = (shapes: Shape[]) => [...shapes].sort((a, b) => `${a.what} ${a.at}`.localeCompare(`${b.what} ${b.at}`));
-    expectSame(sorted(visible(screen.toJSON())), sorted(mockupShapes(flop.body)));
+    expectSame(sorted(visible(screen.toJSON())), sorted(mockupShapes(inView(flop.body))));
     expect(animatedPropsResults).toEqual([]);
     expect(THEMES.safar.scenes.labels.lose).toBe(flop.label);
   });

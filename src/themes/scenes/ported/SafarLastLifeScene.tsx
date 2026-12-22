@@ -16,15 +16,15 @@ export function SafarLastLifeFriendsScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="palA">
-        <Path d="M318 138h3v8h-3zM323 138h3v8h-3z" fill="#2F4A80" />
-        <Path d="M317 126h10v12h-10z" fill="#E2402F" />
-        <Path d="M313 120h3v7h2v3h-5zM328 120h3v10h-5v-3h2zM315 117h3v3h-3zM326 117h3v3h-3zM318 116h8v10h-8z" fill="#C99A6B" />
-        <Path d="M317 114h10v4h-10z" fill="#2A1A1A" />
+        <Path d="M311 138h3v8h-3zM316 138h3v8h-3z" fill="#2F4A80" />
+        <Path d="M310 126h10v12h-10z" fill="#E2402F" />
+        <Path d="M306 120h3v7h2v3h-5zM321 120h3v10h-5v-3h2zM308 117h3v3h-3zM319 117h3v3h-3zM311 116h8v10h-8z" fill="#C99A6B" />
+        <Path d="M310 114h10v4h-10z" fill="#2A1A1A" />
         <Path d="M351 138h3v8h-3zM356 138h3v8h-3z" fill="#3A2A2A" />
         <Path d="M350 126h10v12h-10z" fill="#5FA8F0" />
         <Path d="M346 120h3v7h2v3h-5zM361 120h3v10h-5v-3h2zM348 117h3v3h-3zM359 117h3v3h-3zM351 116h8v10h-8z" fill="#A8764A" />
         <Path d="M350 114h10v4h-10zM352 111h7v3h-7z" fill="#F5A524" />
-        <Path d="M319 119h2v2h-2zM323 119h2v2h-2zM320 123h4v2h-4zM352 119h2v2h-2zM356 119h2v2h-2zM353 123h4v2h-4z" fill="#1A0409" />
+        <Path d="M312 119h2v2h-2zM316 119h2v2h-2zM313 123h4v2h-4zM352 119h2v2h-2zM356 119h2v2h-2zM353 123h4v2h-4z" fill="#1A0409" />
       </Move>
       <Move name="palB">
         <Path d="M334 138h3v8h-3zM339 138h3v8h-3z" fill="#5A3A7A" />
@@ -37,26 +37,17 @@ export function SafarLastLifeFriendsScene({ Move = Still }: MoveProps) {
   );
 }
 
-export function SafarLastLifeLedgeScene() {
-  return (
-    <>
-      <Path d="M70 113L116 151" fill="none" stroke="#A9773C" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M76 149L117 152" fill="none" stroke="#1A0409" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M76 149L117 152" fill="none" stroke="#EBC07A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M77.69 147.02L88.67 147.79A1.2 1.2 0 0 1 89.78 149.07L89.57 152.06A1.2 1.2 0 0 1 88.29 153.18L77.32 152.41A1.2 1.2 0 0 1 76.2 151.13L76.41 148.14A1.2 1.2 0 0 1 77.69 147.02ZM91.69 148.02L102.67 148.79A1.2 1.2 0 0 1 103.78 150.07L103.57 153.06A1.2 1.2 0 0 1 102.29 154.18L91.32 153.41A1.2 1.2 0 0 1 90.2 152.13L90.41 149.14A1.2 1.2 0 0 1 91.69 148.02ZM105.69 149.02L116.67 149.79A1.2 1.2 0 0 1 117.78 151.07L117.57 154.06A1.2 1.2 0 0 1 116.29 155.18L105.32 154.41A1.2 1.2 0 0 1 104.2 153.13L104.41 150.14A1.2 1.2 0 0 1 105.69 149.02Z" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      <Path d="M78.78 150.11L86.16 150.62M92.78 151.11L100.16 151.62M106.78 152.11L114.16 152.62" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  );
-}
-
 export function SafarLastLifeWreckLScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="wreckL">
-        <Path d="M117 152Q125 168 138 188" fill="none" stroke="#1A0409" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M117 152Q125 168 138 188" fill="none" stroke="#EBC07A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M125.82 163.95L120.93 153.92A1.2 1.2 0 0 0 119.32 153.36L116.62 154.68A1.2 1.2 0 0 0 116.07 156.28L121.13 166.65ZM131.92 174.32L126.5 164.94A1.2 1.2 0 0 0 124.86 164.5L122.26 166A1.2 1.2 0 0 0 121.83 167.64L127.43 177.35ZM133.08 174.99L139.23 184.11A1.2 1.2 0 0 1 138.91 185.77L136.42 187.45A1.2 1.2 0 0 1 134.75 187.13L128.6 178.01A1.2 1.2 0 0 1 128.93 176.34L131.41 174.66A1.2 1.2 0 0 1 133.08 174.99Z" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-        <Path d="M118.8 156.4L122.04 163.05M124.55 167.56L128.25 173.97M131.32 177.74L135.46 183.88" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+        <G transform="translate(374 0) scale(-1 1)">
+          <Path d="M298 149Q276 164 258 188" fill="none" stroke="#1A0409" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M298 149Q276 164 258 188" fill="none" stroke="#EBC07A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M285.12 155.54L293.54 148.47A1.2 1.2 0 0 1 295.23 148.62L297.16 150.92A1.2 1.2 0 0 1 297.01 152.61L288.59 159.68A1.2 1.2 0 0 1 286.9 159.53L284.97 157.23A1.2 1.2 0 0 1 285.12 155.54ZM274.17 164.75L282.35 157.39A1.2 1.2 0 0 1 284.04 157.48L286.05 159.71A1.2 1.2 0 0 1 285.96 161.4L277.79 168.76A1.2 1.2 0 0 1 276.09 168.67L274.08 166.44A1.2 1.2 0 0 1 274.17 164.75ZM263.39 175.35L270.75 167.17A1.2 1.2 0 0 1 272.44 167.08L274.67 169.09A1.2 1.2 0 0 1 274.76 170.79L267.4 178.96A1.2 1.2 0 0 1 265.71 179.05L263.48 177.04A1.2 1.2 0 0 1 263.39 175.35ZM256.12 187.64L261.29 177.92A1.2 1.2 0 0 1 262.91 177.43L265.56 178.84A1.2 1.2 0 0 1 266.05 180.46L260.89 190.17A1.2 1.2 0 0 1 259.27 190.67L256.62 189.26A1.2 1.2 0 0 1 256.12 187.64Z" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
+          <Path d="M288.04 157.01L293.71 152.25M277.15 166.11L282.65 161.16M259.38 187.9L262.86 181.36" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M266.4 172L269.37 171.99L268.78 174.14L270.93 174.74" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </G>
       </Move>
     </>
   );
@@ -80,14 +71,17 @@ export function SafarLastLifeRailScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="rail">
-        <Path d="M70 111L126 116" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M70 111L126 116" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M126 116L148 117" fill="none" stroke="#1A0409" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M126 116L148 117" fill="none" stroke="#FFF4DC" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M148 117 L161 118 L211 118 L304 111" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M148 117 L161 118 L211 118 L304 111" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M128 116l3.2 -6M128 116l-2.4000000000000004 -5M131 117l4.0 5M126 117l-3.2 5M129 117l0.8 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M146 117l-3.6 -6M146 117l2.7 -5M149 118l-4.5 5M144 118l3.6 5M147 118l-0.9 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M45 106L64 118" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M45 106L64 118" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M64 118L90 118" fill="none" stroke="#1A0409" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M64 118L90 118" fill="none" stroke="#FFF4DC" strokeWidth="1.0" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90 118L211 118L329 106" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90 118L211 118L329 106" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90.0 118.0l5 -6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90.0 118.0l1 -7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90.0 118.0l-4 -5" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90.0 118.0l4 6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M90.0 118.0l-2 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </Move>
     </>
   );
@@ -97,25 +91,36 @@ export function SafarLastLifeGoatScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="goat">
-        <G transform="translate(92 150) scale(1.12 1.12)">
+        <G transform="translate(26 146) scale(1.12 1.12)">
           <Move name="tail">
             <Path d="M-14 -24q-7 -3 -7 -10q5 1 9 7z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
           </Move>
           <Path d="M-10 -12L-11 -1M-5 -12V-1M7 -12V-1M12 -12L13 -1" fill="none" stroke="#1A0409" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M-10 -12L-11 -2M-5 -12V-2M7 -12V-2M12 -12L13 -2" fill="none" stroke="#A8703C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <G transform="rotate(10 11 -22)">
+          <G transform="rotate(12 11 -22)">
             <Move name="gHead">
               <Path d="M4 -22L13 -40L23 -31L16 -14z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
               <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#1A0409" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
               <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#F1E3C0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-              <Move name="jaw">
-                <Path d="M19 -31h11v2.5q0 2 -3 2h-7z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
-                <Path d="M20 -27h6l-3 11z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1" />
-              </Move>
+              <G transform="translate(0 4)">
+                <Move name="jaw">
+                  <Path d="M19 -31h11v2.5q0 2 -3 2h-7z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
+                  <Path d="M20 -27h6l-3 11z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1" />
+                </Move>
+              </G>
               <Path d="M12 -39q2 -5 8 -4q6 1 12 8q1 4 -2 5h-12q-6 -3 -6 -9z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
               <Path d="M13 -39l-7 0q2 4 6 3.5z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
               <Circle cx="20.5" cy="-37.5" r="2.6" fill="#FFE27A" stroke="#1A0409" strokeWidth="1" />
               <Rect x="18.7" y="-38.2" width="3.6" height="1.5" fill="#1A0409" />
+              <Path d="M20 -32.5h11.5v6h-10z" fill="#6B1626" stroke="#1A0409" strokeWidth="1" />
+              <Path d="M22 -29L34 -28.5" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M22 -29L34 -28.5" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
+              <Rect x="24" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
+              <Rect x="27.2" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
+              <Path d="M34 -28.5l6 -6" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M34 -28.5l8 -2.5" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M34 -28.5l7 5" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M34 -28.5l3 7" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
               <Circle cx="30" cy="-33.5" r="0.9" fill="#1A0409" />
               <Path d="M16.5 -41 l6 1.2" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </Move>

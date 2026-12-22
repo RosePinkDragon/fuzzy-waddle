@@ -38,7 +38,7 @@ function drsFrame(name, frame, parts, under) {
 function fallFrame(at, name, parts, unposed) {
   return { source: 'SafarFailBeat', frame: `Safar fail frame at ${at} ms:`, name, parts, unposed };
 }
-const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7'];
+const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
 const LIMBS = ['legL', 'legR', 'armL', 'armR'];
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
@@ -90,16 +90,17 @@ const SCENES = [
   {
     source: 'SafarLastLife',
     name: 'SafarLastLife',
-    parts: ['tint', 'friends', 'ledge', 'wreckL', 'wreckR', 'rail', 'goat', 'hero', 'effects'],
+    parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'goat', 'hero', 'effects'],
   },
   { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'goat', 'hero'] },
   // The fall (#215): what changes in it, each variant from the first frame that has it. The valley, flags, posts,
   // low cloud and last-life tint are the stages'. SafarFlop is the last frame 20 units lower under more sky, so
   // only that sky and its label are ported.
-  fallFrame(0, 'SafarFailHang', ['friends', 'ledge', 'wreckL', 'wreckR', 'planks', 'hero'], PLANKS),
-  fallFrame(130, 'SafarFailSnap', ['rail', 'goat', 'snap', 'bag', 'hero'], ['rail', 'goat', 'bag', 'hero', ...LIMBS]),
-  fallFrame(620, 'SafarFailDrop', ['goat', 'hero'], ['hero', ...LIMBS]),
-  fallFrame(1200, 'SafarFailOut', ['rail', 'goat', 'bag', 'ghost']),
+  // The wrecks come from the last frame, turned as they hang: their tracks end at no move.
+  fallFrame(0, 'SafarFailHang', ['friends', 'planks', 'hero'], PLANKS),
+  fallFrame(130, 'SafarFailSnap', ['rail', 'goat', 'snap', 'bag', 'hero'], ['rail', 'gHead', 'bag', 'hero', ...LIMBS]),
+  fallFrame(620, 'SafarFailDrop', ['hero'], ['hero', ...LIMBS]),
+  fallFrame(1200, 'SafarFailOut', ['wreckL', 'wreckR', 'rail', 'bag', 'ghost']),
   { source: 'SafarFlop', name: 'SafarFlop', parts: ['headroom'] },
   { source: 'SafarWin', name: 'SafarWin' },
   { source: 'Tyohar', name: 'Tyohar' },

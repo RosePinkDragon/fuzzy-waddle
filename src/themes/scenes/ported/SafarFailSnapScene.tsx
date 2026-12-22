@@ -7,10 +7,18 @@ import { Still, type MoveProps } from '../move';
 export function SafarFailSnapRailScene({ Move = Still }: MoveProps) {
   return (
     <>
+      <Move name="railL">
+        <Path d="M45 106L53 113" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M45 106L53 113" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </Move>
       <Move name="rail">
-        <Path d="M304 111 L211 117" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M304 111 L211 117" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211 117l-4 -6M211 117l3 -5M214 118l-5 5M209 118l4 5M212 118l-1 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M329 106L211 117" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M329 106L211 117" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l-5 -6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l-1 -7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l4 -5" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l-4 6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l2 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </Move>
     </>
   );
@@ -20,31 +28,36 @@ export function SafarFailSnapGoatScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="goat">
-        <G transform="translate(92 150) scale(1.12 1.12)">
+        <G transform="translate(26 146) scale(1.12 1.12)">
           <Move name="tail">
             <Path d="M-14 -24q-7 -3 -7 -10q5 1 9 7z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
           </Move>
           <Path d="M-10 -12L-11 -1M-5 -12V-1M7 -12V-1M12 -12L13 -1" fill="none" stroke="#1A0409" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M-10 -12L-11 -2M-5 -12V-2M7 -12V-2M12 -12L13 -2" fill="none" stroke="#A8703C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <G transform="rotate(-14 11 -22)">
+          <G transform="rotate(4 11 -22)">
             <Move name="gHead">
               <Path d="M4 -22L13 -40L23 -31L16 -14z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
               <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#1A0409" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
               <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#F1E3C0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-              <Move name="jaw">
-                <Path d="M19 -31h11v2.5q0 2 -3 2h-7z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
-                <Path d="M20 -27h6l-3 11z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1" />
-              </Move>
+              <G transform="translate(0 4)">
+                <Move name="jaw">
+                  <Path d="M19 -31h11v2.5q0 2 -3 2h-7z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
+                  <Path d="M20 -27h6l-3 11z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1" />
+                </Move>
+              </G>
               <Path d="M12 -39q2 -5 8 -4q6 1 12 8q1 4 -2 5h-12q-6 -3 -6 -9z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
               <Path d="M13 -39l-7 0q2 4 6 3.5z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
               <Circle cx="20.5" cy="-37.5" r="2.6" fill="#FFE27A" stroke="#1A0409" strokeWidth="1" />
               <Circle cx="20.5" cy="-37.5" r="1" fill="#1A0409" />
+              <Path d="M20 -32.5h11.5v6h-10z" fill="#6B1626" stroke="#1A0409" strokeWidth="1" />
+              <Path d="M22 -29L34 -28.5" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M22 -29L34 -28.5" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
+              <Rect x="24" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
+              <Rect x="27.2" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
+              <Path d="M34 -28.5Q39 -24 36 -16T39 -8" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M34 -28.5Q39 -24 36 -16T39 -8" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M39 -8l-3 4M39 -8l1 5M39 -8l4 3" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
               <Circle cx="30" cy="-33.5" r="0.9" fill="#1A0409" />
-              <Move name="bite">
-                <Path d="M31 -31Q38 -26 36 -17T41 -8" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-                <Path d="M31 -31Q38 -26 36 -17T41 -8" fill="none" stroke="#EBC07A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <Path d="M41 -8l3 4M41 -8l-1 5M41 -8l5 1" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-              </Move>
             </Move>
           </G>
           <Rect x="-16" y="-27" width="32" height="17" rx="8" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
@@ -59,7 +72,7 @@ export function SafarFailSnapSnapScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="snap">
-        <Polygon points="148.8,118.4 142.0,119.4 143.6,126.0 138.1,121.9 134.6,127.8 133.6,121.0 127.0,122.6 131.1,117.1 125.2,113.6 132.0,112.6 130.4,106.0 135.9,110.1 139.4,104.2 140.4,111.0 147.0,109.4 142.9,114.9" fill="#FFE9A0" />
+        <Polygon points="83.8,120.4 77.0,121.4 78.6,128.0 73.1,123.9 69.6,129.8 68.6,123.0 62.0,124.6 66.1,119.1 60.2,115.6 67.0,114.6 65.4,108.0 70.9,112.1 74.4,106.2 75.4,113.0 82.0,111.4 77.9,116.9" fill="#FFE9A0" />
       </Move>
     </>
   );

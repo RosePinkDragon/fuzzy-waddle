@@ -1,6 +1,6 @@
 /**
  * Safar's fall (#215): design/source/SafarFailBeat on the frame player, with the in-between motion of the
- * approved preview. The goat bites through the last thread, the planks and his bag fly, he runs on thin air
+ * approved preview. The goat on the cliff bites through the last thread, the planks and his bag fly, he runs on thin air
  * and drops straight out of sight, and his ghost rises. It ends as `flopDelayMs('safar')` does, and the flop
  * screen is the last frame 20 units lower (design/source/SafarFlop), so a run that was already lost shows
  * that frame still. Everything moves at full size: nothing is scaled.
@@ -41,13 +41,17 @@ const hops = (first: number, second: number): Track => ({
   ],
 });
 
-/** A plank is drawn at the origin: it starts where the last life left it and spins away under the scene. */
+/**
+ * A plank is drawn at the origin: it starts where the last life left it and spins away under the scene. Once
+ * out of view it is hidden, so it never settles on show away from where it is drawn (`../hero/motion`).
+ */
 function plank(x: [number, number], y: [number, number, number], r: [number, number], apex: number, gone: number): ChannelTrack {
   return {
     channels: {
       x: [[100, x[0]], [gone, x[1]]],
       y: [[100, y[0]], [apex, y[1], 'out'], [gone, y[2], 'in']],
       r: [[100, r[0]], [gone, r[1]]],
+      o: during(0, gone),
     },
   };
 }
@@ -102,30 +106,36 @@ function Dust({ Move = Still }: MoveProps) {
   );
 }
 
+/** The rope that whips free, post to goat (`railL`), stays in every rope from the snap on. */
+const rope = (from: number, until: number | undefined, track: ChannelTrack): Tracks => ({
+  railL: { channels: { o: during(from, until) } },
+  rail: { pivot: track.pivot, channels: { ...track.channels, o: during(from, until) } },
+});
+const ROPE_POST = [329, 106] as const;
+const NECK = [11, -22] as const;
+
 /**
  * What changes in the fall, in drawing order. A part that looks different later is a layer of its own, and
- * its track shows one at a time.
+ * its track shows one at a time. The wrecks are drawn as they end up hanging, so their turns count down to 0.
  */
 export const FALL_LAYERS = {
   // The last life's red sky fades as he goes.
   tint: { Art: Tint, tracks: { tint: { keys: [[700, {}], [950, { o: 0 }]] } } },
-  friends: { Art: P.SafarFailHangFriendsScene, tracks: { palA: hops(100, 520), palB: hops(130, 560), palC: hops(160, 600) } },
-  ledge: { Art: P.SafarFailHangLedgeScene, tracks: {} },
   wreckL: {
-    Art: P.SafarFailHangWreckLScene,
+    Art: P.SafarFailOutWreckLScene,
     tracks: {
       wreckL: {
-        pivot: [117, 152],
-        keys: [[100, {}], [240, { r: -26 }, 'out'], [430, { r: 38 }, 'inOut'], [640, { r: 20 }, 'inOut'], [900, { r: 24 }, 'inOut']],
+        pivot: [76, 149],
+        keys: [[100, { r: -30 }], [250, { r: -54 }, 'out'], [450, { r: 14 }, 'inOut'], [660, { r: -4 }, 'inOut'], [900, {}, 'inOut']],
       },
     },
   },
   wreckR: {
-    Art: P.SafarFailHangWreckRScene,
+    Art: P.SafarFailOutWreckRScene,
     tracks: {
       wreckR: {
         pivot: [298, 149],
-        keys: [[100, {}], [250, { r: 24 }, 'out'], [450, { r: -44 }, 'inOut'], [660, { r: -26 }, 'inOut'], [900, { r: -30 }, 'inOut']],
+        keys: [[100, { r: 30 }], [250, { r: 54 }, 'out'], [450, { r: -14 }, 'inOut'], [660, { r: 4 }, 'inOut'], [900, {}, 'inOut']],
       },
     },
   },
@@ -133,41 +143,29 @@ export const FALL_LAYERS = {
   railHeld: { Art: P.SafarLastLifeRailScene, tracks: { rail: { channels: { o: during(0, 100), y: [[0, 0], [100, 2, 'in']] } } } },
   railSnapped: {
     Art: P.SafarFailSnapRailScene,
-    tracks: { rail: { pivot: [304, 111], channels: { o: during(100, 520), r: [[100, 0], [230, 24, 'out'], [520, -88, 'in']] } } },
+    tracks: rope(100, 520, { pivot: ROPE_POST, channels: { r: [[100, 0], [230, 14, 'out'], [520, -54, 'in']] } }),
   },
   railHanging: {
     Art: P.SafarFailOutRailScene,
-    tracks: {
-      rail: { pivot: [304, 111], channels: { o: during(520), r: [[520, -10], [660, 7, 'out'], [800, -2, 'inOut'], [900, 0, 'inOut']] } },
-    },
+    tracks: rope(520, undefined, { pivot: ROPE_POST, channels: { r: [[520, -4], [660, 3, 'out'], [800, -1, 'inOut'], [900, 0, 'inOut']] } }),
   },
-  // The goat bites through, rears back and peers down.
-  goatGnaw: { Art: P.SafarLastLifeGoatScene, tracks: { goat: { pivot: [92, 150], channels: { o: during(0, 100), r: [[0, 0], [100, -5, 'in']] } } } },
-  goatBite: {
+  friends: { Art: P.SafarFailHangFriendsScene, tracks: { palA: hops(100, 520), palB: hops(130, 560), palC: hops(160, 600) } },
+  // The goat stays on its cliff: it gnaws through the rope, then stares with it in its teeth.
+  goatGnaw: { Art: P.SafarLastLifeGoatScene, tracks: { goat: { channels: { o: during(0, 100) } } } },
+  goatStare: {
     Art: P.SafarFailSnapGoatScene,
     tracks: {
-      goat: {
-        pivot: [80, 150],
-        channels: { o: during(100, 330), r: [[100, -6], [190, -20, 'out'], [330, 0, 'in']], x: [[100, 0], [330, -6, 'out']] },
-      },
-    },
-  },
-  goatBack: { Art: P.SafarFailDropGoatScene, tracks: { goat: { pivot: [86, 150], channels: { o: during(330, 640) } } } },
-  goatPeer: {
-    Art: P.SafarFailOutGoatScene,
-    tracks: {
-      goat: {
-        pivot: [90, 150],
-        channels: { o: during(640), x: [[640, -4], [750, 0, 'out']], r: [[640, -6], [750, 3, 'out'], [880, 0, 'inOut']] },
-      },
+      goat: { channels: { o: during(100) } },
+      gHead: { pivot: NECK, channels: { r: [[100, 8], [190, -12, 'out'], [330, 3, 'inOut'], [460, 0, 'inOut']] } },
     },
   },
   planks: {
     Art: P.SafarFailHangPlanksScene,
     tracks: {
-      plank1: plank([121, 118], [160, 92, 215], [64, -316], 318.4, 620),
-      plank2: plank([127, 150], [171, 74, 215], [60, 480], 328.9, 645),
-      plank3: plank([134, 136], [181, 112, 215], [56, -324], 339.4, 670),
+      plank1: plank([83, 90], [154, 92, 215], [40, -340], 318.4, 620),
+      plank2: plank([94, 112], [163, 74, 215], [42, 462], 328.9, 645),
+      plank3: plank([105, 130], [173, 112, 215], [48, -332], 339.4, 670),
+      plank8: plank([113, 124], [184, 100, 215], [62, 442], 349.9, 695),
       plank4: plank([291, 262], [154, 70, 215], [-40, 380], 349.9, 695),
       plank5: plank([280, 238], [163, 96, 215], [-42, -422], 360.4, 720),
       plank6: plank([269, 216], [173, 80, 215], [-48, 372], 370.9, 745),
@@ -234,7 +232,7 @@ const FALL: FrameBeat<'beat', Slot> = {
 interface SafarFailProps {
   animate: boolean;
   reduced: boolean;
-  /** The stages' prayer flags, which hang between the friends and the ledge. */
+  /** The stages' prayer flags, which hang between the sky's tint and the ropes. */
   flags: ReactNode;
 }
 
@@ -245,7 +243,7 @@ export function SafarFail({ animate, reduced, flags }: SafarFailProps) {
       {layers.map(([name]) => (
         <G key={name}>
           {slot(name)}
-          {name === 'friends' && flags}
+          {name === 'tint' && flags}
           {name === 'railHanging' && <P.SafarCalmPostsScene />}
         </G>
       ))}
