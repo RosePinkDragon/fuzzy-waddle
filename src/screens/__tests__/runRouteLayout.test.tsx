@@ -40,7 +40,13 @@ jest.mock('@/screens/RunScreen', () => {
 // The themes come in with the routes, and Filmy's scene animates. `expo-router/testing-library` swaps the
 // repo's Reanimated stand-in for one that loads as `{}` here, and no scene is drawn, so it is stubbed.
 jest.mock('@/themes/scenes/filmy/FilmyGame', () => ({ FilmyGame: () => null, filmyGameLabel: () => '' }));
-jest.mock('@/themes/scenes/cricket/CricketGame', () => ({ CricketGame: () => null, cricketGameLabel: () => '' }));
+jest.mock('@/themes/scenes/cricket/CricketGame', () => ({
+  CricketGame: () => null,
+  cricketGameLabel: () => '',
+  cricketLoseLabel: () => '',
+  cricketStatus: () => null,
+}));
+jest.mock('@/themes/scenes/cricket/CricketFail', () => ({ CricketFlop: () => null }));
 jest.mock('@/themes/scenes/cricket/CricketGround', () => ({ CricketStadium: () => null }));
 
 jest.setTimeout(40000);

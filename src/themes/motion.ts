@@ -62,5 +62,14 @@ export const FAIL_BEAT = Object.freeze([
   { frame: 'gone', share: 1 / 6 },
 ] as const);
 
+/** Cricket's bowled beat (#204, design/source/CricketFailBeat): the same shares of `failBeatMs` as Filmy's. */
+export const CRICKET_FAIL_BEAT = Object.freeze([
+  { frame: 'miss', share: 1 / 6 },
+  { frame: 'hit', share: 0.3 },
+  { frame: 'land', share: 0.2 },
+  { frame: 'dazed', share: 1 / 6 },
+  { frame: 'out', share: 1 / 6 },
+] as const);
+
 /** The opacity the lives sign fades up from on a relief beat. */
 export const RELIEF_FADE_FROM = 0.3;

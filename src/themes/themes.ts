@@ -159,7 +159,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       win: { bg: '#0A1F2E', border: { width: 1, color: '#1F6B45' } },
       lose: { bg: '#0A1F2E' },
     },
-    stamp: { winSize: 32, winRotate: -6, loseSize: 34 },
+    stamp: { winSize: 32, winRotate: -6, loseSize: 34, loseAtTop: true },
     lives: {
       kind: 'marks',
       width: 4,

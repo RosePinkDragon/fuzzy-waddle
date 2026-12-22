@@ -111,6 +111,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
 
   const won = run.status === 'solved';
   const { Win, Lose } = theme.scenes;
+  const facts = sceneFacts(run);
   return (
     <Screen theme={theme} testID="challenge-result">
       <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
@@ -118,7 +119,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
         artHeight={won ? 200 : 220}
         bg={won ? theme.scene.win.bg : theme.scene.lose.bg}
         border={won ? theme.scene.win.border : theme.scene.lose.border}
-        label={won ? theme.scenes.labels.win : theme.scenes.labels.lose}
+        label={won ? theme.scenes.labels.win : (theme.scenes.loseLabelFor?.(facts) ?? theme.scenes.labels.lose)}
         style={styles.resultScene}
         overlay={
           <Stamp
@@ -127,11 +128,11 @@ function Challenge({ word, from }: { word: Word; from: string }) {
             bg={colors.bg}
             size={won ? theme.stamp.winSize : theme.stamp.loseSize}
             rotate={won ? theme.stamp.winRotate : 6}
-            placement={won ? 'bottom' : 'center'}
+            placement={won ? 'bottom' : theme.stamp.loseAtTop ? 'sky' : 'center'}
           />
         }
       >
-        {won ? <Win /> : <Lose facts={sceneFacts(run)} />}
+        {won ? <Win /> : <Lose facts={facts} />}
       </SceneBox>
       <View style={styles.word}>
         <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />

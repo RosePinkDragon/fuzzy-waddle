@@ -119,13 +119,6 @@ describe('the Cricket stages', () => {
     expect(shapes.length).toBeLessThanOrEqual(110);
   });
 
-  it('keeps the last life still up at out, with no fail beat yet', async () => {
-    const hook = await render(scene('lastLife'));
-    await hook.rerender(scene('out', { animate: true, facts: { ...facts, livesLost: 7 } }));
-    expect(mounted('hero')).toEqual(['lastLife']);
-    expect(writing()).toContain(chase.allOut);
-  });
-
   it('plays a change between two stills and ends on the new one', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('calm'));
@@ -194,7 +187,7 @@ describe('the Cricket scoreboard', () => {
     const won = { ...facts, openTiles: 9, solved: true };
     expect(cricketGameLabel('uneasy', won)).toBe(`${picture} ${chase.wonA11y(chaseScore(won))}`);
     const out = { ...facts, livesLost: 7 };
-    expect(cricketGameLabel('out', out)).toBe(`${cricketGameLabel('lastLife')} ${chase.allOutA11y(chaseScore(out))}`);
+    expect(cricketGameLabel('out', out)).toBe(`${chase.bowledPicture} ${chase.allOutA11y(chaseScore(out))}`);
   });
 
   it('updates on a right guess without drawing the art again, and not at all for the same counts', async () => {

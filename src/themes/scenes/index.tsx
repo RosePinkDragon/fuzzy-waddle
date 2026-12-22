@@ -5,7 +5,8 @@
  */
 import type { SceneProps, ThemeScenes } from '../types';
 
-import { CricketGame, cricketGameLabel } from './cricket/CricketGame';
+import { CricketFlop } from './cricket/CricketFail';
+import { CricketGame, cricketGameLabel, cricketLoseLabel, cricketStatus } from './cricket/CricketGame';
 import { CricketStadium } from './cricket/CricketGround';
 import { DiyaRow } from './DiyaRow';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
@@ -41,9 +42,11 @@ export const cricketScenes: ThemeScenes = {
   Game: CricketGame,
   Backdrop: CricketStadium,
   Win: P.CricketWinScene,
-  Lose: P.CricketLoseScene,
-  labels: labels(cricketGameLabel('calm'), P.CricketWinSceneLabel, P.CricketLoseSceneLabel),
+  Lose: CricketFlop,
+  labels: labels(cricketGameLabel('calm'), P.CricketWinSceneLabel, cricketLoseLabel()),
   gameLabelFor: cricketGameLabel,
+  loseLabelFor: cricketLoseLabel,
+  statusFor: cricketStatus,
   // Above the scoreboard and the batsman's head at every stage (the crop line of CricketStages700).
   gameKeepTop: 74,
 };

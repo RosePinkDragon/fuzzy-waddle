@@ -69,8 +69,8 @@ describe('port-scenes', () => {
     const body =
       '<g data-move="a"><circle r="1"></circle></g><g data-move="b" transform="t"><path d="p"></path></g><path data-move="c" d="q"></path>';
     // A listed scene with no parts takes the whole SVG.
-    const art = portScenes((source: string) => (source === 'CricketLose' ? svg(body) : read(source))).get('CricketLoseScene.tsx')!;
-    expect(art).toContain('export function CricketLoseScene({ Move = Still }: MoveProps)');
+    const art = portScenes((source: string) => (source === 'CricketWin' ? svg(body) : read(source))).get('CricketWinScene.tsx')!;
+    expect(art).toContain('export function CricketWinScene({ Move = Still }: MoveProps)');
     expect(art.replace(/\s+/g, ' ')).toContain(
       '<Move name="a"> <Circle r="1" /> </Move> <Move name="b"> <G transform="t"> <Path d="p" /> </G> </Move> <Move name="c"> <Path d="q" /> </Move>',
     );
