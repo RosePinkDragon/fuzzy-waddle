@@ -515,7 +515,8 @@ describe('an Adventure batch', () => {
 
   it('draws only easy words in the calibration levels', () => {
     const { records } = adventure({ player: scriptedPlayer('perfect'), policy: POLICIES.none, runs: 30, cap: 20 });
-    for (const r of records) expect(r.tiers.slice(0, 5)).toEqual(['easy', 'easy', 'easy', 'easy', 'easy']);
+    // Level 10 is the first boss round, which the boss rule draws.
+    for (const r of records) expect(r.tiers.slice(0, 9)).toEqual(Array(9).fill('easy'));
   });
 });
 

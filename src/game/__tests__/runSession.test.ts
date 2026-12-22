@@ -799,7 +799,7 @@ describe('Adventure', () => {
     expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
   });
 
-  it('draws easy words in levels 1-5, then the schedule, with the nearest-tier fallback', () => {
+  it('draws easy words in levels 1-10, then the schedule, with the nearest-tier fallback', () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const env = mixedEnv(seed);
       const steps = playThrough(noBosses(start(env)), env, MIXED_WORDS.length);
@@ -809,7 +809,7 @@ describe('Adventure', () => {
         const eligible = prev && others.length ? others : unused;
         const tiers = new Set(eligible.map((id) => MIXED_WORDS.find((w) => w.id === id)!.difficulty));
         const word = doc.run.current!.word;
-        const target = level <= 5 ? 'easy' : level <= 15 ? 'medium' : 'hard';
+        const target = level <= 10 ? 'easy' : level <= 20 ? 'medium' : 'hard';
         expect(`seed ${seed} level ${level}: ${word.difficulty}`).toBe(`seed ${seed} level ${level}: ${nearestTiers(target).find((t) => tiers.has(t))}`);
       });
     }

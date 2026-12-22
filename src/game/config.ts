@@ -64,10 +64,10 @@ export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: r
  * `calibration.weights` (easy only, so the run opens gently). `categories` says how often each category is
  * drawn, relative to the others (the familiar ones more often; a starting value to tune after playing). It is
  * a weight per draw, so the no-repeat rule pulls the heaviest categories' real share below it. Later levels follow `schedule`,
- * which is Classic's: medium from level 6, hard from 16. The schedule covers every level, so lowering
- * `calibration.levels` never leaves one uncovered. `keep` caps the per-word records a run holds. A run
- * freezes all of this in its saved rules. The adaptive engine (#31) replaces `schedule` with its own rule
- * and nothing else here.
+ * Adventure's own and gentler than Classic's: medium from level 11, hard from 21. The schedule covers every
+ * level, so lowering `calibration.levels` never leaves one uncovered. `keep` caps the per-word records a run
+ * holds. A run freezes all of this in its saved rules. The adaptive engine (#31) replaces `schedule` with its
+ * own rule and nothing else here, so `calibration.levels` covers the easy levels itself.
  */
 export const ADVENTURE_RULES: {
   rules: Difficulty;
@@ -79,9 +79,13 @@ export const ADVENTURE_RULES: {
 } = {
   rules: 'medium',
   showChips: true,
-  calibration: { levels: 5, weights: { easy: 1, medium: 0, hard: 0 } },
+  calibration: { levels: 10, weights: { easy: 1, medium: 0, hard: 0 } },
   categories: { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 },
-  schedule: CLASSIC_RULES.schedule,
+  schedule: [
+    { from: 1, tier: 'easy' },
+    { from: 11, tier: 'medium' },
+    { from: 21, tier: 'hard' },
+  ],
   keep: 20,
 };
 
