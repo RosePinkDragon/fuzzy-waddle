@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import { home } from '../../copy/strings';
+import { THEMES } from '../../themes/themes';
 import game from '../game.json';
 
 // public/index.html is the page template for the single-page web build. Expo
@@ -46,6 +47,14 @@ describe('web page head', () => {
   it('ships the home-screen icon the page links to', () => {
     expect(html).toContain('href="/apple-touch-icon.png"');
     expect(readFileSync(join(ROOT, 'public', 'apple-touch-icon.png')).length).toBeGreaterThan(0);
+  });
+
+  it('is Filmy dark from the first paint, behind the browser bars too', () => {
+    const filmy = THEMES.filmy.colors.bg;
+    expect(/html,\s*body\s*\{[^}]*background-color:\s*(#[0-9a-f]{6})/i.exec(html)?.[1]?.toUpperCase()).toBe(filmy);
+    // Expo appends the theme-color meta from the app config, so the template must not add a second one.
+    expect(readFileSync(join(ROOT, 'app.config.ts'), 'utf8')).toContain(`themeColor: '${filmy}'`);
+    expect(html).not.toContain('name="theme-color"');
   });
 
   it('carries no word or answer in any tag', () => {
