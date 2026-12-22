@@ -182,7 +182,7 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
 
 /** Safar's bridge, for screen readers: the picture of a solved word (#217). */
 export const crossing = {
-  homePicture: 'He leaps off the bridge onto safe ground as his friends cheer and fireworks burst.',
+  homePicture: 'The backpacker leaps off the bridge onto safe ground as his friends cheer and fireworks burst.',
 };
 
 /**

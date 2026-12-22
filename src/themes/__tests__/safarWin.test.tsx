@@ -98,11 +98,13 @@ describe("Safar's win", () => {
     expect(timings()).toEqual([MOTION.winBeatMs]);
     expect(screen.getByLabelText(crossing.homePicture)).toBeTruthy();
 
+    const timers = jest.getTimerCount();
     await hook.rerender(view(beginWord(continueRun(solve(run)), word('CHAI'), false)));
+    // The fireworks' timers are cleared with the win.
+    expect(jest.getTimerCount()).toBeLessThan(timers);
     expect(win()).toEqual([]);
     expect(stages()).toHaveLength(1);
     expect(screen.queryByLabelText(crossing.homePicture)).toBeNull();
-    // No firework timer is left to bring anything back.
     await wait(MOTION.winBeatMs);
     expect(win()).toEqual([]);
   });
@@ -134,6 +136,8 @@ describe("Safar's win", () => {
   it.each(STAGES)('shows its end, still, on a run reopened as solved from %s', async (from) => {
     await render(view(solve(FROM[from])));
     expect(timings()).toEqual([]);
+    // The win's picture, not him back on the bridge.
+    expect(stages()).toEqual([]);
     expect(win()).not.toContain('hero-run');
     expect(tree()).not.toContain('safar-win-hero');
     expect(screen.getByLabelText(crossing.homePicture)).toBeTruthy();
@@ -151,6 +155,10 @@ describe("Safar's win", () => {
     expect(win()).not.toContain('planks-mend');
     // Off the last life the bridge ends as it began, so it is not faded into itself.
     expect(win().includes('newDeck-cast')).toBe(from === 'lastLife');
+    // No firework flips: what is mounted stays mounted past the bursts.
+    const mounted = shapes();
+    await wait(560);
+    expect(shapes()).toBe(mounted);
   });
 });
 
