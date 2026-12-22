@@ -24,7 +24,7 @@ Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4E
 ## 3. Game rules
 
 **Runs**
-- There are two run modes and no player-facing Easy, Medium or Hard. **Classic:** pick one of the five categories and play endless words from it. **Adventure:** one run over every category, where a word never has the previous word's category. Lives carry over from word to word, and each solved word is 1 hit and the next Level.
+- There are two run modes and no player-facing Easy, Medium or Hard. **Classic:** pick one of the five categories and play endless words from it. **Adventure:** one run over every category, where a word never has the previous word's category and the familiar categories come up more often (weights Filmy 35, Cricket 30, Khana 15, Safar 12, Tyohar 8; a starting value to tune after playing, owner's decision, 22 December 2026). Lives carry over from word to word, and each solved word is 1 hit and the next Level.
 - Moving on from a solved word wins back 2 lives, never going above the run's 7. A boss win still refills them all. (Owner's decision, 22 December 2026, which also shows the hint chips in both modes. A run saved before it keeps the rules it started with, and a challenge is unchanged.)
 - Tapping a category card (or the Adventure card) on the home starts the run straight away. If that mode has a saved run, the player is asked to Resume or Start fresh. Start fresh ends the saved run and keeps its best.
 - When lives hit 0 the run ends and the flop screen shows, with "Fresh run from Level 1" to start again.
@@ -35,7 +35,7 @@ Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4E
 | | Lives | Clues shown | Word pool |
 |---|---|---|---|
 | Classic | 7 | hint chips + clue line | the category's words: easy for Levels 1 to 5, medium for 6 to 15, hard from 16 |
-| Adventure | 7 | hint chips + clue line | every category's words: a mix of easy and medium for Levels 1 to 5, then Classic's schedule |
+| Adventure | 7 | hint chips + clue line | every category's words: easy for Levels 1 to 5, then Classic's schedule |
 
 The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one word with the rules of that word's own tier (Easy: 9 lives, chips + clue line; Medium: 7 lives, clue line only; Hard: 5 lives, category only, clue locked) and keeps the 9-mark sign, with pre-locked marks drawn much fainter than lost ones.
 
