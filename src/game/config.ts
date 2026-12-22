@@ -44,8 +44,9 @@ export const DIFFICULTY_RULES: Record<Difficulty, DifficultyRules> = {
 
 /**
  * Classic: one run mode that plays `rules`' lives and clues (today Medium's), except that the word's hint
- * chips show (`showChips`), and draws each level's word from the tier its level falls in. From level `from` a step's tier applies until the next step; the level
- * is `hits + 1`. A run freezes both in its saved rules, so editing this reaches new Classic runs only.
+ * chips show (`showChips`), and draws each level's word from the tier its level falls in. From level `from`
+ * a step's tier applies until the next step; the level is `hits + 1`. A run freezes these in its saved
+ * rules, so editing this reaches new Classic runs only.
  */
 export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: readonly TierStep[] } = {
   rules: 'medium',
@@ -59,12 +60,12 @@ export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: r
 
 /**
  * Adventure: one run mode over every category. It plays `rules`' lives and clues (today Medium's), with the
- * hint chips shown (`showChips`). Levels
- * 1 to `calibration.levels` pick a tier at random by `calibration.weights` (easy or medium at 1:1 by tier,
- * not by word count). Later levels follow `schedule`, which is Classic's: medium from level 6, hard from 16.
- * The schedule covers every level, so lowering `calibration.levels` never leaves one uncovered. `keep` caps
- * the per-word records a run holds. A run freezes all of this in its saved rules. The adaptive engine (#31)
- * replaces `schedule` with its own rule and nothing else here.
+ * hint chips shown (`showChips`). Levels 1 to `calibration.levels` pick a tier at random by
+ * `calibration.weights` (easy or medium at 1:1 by tier, not by word count). Later levels follow `schedule`,
+ * which is Classic's: medium from level 6, hard from 16. The schedule covers every level, so lowering
+ * `calibration.levels` never leaves one uncovered. `keep` caps the per-word records a run holds. A run
+ * freezes all of this in its saved rules. The adaptive engine (#31) replaces `schedule` with its own rule
+ * and nothing else here.
  */
 export const ADVENTURE_RULES: {
   rules: Difficulty;
