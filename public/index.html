@@ -25,9 +25,15 @@
       html,
       body {
         height: 100%;
+        /* Filmy's background, so the first paint is never white. BrowserColor.web.tsx follows the screen. */
+        background-color: #2a0710;
       }
       body {
         overflow: hidden;
+      }
+      /* Filmy's text colour, so the JavaScript-off line can be read on the dark background. */
+      noscript {
+        color: #fff4dc;
       }
       #root {
         display: flex;
