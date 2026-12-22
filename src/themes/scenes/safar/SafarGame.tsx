@@ -2,11 +2,13 @@
  * The Safar game scene by danger stage (#118, #213): the rope bridge over the gorge, with each stage's friends,
  * deck, goat and hero from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/SafarStageMotion). The shared stage player draws it, over the valley's own clock
- * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley, and
- * an Undo mends the bridge there too (`SafarUndo`, #216).
+ * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley, an
+ * Undo mends the bridge there too (`SafarUndo`, #216), and a solved word gets him home (`SafarWin`, #217).
  */
 import { memo, useState, type ComponentType } from 'react';
 
+import { crossing } from '@/copy/strings';
+import type { SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
 import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -20,6 +22,7 @@ import * as P from '../ported';
 import { SafarFail } from './SafarFail';
 import { CHIN, HIPS, NECK, RUMP, SafarUndo } from './SafarUndo';
 import { ValleyClock, ValleyMove } from './SafarValley';
+import { SafarWin } from './SafarWin';
 
 type Slot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
 type Point = readonly [number, number];
@@ -179,7 +182,8 @@ const SAFAR: StagedScene<Slot> = {
 };
 
 /** What the scene is called to screen readers. */
-export function safarGameLabel(stage: DangerStage): string {
+export function safarGameLabel(stage: DangerStage, facts?: SceneFacts): string {
+  if (facts?.solved) return crossing.homePicture;
   return stage === 'out' ? P.SafarFlopSceneLabel : STILLS[stage].label;
 }
 
@@ -220,12 +224,19 @@ function useRepair(stage: DangerStage, moment?: SceneMoment): Repair | null {
   return n && moment?.undone ? { n, from: drawn(seen.from), to: drawn(stage) } : null;
 }
 
+interface ArtProps extends Pick<SceneProps, 'stage' | 'animate'> {
+  repair: Repair | null;
+  solved: boolean;
+  /** It was solved while on screen, so the win plays. */
+  won: boolean;
+}
+
 /**
- * Only the stage and an Undo change the picture, and `animate` matters only as the stage does, so a guess that
- * keeps the stage doesn't re-render the art.
+ * Only the stage, an Undo and a solve change the picture, and `animate` matters only as the stage does, so a
+ * guess that keeps the stage doesn't re-render the art.
  */
 const SafarArt = memo(
-  function SafarArt({ stage, animate, repair }: Pick<SceneProps, 'stage' | 'animate'> & { repair: Repair | null }) {
+  function SafarArt({ stage, animate, repair, solved, won }: ArtProps) {
     const reduced = useReduceMotion();
     const flags = <P.SafarCalmFlagsScene Move={ValleyMove} />;
     return (
@@ -233,6 +244,8 @@ const SafarArt = memo(
         <P.SafarCalmValleyScene Move={ValleyMove} />
         {stage === 'out' ? (
           <SafarFail animate={animate} reduced={reduced} flags={flags} />
+        ) : solved ? (
+          <SafarWin stills={STILLS} from={drawn(stage)} animate={won} reduced={reduced} flags={flags} />
         ) : repair && !reduced ? (
           <SafarUndo key={repair.n} stills={STILLS} from={repair.from} to={repair.to} flags={flags} />
         ) : (
@@ -242,9 +255,10 @@ const SafarArt = memo(
       </ValleyClock>
     );
   },
-  (was, next) => was.stage === next.stage && was.repair?.n === next.repair?.n,
+  (was, next) => was.stage === next.stage && was.repair?.n === next.repair?.n && was.solved === next.solved && was.won === next.won,
 );
 
-export function SafarGame({ stage, animate, moment }: SceneProps) {
-  return <SafarArt stage={stage} animate={animate} repair={useRepair(stage, moment)} />;
+export function SafarGame({ stage, animate, facts, moment }: SceneProps) {
+  const repair = useRepair(stage, moment);
+  return <SafarArt stage={stage} animate={animate} repair={repair} solved={!!facts?.solved} won={!!moment?.solvedFrom} />;
 }

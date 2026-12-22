@@ -180,6 +180,11 @@ export const themeCopy: Record<ThemeId, ThemeCopy> = {
   },
 };
 
+/** Safar's bridge, for screen readers: the picture of a solved word (#217). */
+export const crossing = {
+  homePicture: 'The backpacker leaps off the bridge onto safe ground as his friends cheer and fireworks burst.',
+};
+
 /**
  * The Cricket scoreboard (#127): the words on the board, then what a screen reader says for it. Waiting on a
  * review by real fans, like the themed lines.

@@ -27,7 +27,7 @@ export const RUMP: Point = [-14, -24];
 /** The planks are drawn on danger's rope. The calm and uneasy ropes hang lower, by this much at the middle. */
 const SAG: Record<Drawn, number> = { calm: 1, uneasy: 2.5, danger: 0, lastLife: 0 };
 /** Each plank group: how far it is towards the middle of the rope (1), so how much of the sag it takes. */
-const PLANKS: Readonly<Record<string, number>> = { p1: 0.13, p2: 0.36, p3: 0.56, p4: 0.72, p5: 0.84, p6: 0.93, p7: 0.98, p8: 1, p9: 0.98 };
+export const PLANKS: Readonly<Record<string, number>> = { p1: 0.13, p2: 0.36, p3: 0.56, p4: 0.72, p5: 0.84, p6: 0.93, p7: 0.98, p8: 1, p9: 0.98 };
 
 /** The planks that come back, from the cliffs inwards. An Undo that keeps the stage brings p4. */
 function returning(from: Drawn, to: Drawn): string[] {
@@ -38,28 +38,38 @@ function returning(from: Drawn, to: Drawn): string[] {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** Up out of the gorge as it fades in, a little too high, then down onto the rope. */
-const rise = (start: number, seat: number): Track => ({
-  keys: [[start, { y: 30, o: 0 }], [start + 80, { y: round(seat - 5) }, 'out'], [start + 115, { y: seat }, 'in']],
-});
+/**
+ * The planks `names` as they come back onto the rope of stage `to`: up out of the gorge as they fade in, a
+ * little too high, then down. Each starts `step` ms after the one before.
+ */
+export function risingPlanks(names: readonly string[], to: Drawn, start: number, step: number, up: number, down: number) {
+  return Object.fromEntries(
+    names.map((name, i): [string, Track] => {
+      const at = start + i * step;
+      const seat = round(SAG[to] * PLANKS[name]);
+      return [name, { keys: [[at, { y: 30, o: 0 }], [at + up, { y: round(seat - 5) }, 'out'], [at + up + down, { y: seat }, 'in']] }];
+    }),
+  );
+}
 
 /** The rope he spits out: up off his teeth, over the edge and down into the gorge. */
-const SPIT: Track = {
+export const spit = (at: number): Track => ({
   pivot: [66, 118],
   keys: [
     [0, { o: 0 }],
-    [60, {}, 'step'],
-    [130, { x: 10, y: -9, r: 70 }, 'out'],
-    [250, { x: 25, y: 30, r: 210 }, 'in'],
-    [300, { x: 30, y: 58, r: 270, o: 0 }],
+    [at, {}, 'step'],
+    [at + 70, { x: 10, y: -9, r: 70 }, 'out'],
+    [at + 190, { x: 25, y: 30, r: 210 }, 'in'],
+    [at + 240, { x: 30, y: 58, r: 270, o: 0 }],
   ],
-};
+});
 
 const hop = (late: number): Track => ({ keys: [[50 + late, {}], [130 + late, { y: -8 }, 'out'], [210 + late, {}, 'in']] });
 const drop: Track = { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] };
-const wreck = (pivot: Point, turn: number): Track => ({
+/** A hanging half of the deck swings up and goes, `turn` 1 or -1. */
+export const wreck = (pivot: Point, turn: number, half: number, gone: number): Track => ({
   pivot,
-  keys: [[0, {}], [90, { r: 26 * turn }], [160, { r: 36 * turn, o: 0 }, 'out']],
+  keys: [[0, {}], [half, { r: 26 * turn }], [gone, { r: 36 * turn, o: 0 }, 'out']],
 });
 
 /** Keyed by the art's `data-move` names, and `bridge`, `tint` and `glow` for whole slots. */
@@ -70,8 +80,8 @@ export function undoTracks(from: Drawn, to: Drawn): Record<string, Track> {
     bridge: { keys: [[0, {}], [90, { y: -3 }, 'out'], [180, { y: 1 }, 'in'], [250, { y: 2 }], [300, { y: -1 }, 'out'], [360, {}, 'in']] },
     tint: { keys: [[0, {}], [180, { o: 0 }]] },
     glow: { keys: [[0, { o: 0 }], [40, {}, 'out'], [130, {}], [250, { o: 0 }]] },
-    wreckL: wreck([76, 149], -1),
-    wreckR: wreck([298, 149], 1),
+    wreckL: wreck([76, 149], -1, 90, 160),
+    wreckR: wreck([298, 149], 1, 90, 160),
     sparksA: { keys: [[60, { y: 4, o: 0 }], [110, {}, 'out'], [160, { y: -2 }], [230, { y: -5, o: 0 }]] },
     sparksB: { keys: [[120, { y: 4, o: 0 }], [170, {}, 'out'], [220, { y: -2 }], [300, { y: -5, o: 0 }]] },
     hero: {
@@ -90,14 +100,12 @@ export function undoTracks(from: Drawn, to: Drawn): Record<string, Track> {
     gHead: { pivot: NECK, keys: [[50, {}], [95, { r: -26 }, 'out'], [180, { r: -20 }], [250, { r: -14 }], [320, { r: 4 }, 'in'], [360, {}, 'out']] },
     jaw: { pivot: CHIN, keys: [[50, {}], [75, { r: 16 }, 'out'], [180, { r: 12 }], [250, {}]] },
     tail: { pivot: RUMP, keys: [[50, {}], [100, { r: 22 }, 'out'], [160, { r: -8 }], [220, { r: 14 }], [300, {}]] },
-    spit: SPIT,
+    spit: spit(60),
     palA: hop(0),
     palB: hop(20),
     palC: hop(40),
   };
-  returning(from, to).forEach((name, i) => {
-    tracks[name] = rise(50 + i * 14, round(SAG[to] * PLANKS[name]));
-  });
+  Object.assign(tracks, risingPlanks(returning(from, to), to, 50, 14, 80, 35));
   // A broken plank drops away as the new one comes.
   if (from === 'uneasy' && to === 'calm') tracks.dangle = drop;
   if (from === 'danger' && to === 'uneasy') tracks.dangle2 = drop;
@@ -105,11 +113,11 @@ export function undoTracks(from: Drawn, to: Drawn): Record<string, Track> {
 }
 
 type StillSlot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
-type Stills = Record<Drawn, Partial<Record<StillSlot, ComponentType<MoveProps>>>>;
+export type Stills = Record<Drawn, Partial<Record<StillSlot, ComponentType<MoveProps>>>>;
 type Frame = (typeof SAFAR_UNDO_BEAT)[number]['frame'];
 type Slot = StillSlot | 'glow' | 'planks' | 'spit' | 'sparks';
 
-const GLOW: Record<Drawn, ComponentType<MoveProps> | undefined> = {
+export const GLOW: Record<Drawn, ComponentType<MoveProps> | undefined> = {
   calm: P.SafarGlowCalmGlowScene,
   uneasy: P.SafarGlowUneasyGlowScene,
   danger: P.SafarGlowDangerGlowScene,
@@ -121,7 +129,7 @@ const GLOW: Record<Drawn, ComponentType<MoveProps> | undefined> = {
 const Mending: SceneMove = ({ name, children }) => (/^p\d$/.test(name) ? null : <>{children}</>);
 
 /** Moves with the bridge as it lifts and settles. */
-const onBridge = (Art: ComponentType<MoveProps> | undefined) => Art && inTrack('bridge', Art);
+export const onBridge = (Art: ComponentType<MoveProps> | undefined) => Art && inTrack('bridge', Art);
 
 function undoBeat(stills: Stills, from: Drawn, to: Drawn): FrameBeat<Frame, Slot> {
   const stage = (s: Drawn) => {
