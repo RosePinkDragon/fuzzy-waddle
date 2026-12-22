@@ -148,10 +148,10 @@ describe('the Safar stages', () => {
 
   // One moving part redraws the whole `Svg` every frame on Android.
   it.each([
-    ['calm', 120],
-    ['uneasy', 130],
-    ['danger', 140],
-    ['lastLife', 145],
+    ['calm', 110],
+    ['uneasy', 115],
+    ['danger', 125],
+    ['lastLife', 125],
   ] as const)('redraws no more than the limit at %s: %i shapes', async (stage, limit) => {
     await render(scene(stage));
     expect(shapes().length).toBeGreaterThan(80);
@@ -334,6 +334,16 @@ describe('a Safar stage change', () => {
     for (const slot of ['friends', 'rail', 'goat']) expect(mounted(slot)).toEqual([to]);
   });
 
+  // One picture crossfaded with itself looks see-through half way, and its head would jump to the new loop.
+  it.each(CHANGES)('keeps the one goat from %s to %s, and its old loop until the change ends', async (from, to, ms) => {
+    jest.useFakeTimers();
+    const hook = await render(scene(from));
+    await hook.rerender(scene(to, true));
+    expect(mounted('goat')).toEqual([from]);
+    await act(async () => void jest.advanceTimersByTime(ms));
+    expect(mounted('goat')).toEqual([to]);
+  });
+
   it('takes the deck away on the last life, leaving the stub and the two halves', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('danger'));
@@ -354,8 +364,8 @@ describe('a Safar stage change', () => {
   /** The plain shifts, past the floating-point crumbs of a part half way round its cycle. */
   const shifts = (matrices: number[][]) => matrices.filter(([a, b, , , e, f]) => a === 1 && b === 0 && Math.abs(e) + Math.abs(f) > 1e-6);
 
-  // The goat stays on its cliff: only its stills crossfade, and no part of it slides.
-  it.each(CHANGES)('crossfades the goat from %s to %s where it stands', async (from, to) => {
+  // The goat stays on its cliff.
+  it.each(CHANGES)('slides nothing but the hero from %s to %s', async (from, to) => {
     const matrices = await changing(from, to);
     // The hero's drop to or from the rope is the only shift a change makes.
     const drops = [from, to].includes('lastLife') ? [-24, 24, -26, 26] : [];

@@ -170,22 +170,12 @@ export function SafarCalmRailScene({ Move = Still }: MoveProps) {
 export function SafarCalmPostsScene() {
   return (
     <>
-      <Path d="M45 147.5L76 149" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M45 147.5L76 149" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M298 149L329 147.5" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M298 149L329 147.5" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <Rect x="46" y="145" width="12" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      <Path d="M48 148.2h7.5" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-      <Rect x="60.5" y="145" width="12" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      <Path d="M62.5 148.2h7.5" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-      <Rect x="301.5" y="145" width="12" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      <Path d="M303.5 148.2h7.5" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-      <Rect x="316" y="145" width="12" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      <Path d="M318 148.2h7.5" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-      <Rect x="41.5" y="99" width="7" height="49" rx="1.5" fill="#9A6236" stroke="#1A0409" strokeWidth="1.5" />
-      <Path d="M42 104.5h6v2h-6zM42 108h6v2h-6z" fill="#EBC07A" />
-      <Rect x="325.5" y="99" width="7" height="49" rx="1.5" fill="#9A6236" stroke="#1A0409" strokeWidth="1.5" />
-      <Path d="M326 104.5h6v2h-6zM326 108h6v2h-6z" fill="#EBC07A" />
+      <Path d="M45 147.5L76 149M298 149L329 147.5" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M45 147.5L76 149M298 149L329 147.5" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M47.2 145h9.6a1.2 1.2 0 0 1 1.2 1.2v3a1.2 1.2 0 0 1 -1.2 1.2h-9.6a1.2 1.2 0 0 1 -1.2 -1.2v-3a1.2 1.2 0 0 1 1.2 -1.2zM61.7 145h9.6a1.2 1.2 0 0 1 1.2 1.2v3a1.2 1.2 0 0 1 -1.2 1.2h-9.6a1.2 1.2 0 0 1 -1.2 -1.2v-3a1.2 1.2 0 0 1 1.2 -1.2zM302.7 145h9.6a1.2 1.2 0 0 1 1.2 1.2v3a1.2 1.2 0 0 1 -1.2 1.2h-9.6a1.2 1.2 0 0 1 -1.2 -1.2v-3a1.2 1.2 0 0 1 1.2 -1.2zM317.2 145h9.6a1.2 1.2 0 0 1 1.2 1.2v3a1.2 1.2 0 0 1 -1.2 1.2h-9.6a1.2 1.2 0 0 1 -1.2 -1.2v-3a1.2 1.2 0 0 1 1.2 -1.2z" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
+      <Path d="M48 148.2h7.5M62.5 148.2h7.5M303.5 148.2h7.5M318 148.2h7.5" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M43 99h4a1.5 1.5 0 0 1 1.5 1.5v46a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-46a1.5 1.5 0 0 1 1.5 -1.5zM327 99h4a1.5 1.5 0 0 1 1.5 1.5v46a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-46a1.5 1.5 0 0 1 1.5 -1.5z" fill="#9A6236" stroke="#1A0409" strokeWidth="1.5" />
+      <Path d="M42 104.5h6v2h-6zM42 108h6v2h-6zM326 104.5h6v2h-6zM326 108h6v2h-6z" fill="#EBC07A" />
     </>
   );
 }
@@ -220,10 +210,7 @@ export function SafarCalmGoatScene({ Move = Still }: MoveProps) {
               <Path d="M22 -29L34 -28.5" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
               <Rect x="24" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
               <Rect x="27.2" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
-              <Path d="M34 -28.5l6 -6" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M34 -28.5l8 -2.5" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M34 -28.5l7 5" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M34 -28.5l3 7" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M34 -28.5l6 -6M34 -28.5l8 -2.5M34 -28.5l7 5M34 -28.5l3 7" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
               <Circle cx="30" cy="-33.5" r="0.9" fill="#1A0409" />
               <Path d="M16.5 -41 l6 1.2" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </Move>

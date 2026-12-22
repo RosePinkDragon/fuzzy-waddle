@@ -14,11 +14,7 @@ export function SafarFailSnapRailScene({ Move = Still }: MoveProps) {
       <Move name="rail">
         <Path d="M329 106L211 117" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
         <Path d="M329 106L211 117" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211.0 117.0l-5 -6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211.0 117.0l-1 -7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211.0 117.0l4 -5" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211.0 117.0l-4 6" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211.0 117.0l2 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M211.0 117.0l-5 -6M211.0 117.0l-1 -7M211.0 117.0l4 -5M211.0 117.0l-4 6M211.0 117.0l2 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </Move>
     </>
   );

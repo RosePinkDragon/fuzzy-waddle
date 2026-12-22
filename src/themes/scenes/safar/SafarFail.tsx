@@ -151,7 +151,7 @@ export const FALL_LAYERS = {
   },
   friends: { Art: P.SafarFailHangFriendsScene, tracks: { palA: hops(100, 520), palB: hops(130, 560), palC: hops(160, 600) } },
   // The goat stays on its cliff: it gnaws through the rope, then stares with it in its teeth.
-  goatGnaw: { Art: P.SafarLastLifeGoatScene, tracks: { goat: { channels: { o: during(0, 100) } } } },
+  goatGnaw: { Art: P.SafarCalmGoatScene, tracks: { goat: { channels: { o: during(0, 100) } } } },
   goatStare: {
     Art: P.SafarFailSnapGoatScene,
     tracks: {

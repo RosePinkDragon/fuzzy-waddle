@@ -104,6 +104,13 @@ describe('port-scenes', () => {
     for (const source of ['FilmyUneasy', 'FilmyDanger', 'FilmyLastLife']) expect(still(source)).toEqual(calm);
   });
 
+  // #215: only the calm goat is exported, and drawn at every stage and in the fall.
+  it('has one goat across the four Safar stage mockups', () => {
+    const goat = (source: string) => splitParts(/<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(read(source))![1]).parts.goat;
+    const calm = goat('SafarCalm');
+    for (const source of ['SafarUneasy', 'SafarDanger', 'SafarLastLife']) expect(goat(source)).toEqual(calm);
+  });
+
   // #203: only the calm mockup's stadium, ground and stumps are exported, and the board is drawn live.
   it('has one stadium, ground and stumps across the four cricket stage mockups, specks aside', () => {
     const shared = (source: string) => {

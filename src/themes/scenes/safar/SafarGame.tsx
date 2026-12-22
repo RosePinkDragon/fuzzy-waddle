@@ -34,7 +34,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     friends: P.SafarUneasyFriendsScene,
     deck: P.SafarUneasyDeckScene,
     rail: P.SafarUneasyRailScene,
-    goat: P.SafarUneasyGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarUneasyHeroScene,
     label: P.SafarUneasySceneLabel,
   },
@@ -42,7 +42,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     friends: P.SafarDangerFriendsScene,
     deck: P.SafarDangerDeckScene,
     rail: P.SafarDangerRailScene,
-    goat: P.SafarDangerGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarDangerHeroScene,
     hole: P.SafarDangerHoleScene,
     effects: P.SafarDangerEffectsScene,
@@ -55,7 +55,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     wreckL: P.SafarLastLifeWreckLScene,
     wreckR: P.SafarLastLifeWreckRScene,
     rail: P.SafarLastLifeRailScene,
-    goat: P.SafarLastLifeGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarLastLifeHeroScene,
     effects: P.SafarLastLifeEffectsScene,
     label: P.SafarLastLifeSceneLabel,
@@ -170,6 +170,8 @@ const SAFAR: StagedScene<Slot> = {
   id: 'safar',
   stills: STILLS,
   loops: SAFAR_LOOPS,
+  // The goat is one picture in every stage: crossfaded with itself it would look see-through.
+  held: ['goat'],
   // Only into and out of the last life: he drops to the rope. Between the others his feet stay on the deck.
   heroTravel: (own, other) => (own === 'lastLife' || other === 'lastLife' ? shift(HIPS[own], HIPS[other]) : undefined),
   partTravel: {

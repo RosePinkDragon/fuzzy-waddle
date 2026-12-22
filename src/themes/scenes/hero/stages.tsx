@@ -37,6 +37,11 @@ export interface StagedScene<Slot extends string> {
   /** Each stage's still, by slot. The `hero` slot is the recurring hero's. */
   stills: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>>>;
   /**
+   * Slots that are one piece of art in every stage. A change never fades them: their one layer keeps the old
+   * stage's loops while those die down, and takes the new ones as the new round starts.
+   */
+  held?: readonly Slot[];
+  /**
    * Each stage's steady loop: the round its clock takes, and what moves by how much. The keys are the art's
    * `data-move` names, except `body`, which moves the whole hero layer.
    */
@@ -122,6 +127,15 @@ export function useStages<Slot extends string>(scene: StagedScene<Slot>, shown: 
 
   // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one.
   return (name: Slot) => {
+    if (scene.held?.includes(name)) {
+      const stage = from ?? shown;
+      const Part: ComponentType<MoveProps> = scene.stills[stage][name]!;
+      return (
+        <Layer key="held" scene={scene} stage={stage} slot={name} visible other={null} ms={ms} clock={clock} reduced={reduced}>
+          <Part Move={StageMove} />
+        </Layer>
+      );
+    }
     const changes = from !== null && scene.stills[from][name] !== scene.stills[shown][name];
     return (changes ? [from, shown] : [shown]).map((s) => {
       const Part: ComponentType<MoveProps> | undefined = scene.stills[s][name];
