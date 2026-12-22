@@ -147,6 +147,9 @@ export const INCLUDE_DRAFT_WORDS = true;
  */
 export const DANGER_STAGES = { calm: 6, uneasy: 4, danger: 2 } as const;
 
+/** Runs the Cricket chase scores for each letter tile that opens (`chase.ts`). Presentation only. */
+export const CHASE_RUNS_PER_LETTER = 6;
+
 /** Pause on a solved word before the next one loads (ms). */
 export const SOLVED_PAUSE_MS = 1100;
 

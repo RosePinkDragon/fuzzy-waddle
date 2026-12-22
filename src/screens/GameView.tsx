@@ -15,6 +15,7 @@ import { Notice } from '@/components/Notice';
 import { useBeatMotion, useSceneAnimate } from '@/components/useBeatMotion';
 import { challenge, level, themeCopy, unsaved, type LevelMode } from '@/copy/strings';
 import { lettersOf } from '@/game/answer';
+import { sceneFacts } from '@/game/chase';
 import { dangerStage } from '@/game/danger';
 import { lifeMarks } from '@/game/difficulty';
 import { clubShort, ladder, progressLabel } from '@/game/milestones';
@@ -134,7 +135,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           keepHeight={keepHeight}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
-          <Scene marks={marks} stage={stage} animate={animate} />
+          <Scene marks={marks} stage={stage} animate={animate} facts={sceneFacts(run, rules?.config)} />
         </SceneBox>
       </Animated.View>
 

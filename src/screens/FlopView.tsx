@@ -10,6 +10,7 @@ import { Stamp } from '@/components/Stamp';
 import { Txt } from '@/components/Txt';
 import { challengeMessage, level, nearMiss, themeCopy, ui, type LevelMode } from '@/copy/strings';
 import { displayAnswer } from '@/game/answer';
+import { sceneFacts } from '@/game/chase';
 import { lifeMarks } from '@/game/difficulty';
 import { clubLong, clubShort, ladder } from '@/game/milestones';
 import { levelOf, type RunState } from '@/game/run';
@@ -76,7 +77,7 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
         testID="flop-scene"
         overlay={<Stamp text={copy.flopStamp} color={FLOP_STAMP} bg={colors.bg} size={theme.stamp.loseSize} rotate={6} placement="center" />}
       >
-        <Scene />
+        <Scene facts={sceneFacts(run, rules?.config)} />
       </SceneBox>
 
       <LivesSign marks={lifeMarks(run.difficulty, 99, rules?.config.lives[run.difficulty])} left={0} boxed={false} />

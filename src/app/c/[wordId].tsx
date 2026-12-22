@@ -18,6 +18,7 @@ import { Txt } from '@/components/Txt';
 import { GAME_NAME, challenge, challengeMessage } from '@/copy/strings';
 import { challengePool, wordById } from '@/data/words';
 import { displayAnswer } from '@/game/answer';
+import { sceneFacts } from '@/game/chase';
 import { lifeMarks } from '@/game/difficulty';
 import { pick } from '@/game/rng';
 import type { Word } from '@/game/types';
@@ -108,7 +109,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   }
 
   const won = run.status === 'solved';
-  const ResultScene = won ? theme.scenes.Win : theme.scenes.Lose;
+  const { Win, Lose } = theme.scenes;
   return (
     <Screen theme={theme} testID="challenge-result">
       <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
@@ -129,7 +130,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
           />
         }
       >
-        <ResultScene />
+        {won ? <Win /> : <Lose facts={sceneFacts(run)} />}
       </SceneBox>
       <View style={styles.word}>
         <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />
