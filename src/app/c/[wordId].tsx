@@ -49,7 +49,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   const { share, prompt } = useChallengeShare(theme);
   const { contentWidth } = useScreenSize();
   // A loss holds the game screen briefly; a win shows its result straight away.
-  const flopReady = useFlopDelay(game.run.status === 'over');
+  const flopReady = useFlopDelay(game.run.status === 'over', word.category);
   const home = () => router.replace('/');
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;

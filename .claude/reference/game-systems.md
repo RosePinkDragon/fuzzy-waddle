@@ -8,11 +8,11 @@ How a run works, and the rules that must keep holding. Read this before reviewin
 
 This sheet names the numbers' homes instead of copying them. If code and the brief disagree, list it under Disagreements below rather than picking one.
 
-*Last checked against `2df9783` plus #94 (2026-11-05); the Saved runs section also covers #132, and #171 (the difficulty UI is gone) updated the Difficulty, Level copy and Saved runs rows. #183 (2026-12-22) updated Lives, Difficulty, the config whitelist, Saved runs and the simulator notes. #184 (2026-12-22) updated the Adventure draw, its draw rule check and the simulator notes. #196 (2026-12-22) updated the Adventure draw, the simulator bands and numbers, and the #31 note.*
+*Last checked against `2df9783` plus #94 (2026-11-05); the Saved runs section also covers #132, and #171 (the difficulty UI is gone) updated the Difficulty, Level copy and Saved runs rows. #183 (2026-12-22) updated Lives, Difficulty, the config whitelist, Saved runs and the simulator notes. #184 (2026-12-22) updated the Adventure draw, its draw rule check and the simulator notes. #196 (2026-12-22) updated the Adventure draw, the simulator bands and numbers, and the #31 note. #211 (2026-12-22) updated the run loop's flop hold and invariant 8.*
 
 ## The run loop
 
-`src/game/run.ts` is a pure state machine: `ready → playing → solved → ready …`, with `milestone` after a boss round and `over` when lives run out. `src/hooks/useRun.ts` drives it for runs through the run controller (below): the controller draws words, waits `SOLVED_PAUSE_MS` after a solve and saves every transition, and the hook adds the app lifecycle and the wrong-guess and last-life haptics. `src/hooks/useChallenge.ts` drives a challenge word. `useFlopDelay` holds the board for `FLOP_DELAY_MS` before the flop or challenge result screen.
+`src/game/run.ts` is a pure state machine: `ready → playing → solved → ready …`, with `milestone` after a boss round and `over` when lives run out. `src/hooks/useRun.ts` drives it for runs through the run controller (below): the controller draws words, waits `SOLVED_PAUSE_MS` after a solve and saves every transition, and the hook adds the app lifecycle and the wrong-guess and last-life haptics. `src/hooks/useChallenge.ts` drives a challenge word. `useFlopDelay` holds the board before the flop or challenge result screen for `flopDelayMs(category)`: the category of the word on screen (so Adventure follows each word), `FLOP_DELAY_MS` unless `FLOP_DELAY_BY_CATEGORY` lists it (nothing does yet). No guess is taken during the hold, and leaving the screen clears the timer (#211).
 
 | System | Rule (where the numbers live) | Code | Tests |
 |---|---|---|---|
@@ -117,7 +117,7 @@ The brief numbers the power-up slots **1–4**, but the code indexes them **0–
 5. Undo gives a life back but leaves the key struck through, because the letter is still known to be wrong. Removed keys are dimmed without a strike.
 6. The answer never appears in a URL, share text or scene art.
 7. Spaces, digits and punctuation are never guessable and never cost a life.
-8. The same rules apply in every theme. Themes change looks and names, never mechanics.
+8. The same rules apply in every theme. Themes change looks and names, never mechanics. **One owner-approved exception (#118, #211), pacing only:** the hold on a lost word before its result screen may differ by category (`FLOP_DELAY_BY_CATEGORY` in `config.ts`), so that a scene's fall can finish. It never changes lives, guesses, draws or scoring.
 
 ## Not built yet (open issues)
 

@@ -153,5 +153,16 @@ export const CHASE_RUNS_PER_LETTER = 6;
 /** Pause on a solved word before the next one loads (ms). */
 export const SOLVED_PAUSE_MS = 1100;
 
-/** How long the last tile flop plays before the result screen replaces the board. */
+/** How long the last tile flop plays before the result screen replaces the board (ms), unless the category is listed below. */
 export const FLOP_DELAY_MS = 900;
+
+/**
+ * Categories whose fall needs another hold. It changes pacing only, and is the one owner-approved exception to
+ * "the same rules in every theme" (#118). None is listed yet.
+ */
+export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {};
+
+/** The hold for a lost word of this category (ms). */
+export function flopDelayMs(category: CategoryId): number {
+  return FLOP_DELAY_BY_CATEGORY[category] ?? FLOP_DELAY_MS;
+}
