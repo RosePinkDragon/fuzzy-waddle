@@ -261,6 +261,23 @@ describe('the blast as it plays', () => {
     expect(shown.length).toBeLessThan(want.length + 12);
   });
 
+  // A locked bowl sets its own paint, so a copy in a layer that fades would still show (a Hard challenge).
+  it.each([
+    ['playing', false, true],
+    ['under reduce motion', true, true],
+    ['reopened', false, false],
+  ])('draws the locked bowls once, outside what fades, %s', async (_, reduced, animate) => {
+    mockReduced = reduced;
+    const hook = await render(scene('lastLife', false, lifeMarks('hard', 4)));
+    await hook.rerender(scene('out', animate, lifeMarks('hard', 5)));
+    const all = nodes(screen.toJSON());
+    expect(all.filter((n) => n.props.testID === 'diya-locked')).toHaveLength(1);
+    const faded = all.filter((n) => /^tyohar-fail-\w+-(cast|end)$/.test(String(n.props.testID))).flatMap(nodes);
+    expect(faded.filter((n) => n.props.testID === 'diya-locked')).toEqual([]);
+    expect(bowls('diya-locked')).toBe(4);
+    expect(bowls('diya-used')).toBeGreaterThanOrEqual(5);
+  });
+
   // Android draws every mounted shape each frame, the hidden ones too.
   it('mounts no more than about 250 shapes', async () => {
     await render(scene('lastLife'));

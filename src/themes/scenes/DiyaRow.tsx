@@ -34,9 +34,11 @@ interface DiyaRowProps {
   reduced?: boolean;
   /** Nothing moves and no clock is needed: the blast and the flop picture (#225). */
   still?: boolean;
+  /** Only the locked bowls, or all but them: the blast draws them once, outside its fading layers. */
+  part?: 'locked' | 'open';
 }
 
-export function DiyaRow({ marks, animate = false, reduced = false, still = false }: DiyaRowProps) {
+export function DiyaRow({ marks, animate = false, reduced = false, still = false, part }: DiyaRowProps) {
   const lit = (all: string) => all.split(',').filter((m) => m === 'live').length;
   const { from, ms } = useStageChange(marks.join(), animate, (was, now) => {
     if (reduced) return MOTION.reducedFadeMs;
@@ -45,7 +47,8 @@ export function DiyaRow({ marks, animate = false, reduced = false, still = false
   const before = from?.split(',');
   const clock = mohalla.useClock();
   const xs = marks.map((_, i) => diyaX(i, marks.length));
-  const where = (mark: LifeMark) => xs.filter((_, i) => marks[i] === mark);
+  const drawn = (mark: LifeMark) => !part || (mark === 'locked') === (part === 'locked');
+  const where = (mark: LifeMark) => (drawn(mark) ? xs.filter((_, i) => marks[i] === mark) : []);
   const bowls = (mark: LifeMark) => where(mark).map(bowl).join('');
   const full = bowls('live');
   const used = bowls('used');

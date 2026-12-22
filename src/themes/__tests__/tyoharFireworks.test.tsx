@@ -412,4 +412,17 @@ describe('the game screen', () => {
     expect(launches()).toHaveLength(2);
     expect(cancelled).not.toContain(clocks()[0]);
   });
+
+  it('ends the show as the run is lost, and has none on a run that was already lost', async () => {
+    const hook = await render(view('BCDEFG'));
+    const [left] = clocks();
+    left.set(-30);
+    await hook.rerender(view('BCDEFGI'));
+    // Still mounted, to cut what is in the sky short, but sent no further (#225).
+    expect(JSON.stringify(screen.toJSON())).toContain('"firework-0"');
+    expect(left.get()).toBe(-13);
+    await hook.unmount();
+    await render(view('BCDEFGI'));
+    expect(JSON.stringify(screen.toJSON())).not.toContain('"firework-0"');
+  });
 });

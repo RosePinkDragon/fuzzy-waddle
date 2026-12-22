@@ -91,7 +91,15 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
       <LivesSign marks={marks} left={0} boxed={false} />
 
       <View style={styles.center}>
-        <Txt display size={flopLineSize(theme, contentWidth)} lh={1.2} color={colors.text} align="center">
+        <Txt
+          display
+          size={flopLineSize(theme, contentWidth)}
+          lh={1.2}
+          color={colors.text}
+          align="center"
+          // A line sized to fill its one row has no room to grow with the phone's text setting.
+          maxFontSizeMultiplier={theme.flopLineSize ? 1 : undefined}
+        >
           {copy.flopLine}
         </Txt>
         <Txt size={14} lh={1.35} color={colors.muted} align="center">

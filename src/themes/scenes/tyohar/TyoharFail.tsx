@@ -68,16 +68,16 @@ const flying = ({ pivot, channels }: (typeof SHELLS)['shellL' | 'shellR']): Chan
 /** Which diyas the row shows, for the two layers of the beat. */
 const Marks = createContext<LifeMark[]>([]);
 
-/** Every diya as the lost run leaves it. */
+/** Every open diya as the lost run leaves it. */
 function OutDiyas() {
-  return <DiyaRow marks={useContext(Marks)} still />;
+  return <DiyaRow marks={useContext(Marks)} still part="open" />;
 }
 
 /** The row as it was just before: the last life's diya still lit. */
 function LitDiyas() {
   const marks = useContext(Marks);
   const last = marks.lastIndexOf('used');
-  return <DiyaRow marks={marks.map((mark, i) => (i === last ? 'live' : mark))} still />;
+  return <DiyaRow marks={marks.map((mark, i) => (i === last ? 'live' : mark))} still part="open" />;
 }
 
 /**
@@ -181,7 +181,11 @@ export function TyoharFail({ marks, animate, reduced }: TyoharFailProps) {
   return (
     <Marks.Provider value={marks}>
       {layers.map(([name]) => (
-        <G key={name}>{slot(name)}</G>
+        <G key={name}>
+          {/* A locked bowl has a paint of its own, which no fade covers: it is drawn once, on all through. */}
+          {name === 'diyasLit' && <DiyaRow marks={marks} still part="locked" />}
+          {slot(name)}
+        </G>
       ))}
     </Marks.Provider>
   );
