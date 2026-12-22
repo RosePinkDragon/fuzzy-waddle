@@ -25,8 +25,12 @@ export const MOTION = Object.freeze({
   stageChangeMs: 400,
   /** The step into the last life, which changes more. */
   lastLifeChangeMs: 450,
-  /** One cycle of each stage's steady loop: all a second or longer, so nothing flashes. */
-  calmLoopMs: 2400,
+  /**
+   * One round of each stage's clock, and of the sky's (#192). A part may make several whole cycles in a round
+   * (`Loop.cycles`), and no cycle is shorter than a second, so nothing flashes.
+   */
+  skyLoopMs: 12000,
+  calmLoopMs: 9600,
   uneasyLoopMs: 2000,
   dangerLoopMs: 1400,
   lastLifeLoopMs: 1200,

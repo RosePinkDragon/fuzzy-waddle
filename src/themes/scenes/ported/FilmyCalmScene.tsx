@@ -4,25 +4,32 @@ import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { Still, type MoveProps } from '../move';
 
 /** The hero hangs calmly from a cliff edge while a crocodile dozes far off in the water */
-export function FilmyBackdropScene() {
+export function FilmyBackdropScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Circle cx="240" cy="24" r="1.5" fill="#FFF4DC" opacity="0.7" />
-        <Circle cx="282" cy="62" r="1.5" fill="#FFF4DC" opacity="0.7" />
-        <Circle cx="214" cy="40" r="1.5" fill="#FFF4DC" opacity="0.7" />
-        <Circle cx="348" cy="82" r="1.5" fill="#FFF4DC" opacity="0.7" />
-        <Rect x="160" y="150" width="206" height="26" fill="#0E3B4A" />
-      </G>
-    </>
-  );
-}
-
-export function FilmyCalmSkyScene() {
-  return (
-    <>
-      <G transform="translate(0 34)">
-        <Circle cx="322" cy="34" r="14" fill="#FFF4DC" opacity="0.9" />
+        <Circle cx="300" cy="68" r="39" fill="#E9E6F0" opacity="0.035" />
+        <Circle cx="300" cy="68" r="33" fill="#E9E6F0" opacity="0.045" />
+        <Circle cx="300" cy="68" r="28" fill="#E9E6F0" opacity="0.06" />
+        <Path d="M294 44h12v48h-12zM288 46h6v44h-6zM306 46h6v44h-6zM286 48h2v40h-2zM312 48h2v40h-2zM284 50h2v36h-2zM314 50h2v36h-2zM282 52h2v32h-2zM316 52h2v32h-2zM280 54h2v28h-2zM318 54h2v28h-2zM278 56h2v24h-2zM320 56h2v24h-2zM276 62h2v12h-2zM322 62h2v12h-2z" fill="#FBF7EC" />
+        <Path d="M294 48h14v4h-14zM288 50h2v30h-2zM292 50h2v14h-2zM308 50h2v2h-2zM286 52h2v30h-2zM290 52h2v10h-2zM294 52h6v10h-6zM284 54h2v26h-2zM300 54h8v8h-8zM282 56h2v18h-2zM316 56h4v6h-4zM280 58h2v14h-2zM308 58h2v18h-2zM320 58h2v4h-2zM310 60h2v10h-2zM314 60h2v2h-2zM296 62h2v2h-2zM304 62h4v6h-4zM312 62h2v14h-2zM322 62h2v12h-2zM278 64h2v2h-2zM290 64h2v18h-2zM302 64h2v2h-2zM314 64h2v12h-2zM292 66h2v16h-2zM316 66h2v8h-2zM278 68h2v2h-2zM294 68h2v14h-2zM306 68h2v8h-2zM296 70h2v2h-2zM304 70h2v2h-2zM310 72h2v2h-2zM296 74h2v8h-2zM320 74h2v6h-2zM298 76h2v6h-2zM300 78h2v2h-2zM318 78h2v4h-2zM316 82h2v2h-2zM300 84h2v2h-2zM314 84h2v2h-2zM310 86h4v2h-4zM290 88h4v2h-4zM306 88h6v2h-6zM294 90h12v2h-12z" fill="#D6D4D4" />
+        <Path d="M292 50h2v12h-2zM288 52h4v10h-4zM294 52h4v10h-4zM286 54h2v6h-2zM298 54h10v6h-10zM316 56h4v6h-4zM300 60h12v2h-12zM304 62h10v6h-10zM288 64h4v12h-4zM284 66h4v8h-4zM292 66h2v10h-2zM294 68h2v6h-2zM308 68h2v2h-2zM286 74h2v6h-2zM284 76h2v4h-2zM288 76h2v4h-2z" fill="#B3B2BB" />
+        <Move name="starsA">
+          <Path d="M249 27h2v2h-2zM225 35h2v2h-2zM349 41h2v2h-2zM261 111h2v2h-2zM65 27h2v2h-2zM23 19h2v2h-2zM163 37h2v2h-2z" fill="#FFF4DC" opacity="0.8" />
+        </Move>
+        <Move name="starsB">
+          <Path d="M195 27h2v2h-2zM171 59h2v2h-2zM353 115h2v2h-2zM231 87h2v2h-2zM335 -15h2v2h-2zM13 -15h2v2h-2zM121 21h2v2h-2z" fill="#FFF4DC" opacity="0.6" />
+        </Move>
+        <Move name="twinkle1">
+          <Path d="M205 53h2v10h-2zM201 57h10v2h-10z" fill="#FFF4DC" />
+        </Move>
+        <Move name="twinkle2">
+          <Path d="M345 17h2v6h-2zM343 19h6v2h-6z" fill="#FFD27A" />
+        </Move>
+        <Move name="twinkle3">
+          <Path d="M249 75h2v6h-2zM247 77h6v2h-6z" fill="#FFF4DC" />
+        </Move>
+        <Rect x="88" y="150" width="278" height="26" fill="#0E3B4A" />
       </G>
     </>
   );
@@ -32,19 +39,28 @@ export function FilmyCalmCrocodileScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M160 150 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
-        <Move name="croc">
-          <Ellipse cx="310" cy="154" rx="30" ry="4.5" fill="#3E7B45" />
-          <Circle cx="326" cy="149" r="6" fill="#3E7B45" />
-          <Circle cx="338" cy="149" r="6" fill="#3E7B45" />
-          <Circle cx="326" cy="148" r="3" fill="#FFF4DC" />
-          <Circle cx="338" cy="148" r="3" fill="#FFF4DC" />
-          <Path d="M322.6 148 a3.4 3.4 0 0 1 6.8 0 Z M334.6 148 a3.4 3.4 0 0 1 6.8 0 Z" fill="#3E7B45" />
-          <Path d="M323 148.4 h6 M335 148.4 h6" stroke="#2C5A32" strokeWidth="1.2" strokeLinecap="round" />
+        <Move name="water">
+          <Path d="M48 150 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
         </Move>
-        <Move name="bubbles">
-          <Circle cx="284" cy="146" r="1.6" fill="none" stroke="#2B6F85" strokeWidth="1" />
-          <Circle cx="288" cy="140" r="1.1" fill="none" stroke="#2B6F85" strokeWidth="1" />
+        <Move name="shallows">
+          <Path d="M58 160 q10 -3 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="1.5" opacity="0.6" />
+        </Move>
+        <Move name="croc">
+          <Move name="bob">
+            <Ellipse cx="310" cy="154" rx="30" ry="4.5" fill="#3E7B45" />
+            <Circle cx="326" cy="149" r="6" fill="#3E7B45" />
+            <Circle cx="338" cy="149" r="6" fill="#3E7B45" />
+            <Move name="lids">
+              <Circle cx="326" cy="148" r="3" fill="#FFF4DC" />
+              <Circle cx="338" cy="148" r="3" fill="#FFF4DC" />
+            </Move>
+            <Path d="M322.6 148 a3.4 3.4 0 0 1 6.8 0 Z M334.6 148 a3.4 3.4 0 0 1 6.8 0 Z" fill="#3E7B45" />
+            <Path d="M323 148.4 h6 M335 148.4 h6" stroke="#2C5A32" strokeWidth="1.2" strokeLinecap="round" />
+          </Move>
+          <Move name="bubbles">
+            <Circle cx="284" cy="146" r="1.6" fill="none" stroke="#2B6F85" strokeWidth="1" />
+            <Circle cx="288" cy="140" r="1.1" fill="none" stroke="#2B6F85" strokeWidth="1" />
+          </Move>
         </Move>
       </G>
     </>
@@ -55,9 +71,11 @@ export function FilmyCalmCliffScene() {
   return (
     <>
       <G transform="translate(0 34)">
-        <Polygon points="0,48 182,48 174,80 188,112 166,150 172,176 0,176" fill="#5C2A1C" />
-        <Path d="M0 48 H182" stroke="#8A4A2C" strokeWidth="4" />
-        <Path d="M40 80 l30 10 M96 120 l24 -8 M30 142 l20 6 M120 70 l18 4" stroke="#43200F" strokeWidth="3" strokeLinecap="round" />
+        <Path d="M20 47 l-3 -6 M22 47 v-8 M24 47 l3 -6 M60 47 l-2 -5 M62 47 l2 -6" fill="none" stroke="#3E7B45" strokeWidth="2" strokeLinecap="round" />
+        <Polygon points="0,48 110,48 102,80 116,112 94,150 100,176 0,176" fill="#5C2A1C" />
+        <Polygon points="0,86 26,92 40,124 34,150 40,176 0,176" fill="#4A2015" />
+        <Path d="M0 48 H110" stroke="#8A4A2C" strokeWidth="4" />
+        <Path d="M20 66 l22 6 M58 100 l22 -7 M54 144 l18 5 M66 66 l14 3" stroke="#43200F" strokeWidth="3" strokeLinecap="round" />
       </G>
     </>
   );
@@ -67,20 +85,28 @@ export function FilmyCalmHeroScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M172 50 L185 84 M182 50 L195 84 M190 82 L190 118 M190 118 L186 138 L188 158 M190 118 L195 138 L196 158" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="190" cy="71" r="10.5" fill="#1A0409" />
-        <Circle cx="172" cy="50" r="5.5" fill="#1A0409" />
-        <Circle cx="182" cy="50" r="5.5" fill="#1A0409" />
-        <Move name="scarf">
-          <Path d="M0 0 Q 10 3 20 12 Q 14 13 10 16 Q 6 9 0 5 Z" transform="translate(186 83)" fill="#E0343F" />
+        <Path d="M100 50 L113 84 M110 50 L123 84 M118 82 L118 118" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <Move name="legs">
+          <Path d="M118 118 L114 138 L116 158 M118 118 L123 138 L124 158" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
-        <Path d="M172 50 L185 84 M182 50 L195 84 M190 82 L190 118 M190 118 L186 138 L188 158 M190 118 L195 138 L196 158" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="172" cy="50" r="4" fill="#FFF4DC" />
-        <Circle cx="182" cy="50" r="4" fill="#FFF4DC" />
-        <Circle cx="190" cy="71" r="9" fill="#FFF4DC" />
-        <Circle cx="187" cy="70" r="1.3" fill="#1A0409" />
-        <Circle cx="193" cy="70" r="1.3" fill="#1A0409" />
-        <Path d="M186 75 q4 3 8 0" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="118" cy="71" r="10.5" fill="#1A0409" />
+        <Circle cx="100" cy="50" r="5.5" fill="#1A0409" />
+        <Circle cx="110" cy="50" r="5.5" fill="#1A0409" />
+        <Move name="scarf">
+          <Path d="M0 0 Q 10 3 20 12 Q 14 13 10 16 Q 6 9 0 5 Z" transform="translate(114 83)" fill="#E0343F" />
+        </Move>
+        <Path d="M100 50 L113 84 M110 50 L123 84 M118 82 L118 118" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Move name="legs">
+          <Path d="M118 118 L114 138 L116 158 M118 118 L123 138 L124 158" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </Move>
+        <Circle cx="100" cy="50" r="4" fill="#FFF4DC" />
+        <Circle cx="110" cy="50" r="4" fill="#FFF4DC" />
+        <Circle cx="118" cy="71" r="9" fill="#FFF4DC" />
+        <Move name="eyes">
+          <Circle cx="115" cy="70" r="1.3" fill="#1A0409" />
+          <Circle cx="121" cy="70" r="1.3" fill="#1A0409" />
+        </Move>
+        <Path d="M114 75 q4 3 8 0" fill="none" stroke="#1A0409" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </G>
     </>
   );

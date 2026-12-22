@@ -4,6 +4,7 @@ import Svg from 'react-native-svg';
 
 import type { DangerStage } from '@/game/danger';
 import { lifeMarks } from '@/game/difficulty';
+import * as reanimated from '../../../__mocks__/react-native-reanimated';
 import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { MOTION } from '../motion';
@@ -195,6 +196,26 @@ describe('the Filmy stage loops', () => {
     expect(tree()).toMatch(/"propList":\["fillOpacity","strokeOpacity"\]/);
   });
 
+  it('makes whole cycles in a round, none shorter than a second', () => {
+    for (const { periodMs, parts } of Object.values(FILMY_LOOPS)) {
+      for (const { cycles = 1 } of Object.values(parts)) {
+        expect(Number.isInteger(cycles)).toBe(true);
+        expect(periodMs / cycles).toBeGreaterThanOrEqual(1000);
+      }
+    }
+  });
+
+  it('keeps calm calmer than uneasy: a slower sway and a slower crocodile', () => {
+    // The top speed of a swing, per millisecond.
+    const peak = (stage: 'calm' | 'uneasy', part: string, amount: 'dx' | 'rotate') => {
+      const { periodMs, parts } = FILMY_LOOPS[stage];
+      const loop = parts[part];
+      return (Math.abs(loop[amount]!) * 2 * Math.PI * (loop.cycles ?? 1)) / periodMs;
+    };
+    expect(peak('calm', 'body', 'rotate')).toBeLessThan(peak('uneasy', 'body', 'rotate'));
+    expect(peak('calm', 'croc', 'dx')).toBeLessThan(peak('uneasy', 'croc', 'dx'));
+  });
+
   it('turns a part about its pivot, which stays put', () => {
     expect(matrixOf(0, 0, 0, 1, [190, 80])).toEqual(IDENTITY);
     const [a, b, c, d, e, f] = matrixOf(0, 0, 8, 1.5, [193, 124]);
@@ -227,22 +248,25 @@ describe('a Filmy stage change', () => {
     expect(loops()).toHaveLength(1);
   });
 
-  it('leaves the sky alone until the last life dims it', async () => {
+  it('draws nothing of its own in the sky until the last life tints it', async () => {
     const skies = () => [...tree().matchAll(/"filmy-sky-(\w+)"/g)].map((m) => m[1]);
     const hook = await render(scene('calm'));
     await hook.rerender(scene('uneasy', true));
-    expect(skies()).toEqual(['uneasy']);
+    expect(skies()).toEqual([]);
     await hook.rerender(scene('lastLife', true));
-    expect(skies()).toEqual(['uneasy', 'lastLife']);
+    expect(skies()).toEqual(['lastLife']);
   });
 
   it('slides the crocodile in and drops the hero to his fingertips', async () => {
+    // The mock keeps the animation itself as the phase: hold the clock at the start of a round instead.
+    const round = jest.spyOn(reanimated, 'withRepeat').mockReturnValue(0 as never);
     const hook = await render(scene('uneasy'));
     clear();
     await hook.rerender(scene('danger', true));
     const matrices = moves().map((m) => m.matrix);
-    expect(matrices).toContainEqual([1, 0, 0, 1, 24, 0]);
+    expect(matrices).toContainEqual([1, 0, 0, 1, 52, 0]);
     expect(matrices).toContainEqual([1, 0, 0, 1, 0, -5]);
+    round.mockRestore();
   });
 
   it('never keeps more than the current and outgoing poses, even mid-change', async () => {
@@ -310,8 +334,8 @@ describe('the Filmy fail beat', () => {
     expect(failParts()).toEqual([]);
     expect(animations()).toEqual([]);
     // The floating scarf, and no hero.
-    expect(tree()).toContain('M232 154');
-    expect(tree()).not.toContain('M183 54');
+    expect(tree()).toContain('M160 154');
+    expect(tree()).not.toContain('M111 54');
   });
 
   it('shows exactly one frame at any moment, in order, and ends on the last', () => {

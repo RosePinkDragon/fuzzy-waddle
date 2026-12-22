@@ -15,7 +15,7 @@
  * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
  * without the art changing: left alone, `Move` draws its children as they are.
  */
-const STAGE_PARTS = ['sky', 'crocodile', 'effects', 'hero'];
+const STAGE_PARTS = ['crocodile', 'effects', 'hero'];
 function failFrame(frame, parts) {
   const name = `FilmyFail${frame[0].toUpperCase()}${frame.slice(1)}`;
   return { source: 'FilmyFailBeat', frame: `Filmy scene frame: ${frame}`, name, parts };
@@ -24,10 +24,10 @@ const SCENES = [
   { source: 'Cricket', name: 'Cricket' },
   { source: 'CricketLose', name: 'CricketLose' },
   { source: 'CricketWin', name: 'CricketWin' },
-  // Calm has no effects.
-  { source: 'FilmyCalm', name: 'FilmyCalm', parts: ['sky', 'crocodile', 'cliff', 'hero'], rest: 'FilmyBackdrop' },
+  // Calm has no effects. Only the last life draws anything of its own in the sky (its red tint).
+  { source: 'FilmyCalm', name: 'FilmyCalm', parts: ['crocodile', 'cliff', 'hero'], rest: 'FilmyBackdrop' },
   { source: 'FilmyDanger', name: 'FilmyDanger', parts: STAGE_PARTS },
-  { source: 'FilmyLastLife', name: 'FilmyLastLife', parts: STAGE_PARTS },
+  { source: 'FilmyLastLife', name: 'FilmyLastLife', parts: ['sky', ...STAGE_PARTS] },
   { source: 'FilmyUneasy', name: 'FilmyUneasy', parts: STAGE_PARTS },
   // The fail beat's frames (#189). The sky, backdrop and cliff stay those of the stage stills.
   failFrame('slip', ['effects', 'hero']),

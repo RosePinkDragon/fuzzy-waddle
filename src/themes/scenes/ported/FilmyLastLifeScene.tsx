@@ -9,7 +9,6 @@ export function FilmyLastLifeSkyScene() {
     <>
       <G transform="translate(0 34)">
         <Rect x="0" y="-34" width="366" height="200" fill="#E0343F" opacity="0.1" />
-        <Circle cx="322" cy="34" r="14" fill="#FFF4DC" opacity="0.55" />
       </G>
     </>
   );
@@ -19,11 +18,13 @@ export function FilmyLastLifeCrocodileScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M160 150 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
+        <Move name="water">
+          <Path d="M48 150 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B6F85" strokeWidth="3" />
+        </Move>
         <Move name="croc">
-          <Ellipse cx="272" cy="154" rx="30" ry="7" fill="#3E7B45" />
-          <Path d="M256 148 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
-          <G transform="translate(260 148) rotate(16)">
+          <Ellipse cx="200" cy="154" rx="30" ry="7" fill="#3E7B45" />
+          <Path d="M184 148 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
+          <G transform="translate(188 148) rotate(16)">
             <Polygon points="4,0 -46,0 -39.3,-23.9 4,-4" fill="#7A1B24" />
             <Path d="M-10 1 l4 -5 l4 5 l4 -5 l4 5 M-40 1 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5" fill="#FFF4DC" />
             <Polygon points="4,0 -46,0 -44,6 4,8" fill="#3E7B45" />
@@ -40,8 +41,8 @@ export function FilmyLastLifeCrocodileScene({ Move = Still }: MoveProps) {
             </G>
           </G>
         </Move>
-        <Rect x="192" y="158" width="120" height="18" fill="#0E3B4A" />
-        <Path d="M192 158 H312" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
+        <Rect x="120" y="158" width="120" height="18" fill="#0E3B4A" />
+        <Path d="M120 158 H240" stroke="#2B6F85" strokeWidth="2" opacity="0.8" />
       </G>
     </>
   );
@@ -51,13 +52,13 @@ export function FilmyLastLifeEffectsScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M168 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M150 48 l3 7 l-4 5" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <Polygon points="172,92 181,90 183,98 175,101" fill="#8A4A2C" />
-        <Circle cx="166" cy="116" r="2" fill="#8A4A2C" />
-        <Circle cx="176" cy="132" r="1.6" fill="#8A4A2C" />
+        <Path d="M96 48 l-5 9 l4 6 l-6 10" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M78 48 l3 7 l-4 5" fill="none" stroke="#2A0E06" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Polygon points="100,92 109,90 111,98 103,101" fill="#8A4A2C" />
+        <Circle cx="94" cy="116" r="2" fill="#8A4A2C" />
+        <Circle cx="104" cy="132" r="1.6" fill="#8A4A2C" />
         <Move name="sparks">
-          <Path d="M178 46 l-4 -6 M186 44 l0 -7 M194 46 l4 -6 M172 52 l-6 -3 M200 52 l6 -3" stroke="#F2B33D" strokeWidth="2" strokeLinecap="round" />
+          <Path d="M106 46 l-4 -6 M114 44 l0 -7 M122 46 l4 -6 M100 52 l-6 -3 M128 52 l6 -3" stroke="#F2B33D" strokeWidth="2" strokeLinecap="round" />
         </Move>
       </G>
     </>
@@ -68,37 +69,37 @@ export function FilmyLastLifeHeroScene({ Move = Still }: MoveProps) {
   return (
     <>
       <G transform="translate(0 34)">
-        <Path d="M183 54 L190 92 M195 91 L198 126 M198 126 L185 141 L184 158 M198 126 L212 139 L224 148" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M111 54 L118 92 M123 91 L126 126 M126 126 L113 141 L112 158 M126 126 L140 139 L152 148" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         <Move name="arm">
-          <Path d="M200 92 L212 82 L224 72" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M128 92 L140 82 L152 72" fill="none" stroke="#1A0409" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
-        <Circle cx="196" cy="80" r="10.5" fill="#1A0409" />
-        <Circle cx="183" cy="54" r="5.5" fill="#1A0409" />
+        <Circle cx="124" cy="80" r="10.5" fill="#1A0409" />
+        <Circle cx="111" cy="54" r="5.5" fill="#1A0409" />
         <Move name="arm">
-          <Circle cx="224" cy="72" r="5.5" fill="#1A0409" />
+          <Circle cx="152" cy="72" r="5.5" fill="#1A0409" />
         </Move>
         <Move name="scarf">
-          <Path d="M0 0 Q 18 -9 40 -4 Q 31 2 26 7 Q 13 4 0 5 Z" transform="translate(191 92)" fill="#E0343F" />
+          <Path d="M0 0 Q 18 -9 40 -4 Q 31 2 26 7 Q 13 4 0 5 Z" transform="translate(119 92)" fill="#E0343F" />
         </Move>
-        <Path d="M183 54 L190 92 M195 91 L198 126 M198 126 L185 141 L184 158 M198 126 L212 139 L224 148" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M111 54 L118 92 M123 91 L126 126 M126 126 L113 141 L112 158 M126 126 L140 139 L152 148" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         <Move name="arm">
-          <Path d="M200 92 L212 82 L224 72" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M128 92 L140 82 L152 72" fill="none" stroke="#FFF4DC" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </Move>
-        <Circle cx="183" cy="54" r="4" fill="#FFF4DC" />
+        <Circle cx="111" cy="54" r="4" fill="#FFF4DC" />
         <Move name="arm">
-          <Circle cx="224" cy="72" r="4" fill="#FFF4DC" />
+          <Circle cx="152" cy="72" r="4" fill="#FFF4DC" />
         </Move>
-        <Circle cx="196" cy="80" r="9" fill="#FFF4DC" />
-        <Circle cx="192.8" cy="79" r="2.3" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.1" />
-        <Circle cx="199.2" cy="79" r="2.3" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.1" />
-        <Circle cx="192.8" cy="79.4" r="0.9" fill="#1A0409" />
-        <Circle cx="199.2" cy="79.4" r="0.9" fill="#1A0409" />
-        <Ellipse cx="196" cy="85.4" rx="1.9" ry="2.4" fill="#1A0409" />
-        <Path d="M189.5 75 l4 -2.5" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M202.5 75 l-4 -2.5" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M211 70 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
-        <Path d="M181 72 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
-        <Path d="M206 92 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Circle cx="124" cy="80" r="9" fill="#FFF4DC" />
+        <Circle cx="120.8" cy="79" r="2.3" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.1" />
+        <Circle cx="127.2" cy="79" r="2.3" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.1" />
+        <Circle cx="120.8" cy="79.4" r="0.9" fill="#1A0409" />
+        <Circle cx="127.2" cy="79.4" r="0.9" fill="#1A0409" />
+        <Ellipse cx="124" cy="85.4" rx="1.9" ry="2.4" fill="#1A0409" />
+        <Path d="M117.5 75 l4 -2.5" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M130.5 75 l-4 -2.5" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M139 70 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Path d="M109 72 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
+        <Path d="M134 92 q3 5 0 7 q-3 -2 0 -7 Z" fill="#8FD3FF" />
       </G>
     </>
   );

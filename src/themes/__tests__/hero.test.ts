@@ -18,38 +18,39 @@ function shapes(node: ReactNode): { type: unknown; attrs: Record<string, string>
 }
 
 /** The arms and body, then each part that moves on its own. */
-const DANGER_LIMBS = ['M176 53 L188 90 M185 54 L198 90 M193 88 L193 124', 'M193 124 L180 138 L185 156', 'M193 124 L208 134 L218 146'];
-const LAST_LIFE_LIMBS = ['M183 54 L190 92 M195 91 L198 126 M198 126 L185 141 L184 158 M198 126 L212 139 L224 148', 'M200 92 L212 82 L224 72'];
+const CALM_LIMBS = ['M100 50 L113 84 M110 50 L123 84 M118 82 L118 118', 'M118 118 L114 138 L116 158 M118 118 L123 138 L124 158'];
+const DANGER_LIMBS = ['M104 53 L116 90 M113 54 L126 90 M121 88 L121 124', 'M121 124 L108 138 L113 156', 'M121 124 L136 134 L146 146'];
+const LAST_LIFE_LIMBS = ['M111 54 L118 92 M123 91 L126 126 M126 126 L113 141 L112 158 M126 126 L140 139 L152 148', 'M128 92 L140 82 L152 72'];
 
 const STILLS: [string, (props: MoveProps) => React.JSX.Element, HeroPose][] = [
   [
     'calm',
     P.FilmyCalmHeroScene,
-    { expression: 'calm', head: [190, 71], hands: [[172, 50], [182, 50]], limbs: 'M172 50 L185 84 M182 50 L195 84 M190 82 L190 118 M190 118 L186 138 L188 158 M190 118 L195 138 L196 158' },
+    { expression: 'calm', head: [118, 71], hands: [[100, 50], [110, 50]], limbs: CALM_LIMBS },
   ],
   [
     'uneasy',
     P.FilmyUneasyHeroScene,
-    { expression: 'uneasy', head: [190, 72], hands: [[172, 51], [182, 51]], limbs: 'M172 51 L176 70 L185 85 M182 51 L192 66 L195 85 M190 83 L190 119 M190 119 L182 134 L190 146 M190 119 L201 134 L208 148' },
+    { expression: 'uneasy', head: [118, 72], hands: [[100, 51], [110, 51]], limbs: 'M100 51 L104 70 L113 85 M110 51 L120 66 L123 85 M118 83 L118 119 M118 119 L110 134 L118 146 M118 119 L129 134 L136 148' },
   ],
   [
     'danger',
     P.FilmyDangerHeroScene,
-    { expression: 'danger', head: [193, 77], hands: [[176, 53], [185, 54]], limbs: DANGER_LIMBS },
+    { expression: 'danger', head: [121, 77], hands: [[104, 53], [113, 54]], limbs: DANGER_LIMBS },
   ],
   [
     'last life',
     P.FilmyLastLifeHeroScene,
-    { expression: 'lastLife', head: [196, 80], hands: [[183, 54], [224, 72]], limbs: LAST_LIFE_LIMBS },
+    { expression: 'lastLife', head: [124, 80], hands: [[111, 54], [152, 72]], limbs: LAST_LIFE_LIMBS },
   ],
 ];
 
 /** #189: the fail beat's slip frame is him too, with the fail face. */
 const SLIP: HeroPose = {
   expression: 'fail',
-  head: [197, 86],
-  hands: [[186, 66], [224, 76]],
-  limbs: 'M186 66 L191 98 M201 98 L213 86 L224 76 M196 97 L199 132 M199 132 L186 146 L186 162 M199 132 L213 145 L224 154',
+  head: [125, 86],
+  hands: [[114, 66], [152, 76]],
+  limbs: 'M114 66 L119 98 M129 98 L141 86 L152 76 M124 97 L127 132 M127 132 L114 146 L114 162 M127 132 L141 145 L152 154',
 };
 
 describe('the recurring hero', () => {
