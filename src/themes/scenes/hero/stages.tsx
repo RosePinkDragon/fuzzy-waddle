@@ -126,7 +126,7 @@ export function useStages<Slot extends string>(scene: StagedScene<Slot>, shown: 
   const clock = useStageLoop(shown, scene.loops[shown].periodMs, !reduced, ms);
 
   // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one.
-  return (name: Slot) => {
+  return function drawSlot(name: Slot) {
     if (scene.held?.includes(name)) {
       const stage = from ?? shown;
       const Part: ComponentType<MoveProps> = scene.stills[stage][name]!;
