@@ -90,6 +90,8 @@ export interface ThemeScenes {
   loseLabelFor?: (facts?: SceneFacts) => string;
   /** A result a screen reader is told as it comes in (`useSceneMoment`), or null while there is none. */
   statusFor?: (facts: SceneFacts, moment: SceneMoment) => string | null;
+  /** The fail beat is never zoomed: the web last-life zoom stops as it starts (#215). */
+  failUnzoomed?: boolean;
   /** The highest row of the game art (of 200) that a short screen must still show. */
   gameKeepTop?: number;
 }

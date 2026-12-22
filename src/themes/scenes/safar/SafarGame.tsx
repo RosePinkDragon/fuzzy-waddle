@@ -2,7 +2,7 @@
  * The Safar game scene by danger stage (#118, #213): the rope bridge over the gorge, with each stage's friends,
  * deck, goat and hero from the ported mockups. Each stage loops steadily and a stage change plays between two of
  * them (design/source/SafarStageMotion). The shared stage player draws it, over the valley's own clock
- * (`SafarValley`). At `out` the last life stays on until the fall is drawn (#215).
+ * (`SafarValley`). At `out` the fall plays in the stages' place (`SafarFail`, #215), over the same valley.
  */
 import { memo, type ComponentType } from 'react';
 
@@ -12,12 +12,13 @@ import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
 import type { Loop, Offset } from '../hero/motion';
-import { drawn, useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
+import { useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
+import { SafarFail } from './SafarFail';
 import { ValleyClock, ValleyMove } from './SafarValley';
 
-type Slot = 'tint' | 'friends' | 'deck' | 'ledge' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
+type Slot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
 type Point = readonly [number, number];
 
 const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
@@ -33,7 +34,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     friends: P.SafarUneasyFriendsScene,
     deck: P.SafarUneasyDeckScene,
     rail: P.SafarUneasyRailScene,
-    goat: P.SafarUneasyGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarUneasyHeroScene,
     label: P.SafarUneasySceneLabel,
   },
@@ -41,21 +42,20 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     friends: P.SafarDangerFriendsScene,
     deck: P.SafarDangerDeckScene,
     rail: P.SafarDangerRailScene,
-    goat: P.SafarDangerGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarDangerHeroScene,
     hole: P.SafarDangerHoleScene,
     effects: P.SafarDangerEffectsScene,
     label: P.SafarDangerSceneLabel,
   },
-  // The deck has given way: a stub of it, the two halves that hang, and the rope he holds.
+  // The deck has given way: the two halves that hang from the cliffs, and the rope he holds.
   lastLife: {
     tint: P.SafarLastLifeTintScene,
     friends: P.SafarLastLifeFriendsScene,
-    ledge: P.SafarLastLifeLedgeScene,
     wreckL: P.SafarLastLifeWreckLScene,
     wreckR: P.SafarLastLifeWreckRScene,
     rail: P.SafarLastLifeRailScene,
-    goat: P.SafarLastLifeGoatScene,
+    goat: P.SafarCalmGoatScene,
     hero: P.SafarLastLifeHeroScene,
     effects: P.SafarLastLifeEffectsScene,
     label: P.SafarLastLifeSceneLabel,
@@ -77,7 +77,7 @@ const bob = (cycles: number): Loop => ({ shape: 'breathe', dy: -2, cycles });
 const wind = (cycles: number): Loop => ({ shape: 'breathe', dx: -14, opacity: -0.8, cycles });
 
 /** Where each hanging half of the deck, and each loose plank, is tied. */
-const LEFT_TIE: Point = [117, 152];
+const LEFT_TIE: Point = [76, 149];
 const RIGHT_TIE: Point = [298, 149];
 const PLANK: Point = [228, 165];
 const PLANK_2: Point = [142, 166];
@@ -87,7 +87,7 @@ const PLANK_2: Point = [142, 166];
  * Every part turns, shifts or fades: nothing changes size.
  */
 export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
-  // He waves and breathes, the goat munches and wags, and his friends bob.
+  // He waves and breathes, the goat chews the rope and wags, and his friends bob.
   calm: {
     periodMs: MOTION.safarCalmLoopMs,
     parts: {
@@ -98,14 +98,14 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       wave: swing(13, [188, 103], 4),
       scarf: swing(6, [192, 100], 4),
       eyes: { shape: 'blink', opacity: -1, cycles: 3 },
-      gHead: nod(16, NECK, 4),
+      gHead: nod(3, NECK, 4),
       jaw: swing(8, CHIN, 8),
       tail: swing(16, RUMP, 6),
       palA: bob(3),
       palB: bob(4),
     },
   },
-  // His arms balance and he tips about his feet, a loose plank swings and the goat noses the rope.
+  // His arms balance and he tips about his feet, a loose plank swings and the goat chews on.
   uneasy: {
     periodMs: MOTION.safarUneasyLoopMs,
     parts: {
@@ -114,10 +114,10 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       armR: swing(11, [190, 109]),
       scarf: swing(8, [194, 106], 2),
       dangle: swing(14, PLANK),
-      gHead: swing(6, NECK, 2),
+      gHead: nod(3, NECK, 2),
     },
   },
-  // A leg through the bridge, two planks swinging, and the goat tugs and chews.
+  // A leg through the bridge, two planks swinging, and the goat tugs at the rope.
   danger: {
     periodMs: MOTION.safarDangerLoopMs,
     parts: {
@@ -125,7 +125,7 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       scarf: swing(10, [196, 108], 2),
       dangle: swing(18, [228, 166]),
       dangle2: swing(-18, PLANK_2),
-      gHead: swing(7, NECK, 2),
+      gHead: swing(4, NECK, 2),
       jaw: nod(10, CHIN, 2),
       windA: wind(2),
     },
@@ -142,15 +142,12 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       rail: { shape: 'swing', dy: 0.8, cycles: 2 },
       wreckL: swing(4, LEFT_TIE),
       wreckR: swing(-4, RIGHT_TIE),
-      gHead: swing(9, NECK, 2),
+      gHead: swing(5, NECK, 2),
       jaw: nod(12, CHIN, 2),
       windA: wind(2),
     },
   },
 };
-
-/** Where the goat stands in each still. In calm he faces the other way, so he crossfades as he turns round. */
-const GOAT: Record<Drawn, Point | null> = { calm: null, uneasy: [36, 146], danger: [76, 147], lastLife: [92, 150] };
 
 /** Where the hero's hips are in each still. */
 const HIPS: Record<Drawn, Point> = { calm: [186, 136], uneasy: [186, 140], danger: [187, 142], lastLife: [181, 166] };
@@ -173,14 +170,11 @@ const SAFAR: StagedScene<Slot> = {
   id: 'safar',
   stills: STILLS,
   loops: SAFAR_LOOPS,
+  // The goat is one picture in every stage: crossfaded with itself it would look see-through.
+  held: ['goat'],
   // Only into and out of the last life: he drops to the rope. Between the others his feet stay on the deck.
   heroTravel: (own, other) => (own === 'lastLife' || other === 'lastLife' ? shift(HIPS[own], HIPS[other]) : undefined),
   partTravel: {
-    goat: (own, other) => {
-      const here = GOAT[own];
-      const there = GOAT[other];
-      return here && there ? shift(here, there) : undefined;
-    },
     dangle: drop(PLANK, -76, ['calm']),
     dangle2: drop(PLANK_2, 70, ['calm', 'uneasy']),
     wreckL: fall(LEFT_TIE, -50),
@@ -191,7 +185,7 @@ const SAFAR: StagedScene<Slot> = {
 
 /** What the scene is called to screen readers. */
 export function safarGameLabel(stage: DangerStage): string {
-  return STILLS[drawn(stage)].label;
+  return stage === 'out' ? P.SafarFlopSceneLabel : STILLS[stage].label;
 }
 
 function SafarStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
@@ -199,14 +193,13 @@ function SafarStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
   return (
     <>
       {slot('tint')}
-      {slot('friends')}
       <P.SafarCalmFlagsScene Move={ValleyMove} />
       {slot('deck')}
-      {slot('ledge')}
       {slot('wreckL')}
       {slot('wreckR')}
       {slot('rail')}
       <P.SafarCalmPostsScene />
+      {slot('friends')}
       {slot('goat')}
       {slot('hero')}
       {slot('hole')}
@@ -225,7 +218,11 @@ const SafarArt = memo(
     return (
       <ValleyClock running={!reduced}>
         <P.SafarCalmValleyScene Move={ValleyMove} />
-        <SafarStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+        {stage === 'out' ? (
+          <SafarFail animate={animate} reduced={reduced} flags={<P.SafarCalmFlagsScene Move={ValleyMove} />} />
+        ) : (
+          <SafarStages shown={stage} animate={animate} reduced={reduced} />
+        )}
         <P.SafarCalmLowcloudScene Move={ValleyMove} />
       </ValleyClock>
     );

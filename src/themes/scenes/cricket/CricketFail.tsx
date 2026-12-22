@@ -11,7 +11,7 @@ import { CRICKET_FAIL_BEAT, MOTION } from '@/themes/motion';
 
 import type { LoseSceneProps } from '../../types';
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import type { Track } from '../hero/tracks';
+import type { KeyTrack } from '../hero/tracks';
 import { Still } from '../move';
 import * as P from '../ported';
 import { Board } from './Board';
@@ -27,7 +27,7 @@ export const BOWLED_FRAMES = framesOf<Frame>(CRICKET_FAIL_BEAT);
  * helmet, bowler) is drawn as the last frame has it, so its poses lead there; its in-between ones are those of
  * the other frames. The rest moves within its own frame.
  */
-export const BOWLED_TRACKS: Readonly<Record<string, Track>> = {
+export const BOWLED_TRACKS: Readonly<Record<string, KeyTrack>> = {
   // The ball runs on from where the last life had it, into the stumps.
   ball: { keys: [[0, { x: 26 }], [110, {}, 'in']] },
 

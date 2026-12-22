@@ -158,9 +158,12 @@ export const FLOP_DELAY_MS = 900;
 
 /**
  * Categories whose fall needs another hold. It changes pacing only, and is the one owner-approved exception to
- * "the same rules in every theme" (#118). None is listed yet.
+ * "the same rules in every theme" (#118).
  */
-export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {};
+export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
+  // The rope snaps, he drops and his ghost rises (#215).
+  safar: 1200,
+};
 
 /** The hold for a lost word of this category (ms). */
 export function flopDelayMs(category: CategoryId): number {

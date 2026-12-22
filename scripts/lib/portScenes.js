@@ -14,6 +14,9 @@
  *
  * Text is not ported: a part that holds writing (Cricket's `board`) is left out of `parts`.
  *
+ * A source also lists `unposed` move names: a storyboard frame draws those parts where its moment has them, so
+ * their `transform` is dropped and the app's tracks pose them.
+ *
  * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
  * without the art changing: left alone, `Move` draws its children as they are.
  */
@@ -31,6 +34,12 @@ function bowledFrame(frame, parts) {
 function drsFrame(name, frame, parts, under) {
   return { source: 'CricketDRS', frame: `Cricket ${frame}:`, name, parts, ...(under && { rest: `${name}Under` }) };
 }
+/** A frame of Safar's fail storyboard (#215), labelled by its time. */
+function fallFrame(at, name, parts, unposed) {
+  return { source: 'SafarFailBeat', frame: `Safar fail frame at ${at} ms:`, name, parts, unposed };
+}
+const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
+const LIMBS = ['legL', 'legR', 'armL', 'armR'];
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
   // is what moves in it. The stumps never change either, and the board is live text (`cricket/Board`).
@@ -71,20 +80,28 @@ const SCENES = [
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
   // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every
-  // stage, so only calm exports them.
+  // stage, so only calm exports them. The goat is one picture too, moved differently by each stage.
   {
     source: 'SafarCalm',
     name: 'SafarCalm',
     parts: ['backdrop', 'valley', 'friends', 'flags', 'deck', 'rail', 'posts', 'goat', 'hero', 'lowcloud'],
   },
-  { source: 'SafarDanger', name: 'SafarDanger', parts: ['friends', 'deck', 'rail', 'goat', 'hero', 'hole', 'effects'] },
+  { source: 'SafarDanger', name: 'SafarDanger', parts: ['friends', 'deck', 'rail', 'hero', 'hole', 'effects'] },
   {
     source: 'SafarLastLife',
     name: 'SafarLastLife',
-    parts: ['tint', 'friends', 'ledge', 'wreckL', 'wreckR', 'rail', 'goat', 'hero', 'effects'],
+    parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'hero', 'effects'],
   },
-  { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'goat', 'hero'] },
-  { source: 'SafarLose', name: 'SafarLose' },
+  { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'hero'] },
+  // The fall (#215): what changes in it, each variant from the first frame that has it. The valley, flags, posts,
+  // low cloud and last-life tint are the stages'. SafarFlop is the last frame 20 units lower under more sky, so
+  // only that sky and its label are ported.
+  // The wrecks come from the last frame, turned as they hang: their tracks end at no move.
+  fallFrame(0, 'SafarFailHang', ['friends', 'planks', 'hero'], PLANKS),
+  fallFrame(130, 'SafarFailSnap', ['rail', 'goat', 'snap', 'bag', 'hero'], ['rail', 'gHead', 'bag', 'hero', ...LIMBS]),
+  fallFrame(620, 'SafarFailDrop', ['hero'], ['hero', ...LIMBS]),
+  fallFrame(1200, 'SafarFailOut', ['wreckL', 'wreckR', 'rail', 'bag', 'ghost']),
+  { source: 'SafarFlop', name: 'SafarFlop', parts: ['headroom'] },
   { source: 'SafarWin', name: 'SafarWin' },
   // Tyohar's stages (#223). `backdrop` never moves, and it, `sky`, `lamps`, `street`, `string` and `bomb` are the
   // same in every stage, so only calm exports them. The diyas and the fuse follow the lives, so they are drawn live
@@ -226,6 +243,11 @@ function convert(body, indent) {
   return out;
 }
 
+/** Drops the `transform` of each group that moves under one of `names`. */
+function unpose(body, names) {
+  return body.replace(/<g\b[^>]*\bdata-move="([^"]*)"[^>]*>/g, (tag, name) => (names.includes(name) ? tag.replace(/ transform="[^"]*"/, '') : tag));
+}
+
 /** One component file for a scene entry, from its mockup's HTML. */
 function portScene(scene, html) {
   const { source, name } = scene;
@@ -239,9 +261,11 @@ function portScene(scene, html) {
   // A scoreboard mockup's label ends in a sample score. Only the sentence about the picture is ported: the app
   // builds the score's sentence from strings.ts.
   const label = fullLabel.replace(/ (Scoreboard:|All out, India|India \d).*$/, '');
-  let pieces = [{ comp: `${name}Scene`, body: rawBody }];
+  const body = scene.unposed ? unpose(rawBody, scene.unposed) : rawBody;
+
+  let pieces = [{ comp: `${name}Scene`, body }];
   if (scene.parts) {
-    const { rest, parts } = splitParts(rawBody);
+    const { rest, parts } = splitParts(body);
     pieces = scene.parts.map((part) => {
       if (!parts[part]) throw new Error(`No data-part "${part}" in ${source}.dc.html`);
       return { comp: `${name}${part[0].toUpperCase()}${part.slice(1)}Scene`, body: parts[part] };

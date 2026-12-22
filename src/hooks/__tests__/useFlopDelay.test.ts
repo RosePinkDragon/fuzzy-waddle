@@ -1,7 +1,6 @@
 /** #211: the hold on a lost word is set per category, and nothing outlives it. */
 import { act, renderHook } from '@testing-library/react-native';
 
-import { FLOP_DELAY_BY_CATEGORY } from '@/game/config';
 import { CATEGORY_IDS } from '@/game/__tests__/helpers';
 import type { CategoryId } from '@/game/types';
 
@@ -17,21 +16,20 @@ beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => {
-  delete FLOP_DELAY_BY_CATEGORY.safar;
   jest.useRealTimers();
 });
 
 describe('useFlopDelay', () => {
-  it.each(CATEGORY_IDS)('holds 900 ms for %s', async (category) => {
+  // Safar's fall is longer (#215).
+  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' ? 1200 : 900] as const))('holds %s for %i ms', async (category, ms) => {
     const hook = await mount(category);
-    await wait(899);
+    await wait(ms - 1);
     expect(hook.result.current).toBe(false);
     await wait(1);
     expect(hook.result.current).toBe(true);
   });
 
   it('holds a listed category for its own time, and the others as before', async () => {
-    FLOP_DELAY_BY_CATEGORY.safar = 1200;
     const safar = await mount('safar');
     const filmy = await mount('filmy');
     await wait(900);
@@ -60,7 +58,6 @@ describe('useFlopDelay', () => {
   it('clears the timer when the screen goes away', async () => {
     const set = jest.spyOn(global, 'setTimeout');
     const clear = jest.spyOn(global, 'clearTimeout');
-    FLOP_DELAY_BY_CATEGORY.safar = 1200;
     const hook = await mount('safar');
     const holds = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 1200);
     expect(holds).toHaveLength(1);
