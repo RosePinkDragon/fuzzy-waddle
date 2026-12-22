@@ -18,7 +18,7 @@
  * saving-off notice shows). They are the design/screens/Modes-Home*.png states. "game" shoots the first word (<theme>-game) and the boss round that follows it
  * (<theme>-game-boss), then the last life (<theme>-game-last-life) and, for themes whose art changes with
  * the danger stage, each stage on the way (<theme>-game-stage-6, -4 and -2 lives left). "win" is the milestone screen, which shows the theme's win scene
- * (design/screens/*Win.png). "challenge" covers its landing, game, solved and failed
+ * (design/screens/*Win.png). "win" and "flop" pin a two-row word, which leaves their scenes the least room. "challenge" covers its landing, game, solved and failed
  * states, plus the bad-link screen. The saved-run states: "recovery" is the recovery sheet
  * over the Classic route; "unsaved" is the game with storage blocked; "replaced" is the
  * replaced-word sheet. The difficulty picker and its Resume / New run states are gone (#169); the
@@ -51,6 +51,8 @@ const SETTLE_MS = 700;
 const STAGED_THEMES = ['filmy'];
 /** Their game shots all use one word on two tile rows with a two-line clue: the shortest the scene gets. */
 const CROP_WORDS = { filmy: 'filmy-035' };
+/** Win and flop shots use a word on two rows, which leaves those scenes the least room. */
+const WIDE_WORDS = { filmy: 'filmy-003', khana: 'khana-010', safar: 'safar-002', cricket: 'cricket-026', tyohar: 'tyohar-004' };
 /** Per-wait timeout, so a broken build fails in seconds rather than minutes. */
 const WAIT_MS = 10000;
 
@@ -360,7 +362,7 @@ class Shooter {
       if (want.has('game')) await this.shot(`${theme}-game`);
       // With the test ladder the second word is the first boss round.
       await this.solve(first);
-      const boss = await this.currentAnswer(first);
+      await this.currentAnswer(first);
       await this.settle();
       if (want.has('game')) {
         const seen = await this.page.locator(byTestId('game-screen')).innerText();
@@ -369,7 +371,8 @@ class Shooter {
       }
       if (want.has('win')) {
         // The win screen is the milestone screen; the test ladder puts it after two words.
-        await this.solve(boss);
+        await this.pinWord(theme, WIDE_WORDS[theme]);
+        await this.solve(await this.currentAnswer());
         await this.page.waitForSelector(byTestId('milestone-screen'));
         await this.settle();
         await this.shot(`${theme}-win`);
@@ -401,6 +404,8 @@ class Shooter {
     if (want.has('flop')) {
       await this.freshStorage();
       await this.open(`/play/${theme}`, 'game-screen');
+      await this.currentAnswer();
+      await this.pinWord(theme, WIDE_WORDS[theme]);
       await this.lose(await this.currentAnswer(), 'flop-screen');
       await this.shot(`${theme}-flop`);
     }
@@ -410,9 +415,9 @@ class Shooter {
     if (want.has('prompt')) await this.prompts(theme);
   }
 
-  /** Swaps the word in play for the theme's crop word, in the saved run, and reloads. */
-  async pinWord(theme) {
-    const word = this.words.find((w) => w.id === CROP_WORDS[theme]);
+  /** Swaps the word in play for the theme's crop word (or `id`), in the saved run, and reloads. */
+  async pinWord(theme, id = CROP_WORDS[theme]) {
+    const word = this.words.find((w) => w.id === id);
     if (!word) return;
     await this.page.evaluate(
       ({ key, word }) => {
