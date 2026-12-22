@@ -9,7 +9,7 @@ import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets
 import { MOTION } from '../motion';
 import { FAIL_FRAMES, frameAt } from '../scenes/filmy/FilmyFail';
 import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
-import { loopAt, matrixOf, Moving } from '../scenes/hero/motion';
+import { loopAt, matrixOf, Moving, phaseOf } from '../scenes/hero/motion';
 import { THEMES } from '../themes';
 
 let mockReduced = false;
@@ -47,7 +47,7 @@ const animations = () => sharedValueSets.filter((v): v is Recorded => typeof v =
 const loops = () => animations().flatMap((a) => (a.kind === 'repeat' ? [{ period: a.animation!.duration, reps: a.reps }] : []));
 /** The durations of the layers' and the loop amplitude's fades. */
 const fades = () => animations().flatMap((a) => (a.kind === 'timing' ? [a.duration] : []));
-const moves = () => animatedPropsResults as { matrix: number[]; opacity: number }[];
+const moves = () => animatedPropsResults as { matrix: number[]; opacity: number; fillOpacity?: number; strokeOpacity?: number }[];
 const tree = () => JSON.stringify(screen.toJSON());
 const mounted = () => [...tree().matchAll(/"filmy-hero-(\w+)"/g)].map((m) => m[1]);
 const failParts = () => [...tree().matchAll(/"filmy-fail-(\w+-\w+)"/g)].map((m) => m[1]);
@@ -85,7 +85,10 @@ describe('the Filmy stage loops', () => {
     expect(loops()).toEqual([{ period, reps: -1 }]);
     expect(fades()).toEqual([]);
     expect(moves().length).toBeGreaterThan(0);
-    for (const move of moves()) expect(move).toEqual({ matrix: IDENTITY, opacity: 1 });
+    for (const move of moves()) {
+      expect(move).toMatchObject({ matrix: IDENTITY, opacity: 1 });
+      expect([move.fillOpacity ?? 1, move.strokeOpacity ?? 1]).toEqual([1, 1]);
+    }
   });
 
   it('is left alone, not even re-rendered, by a guess that keeps the stage', async () => {
@@ -145,7 +148,8 @@ describe('the Filmy stage loops', () => {
     expect(loops()).toHaveLength(1);
     clear();
     await setReduced(true);
-    expect(cancelled).toHaveLength(1);
+    // The clock and its amplitude.
+    expect(cancelled).toHaveLength(2);
     expect(loops()).toEqual([]);
     expect(sharedValueSets).toContain(0);
     await hook.unmount();
@@ -160,6 +164,35 @@ describe('the Filmy stage loops', () => {
     expect(loopAt('breathe', 0.5)).toBeCloseTo(1);
     expect(FILMY_LOOPS.danger.parts.jaw.rotate).toBe(-6);
     expect(FILMY_LOOPS.lastLife.parts.sparks.opacity).toBe(-0.3);
+  });
+
+  it('shuts a blink for about 4% of its cycle, open at both ends', () => {
+    const shut = Array.from({ length: 1000 }, (_, i) => loopAt('blink', i / 1000)).filter((v) => v === 1);
+    expect(shut.length).toBeGreaterThanOrEqual(38);
+    expect(shut.length).toBeLessThanOrEqual(40);
+    expect([loopAt('blink', 0), loopAt('blink', 0.5), loopAt('blink', 0.999)]).toEqual([0, 1, 0]);
+  });
+
+  it('gives a part its own cycles and offset within a round, and wraps without a jump', () => {
+    const loop = { shape: 'swing', cycles: 3, offset: 0.45 } as const;
+    expect(phaseOf(loop, 0)).toBeCloseTo(0.45);
+    expect(phaseOf(loop, 0.5)).toBeCloseTo(0.95);
+    expect(phaseOf(loop, 1)).toBeCloseTo(0.45);
+    expect(phaseOf({ shape: 'swing' }, 0.25)).toBe(0.25);
+  });
+
+  it('fades fills and strokes, never the group, which Android would draw through a bitmap', async () => {
+    const value = (v: number) => ({ get: () => v, set: () => {} }) as never;
+    await render(
+      <Svg>
+        <Moving loop={{ shape: 'breathe', opacity: -0.6, offset: 0.5 }} clock={{ phase: value(0), amplitude: value(1) }} testID="faded">
+          {null}
+        </Moving>
+      </Svg>,
+    );
+    expect(moves()).toEqual([{ matrix: IDENTITY, opacity: 1, fillOpacity: 0.4, strokeOpacity: 0.4 }]);
+    // The native group only hands these to its children when it is rendered with them.
+    expect(tree()).toMatch(/"propList":\["fillOpacity","strokeOpacity"\]/);
   });
 
   it('turns a part about its pivot, which stays put', () => {
