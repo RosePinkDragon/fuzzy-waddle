@@ -130,7 +130,8 @@ This screen has no mockup. It is built in the same visual language and needs a d
 
 ## Decisions made while building (please check)
 
-- **Classic and Adventure.** The home has five Classic category cards and the Adventure card, and no Easy, Medium or Hard. Both modes play Medium's rules (7 lives, the clue line, no chips) and show a 7-mark lives sign with none locked; the header counts Levels (hits + 1). Tapping a card starts the run, or asks Resume or Start fresh when one is saved. Start fresh keeps the best; Adventure starts with an empty bag and history. Saves from the old difficulty runs stay in storage, with no way in and none deleted.
+- **Classic and Adventure.** The home has five Classic category cards and the Adventure card, and no Easy, Medium or Hard. Both modes play Medium's lives and clue line (7 lives) with the word's hint chips shown, and show a 7-mark lives sign with none locked; the header counts Levels (hits + 1). Tapping a card starts the run, or asks Resume or Start fresh when one is saved. Start fresh keeps the best; Adventure starts with an empty bag and history. Saves from the old difficulty runs stay in storage, with no way in and none deleted.
+- **Winning lives back (owner, 22 December 2026).** In Classic and Adventure, moving on from a solved word wins back 2 lives, never above 7; a boss win still refills them all. The lives hold through the solved pause and there is no "+2" cue. A run saved before this keeps no refund and hidden chips. Challenges are unchanged.
 - **Challenge difficulty.** A challenge plays with the rules of the word's own difficulty tier: an easy word gets Easy rules, a hard word gets Hard rules. The link format in the brief carries no difficulty.
 - **Challenge back.** Shares a *different* random word from the same category, with your name.
 - **Your name for links.** The first share asks for your name (it goes into `?from=`) and remembers it on the device.
