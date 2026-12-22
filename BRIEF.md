@@ -101,7 +101,7 @@ Write in Hinglish, WhatsApp tone, in Roman script. Keep functional UI (buttons, 
 |---|---|---|---|---|---|
 | Filmy | Blockbuster! | Box Office Flop | Interval se pehle hi The End. | Sequel banao | 100 Crore Club pahunch gaya. Tu kitne pe atka? |
 | Khana | Swaad Aa Gaya! | Dal Jal Gayi! | Mummy ko mat batana. | Phir se banao | Ek bhi dish nahi jali. Tera kya scene? |
-| Safar | Pahunch Gaye! | Train Chhoot Gayi! | Agli wali pakad lena. | Agli train pakdo | Ek bhi train miss nahi hui. Tu bata? |
+| Safar | Pahunch Gaye! | Pul Toot Gaya! | Agli baar bakri se door. | Phir se safar | Ek bhi train miss nahi hui. Tu bata? |
 | Cricket | Chhakka! | All Out! | Pitch hi kharab thi. | Phir se batting | Match jeeta, wo bhi last ball pe. Tu? |
 | Tyohar | Badhai Ho! | Light Chali Gayi! | Mehmaan aa gaye, ghar mein andhera. | Diye phir jalao | Saare diye jalte rahe. Tu bata? |
 

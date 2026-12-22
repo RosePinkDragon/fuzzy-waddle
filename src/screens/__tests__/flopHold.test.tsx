@@ -1,6 +1,6 @@
 /**
  * #211: the run and challenge screens hold a lost word for its own category's time, and take no guess while
- * they do. Safar is listed as 1200 ms here only, to tell it apart from the 900 ms of every category.
+ * they do. Safar is listed as 1200 ms (#215), apart from the 900 ms of every other category.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -8,7 +8,6 @@ import ChallengeRoute from '@/app/c/[wordId]';
 import AdventureRoute from '@/app/play/adventure';
 import { ALL_WORDS } from '@/data/words';
 import { ALPHABET, lettersOf } from '@/game/answer';
-import { FLOP_DELAY_BY_CATEGORY } from '@/game/config';
 import { mixedBank, scopedContent } from '@/game/__tests__/helpers';
 import { seededRng } from '@/game/rng';
 import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
@@ -62,10 +61,8 @@ const wrongLetters = (answer: string) => ALPHABET.filter((l) => !lettersOf(answe
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
-  FLOP_DELAY_BY_CATEGORY.safar = 1200;
 });
 afterEach(() => {
-  delete FLOP_DELAY_BY_CATEGORY.safar;
   jest.useRealTimers();
 });
 

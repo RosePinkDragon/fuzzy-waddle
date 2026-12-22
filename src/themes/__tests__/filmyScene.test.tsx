@@ -62,8 +62,8 @@ describe('the Filmy game scene', () => {
 });
 
 describe('the other themes', () => {
-  // Safar and Cricket have stages of their own (safarScene.test.tsx, cricketScene.test.tsx).
-  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket'].includes(id)))('%s draws the same scene at every stage', async (id) => {
+  // Safar, Cricket and Tyohar have stages of their own (safarScene, cricketScene and tyoharScene tests).
+  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket', 'tyohar'].includes(id)))('%s draws the same scene at every stage', async (id) => {
     const hook = await render(scene('calm', false, id));
     const calm = tree();
     for (const stage of STAGES) {

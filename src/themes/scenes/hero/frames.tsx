@@ -77,12 +77,14 @@ export interface FrameBeat<F extends string, Slot extends string> {
   /** How far down a frame's hero travels, from its start to its end. */
   drift?: Partial<Record<F, readonly [number, number]>>;
   /**
-   * Art that stays on through the whole beat, by slot: only its tracks move it, so each track of it ends at no
-   * move at all. A slot with a cast has no frame art.
+   * Art that stays on through the whole beat, by slot: only its tracks move it, and the still picture is as they
+   * leave it. A slot with a cast has no frame art.
    */
   cast?: Partial<Record<Slot, ComponentType<MoveProps>>>;
   /** Keyframes for the art's named parts, on the beat's clock. */
   tracks?: Readonly<Record<string, Track>>;
+  /** A cast slot's own keyframes instead, for art whose part names another slot also uses (#215). */
+  castTracks?: Partial<Record<Slot, Readonly<Record<string, Track>>>>;
   /** How long the beat takes. */
   ms: number;
   /** How long reduce motion holds the first frame before it fades to the last. */
@@ -93,7 +95,7 @@ export interface FrameBeat<F extends string, Slot extends string> {
 
 /** Plays a beat, and returns what draws a slot of it. The scene calls it in drawing order. */
 export function useFrames<F extends string, Slot extends string>(beat: FrameBeat<F, Slot>, animate: boolean, reduced: boolean) {
-  const { id, frames: all, art, drift, cast, tracks, ms, holdMs, Move } = beat;
+  const { id, frames: all, art, drift, cast, tracks, castTracks, ms, holdMs, Move } = beat;
   const clock = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
     if (!animate) return;
@@ -111,26 +113,27 @@ export function useFrames<F extends string, Slot extends string>(beat: FrameBeat
   const frames = !animate ? [all[last]] : reduced ? [all[0], all[last]] : all;
 
   /** The art, on show from `from` to `to`, with its tracks followed at `time`. */
-  const tracked = (Art: ComponentType<MoveProps>, time: SharedValue<number> | number, from = 0, to = 2) =>
-    tracks ? <Tracked Art={Art} tracks={tracks} time={time} from={from} to={to} ms={ms} Still={Move} /> : <Art Move={Move} />;
+  const tracked = (Art: ComponentType<MoveProps>, time: SharedValue<number> | number, from = 0, to = 2, own = tracks) =>
+    own ? <Tracked Art={Art} tracks={own} time={time} from={from} to={to} ms={ms} Still={Move} /> : <Art Move={Move} />;
   const moving = animate && !reduced;
   /** The art as the beat leaves it: its tracks held at their ends. */
-  const ended = (Art: ComponentType<MoveProps>) => (tracks ? tracked(Art, ms) : <Art Move={Move} />);
+  const ended = (Art: ComponentType<MoveProps>, own = tracks) => tracked(Art, ms, 0, 2, own);
 
   return function drawSlot(name: Slot) {
     const Whole: ComponentType<MoveProps> | undefined = cast?.[name];
     if (Whole) {
-      if (!animate) return <Whole Move={Move} />;
+      const own = castTracks?.[name] ?? tracks;
+      if (!animate) return ended(Whole, own);
       const on = { clock, from: 0, to: 2, testID: `${id}-${name}-cast` };
-      if (!reduced) return <Shown {...on}>{tracked(Whole, clock)}</Shown>;
+      if (!reduced) return <Shown {...on}>{tracked(Whole, clock, 0, 2, own)}</Shown>;
       // The beat's two ends crossfade: the cast as the beat starts, and as it is left.
       return (
         <>
           <Shown {...on} fade="out">
-            {tracked(Whole, 0)}
+            {tracked(Whole, 0, 0, 2, own)}
           </Shown>
           <Shown {...on} testID={`${id}-${name}-end`} fade="in">
-            <Whole Move={Move} />
+            {ended(Whole, own)}
           </Shown>
         </>
       );

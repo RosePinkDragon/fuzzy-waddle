@@ -10,7 +10,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { FLOP_DELAY_MS, SOLVED_PAUSE_MS } from '@/game/config';
+import { flopDelayMs, SOLVED_PAUSE_MS } from '@/game/config';
+import { ALL_WORDS } from '@/data/words';
 
 import { FAIL_BEAT, LAST_LIFE_PULSE, MOTION } from '../motion';
 
@@ -35,13 +36,16 @@ describe('MOTION', () => {
   const keys = Object.keys(MOTION) as (keyof typeof MOTION)[];
   const loops = keys.filter((k) => k.endsWith('LoopMs'));
 
-  // Not beats of a lost word: the win plays in the solved pause, the Undo hold blocks nothing (#205), and
-  // Safar's train and its gaps are background that runs under play (#214).
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs'];
+  // Not beats that every hold must fit: the win plays in the solved pause, the Undo hold blocks nothing
+  // (#205), Safar's train and its gaps are background that runs under play (#214), and Safar's fall has
+  // Safar's own, longer flop hold (#215).
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs'];
+  const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
+  const shortestHold = Math.min(...categories.map(flopDelayMs));
 
   it('fits every beat inside the game holds', () => {
     const longest = Math.max(...keys.filter((k) => !loops.includes(k) && !named.includes(k)).map((k) => MOTION[k]));
-    expect(longest).toBeLessThanOrEqual(Math.min(SOLVED_PAUSE_MS, FLOP_DELAY_MS));
+    expect(longest).toBeLessThanOrEqual(Math.min(SOLVED_PAUSE_MS, shortestHold));
   });
 
   it('plays the win beat inside the solved pause (#205)', () => {
@@ -49,12 +53,16 @@ describe('MOTION', () => {
   });
 
   it('plays the fail beat inside the flop hold (#116)', () => {
-    expect(MOTION.failBeatMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
+    for (const c of categories.filter((c) => c !== 'safar')) expect(MOTION.failBeatMs).toBeLessThanOrEqual(flopDelayMs(c));
+  });
+
+  it("plays Safar's fall through the whole of Safar's flop hold (#215)", () => {
+    expect(MOTION.safarFailBeatMs).toBe(flopDelayMs('safar'));
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
-  it('keeps every loop round a second or longer: two backgrounds and three themes of four stages (#189, #192, #203, #213)', () => {
-    expect(loops).toHaveLength(14);
+  it('keeps every loop round a second or longer: three backgrounds and four themes of four stages (#189, #192, #203, #213, #223)', () => {
+    expect(loops).toHaveLength(19);
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 
@@ -65,7 +73,7 @@ describe('MOTION', () => {
 
   it('splits the whole fail beat into its frames, and fades it in time under reduce motion (#189)', () => {
     expect(FAIL_BEAT.reduce((sum, f) => sum + f.share, 0)).toBeCloseTo(1);
-    expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
+    expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(shortestHold);
   });
 
   it('keeps the relief beat within 400ms', () => {

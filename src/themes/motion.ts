@@ -2,7 +2,7 @@
  * Animation timings, in one place (#112). Components never hold a duration of their own: they read it here,
  * so later #109 work adds its keys beside these and stays inside one budget.
  *
- * Plain TypeScript, no React or Reanimated. Game holds (`SOLVED_PAUSE_MS`, `FLOP_DELAY_MS`) stay in
+ * Plain TypeScript, no React or Reanimated. Game holds (`SOLVED_PAUSE_MS`, `flopDelayMs(category)`) stay in
  * `src/game/config.ts`, because the controller and `useFlopDelay` use them as game rules. New beats must fit
  * inside those holds.
  */
@@ -17,8 +17,10 @@ export const MOTION = Object.freeze({
   pulseMs: 600,
   /** The relief beat when lives come back on the word on screen. Keys stay live. */
   reliefMs: 360,
-  /** The fail beat the scene art plays (#117). It must end by `FLOP_DELAY_MS`, when the flop screen appears. */
+  /** The fail beat the scene art plays (#117). It must end by `flopDelayMs(category)`, when the flop screen appears. */
   failBeatMs: 900,
+  /** Safar's fall (#215): longer, as is Safar's `flopDelayMs`, which it must end by. */
+  safarFailBeatMs: 1200,
   /** Under reduce motion, the fail beat holds its first still this long, then fades to its last (#189). */
   failHoldReducedMs: 300,
   /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */
@@ -48,6 +50,15 @@ export const MOTION = Object.freeze({
   safarDangerLoopMs: 3200,
   safarLastLifeLoopMs: 2400,
   valleyLoopMs: 24000,
+  /**
+   * Tyohar's stage clocks (#223, design/source/TyoharStageMotion), and the one for its mohalla: the stars,
+   * windows, door, bulbs, kandeel and diya flames under every stage, which a stage change never restarts.
+   */
+  tyoharCalmLoopMs: 9600,
+  tyoharUneasyLoopMs: 4000,
+  tyoharDangerLoopMs: 3200,
+  tyoharLastLifeLoopMs: 2400,
+  mohallaLoopMs: 24000,
   /**
    * Safar's toy train (#214): how long it takes to cross from just out of sight on one side to just out of
    * sight on the other, and the shortest and longest wait, picked at random, before it comes back.

@@ -125,10 +125,11 @@ describe('the Safar stages', () => {
     expect(THEMES.safar.scenes.gameLabelFor!(stage)).toBe(mockupSvg(stage)[1]);
   });
 
-  it('keeps the last life on screen once the lives are gone, until the fall is drawn', async () => {
+  it('takes the stages away once the lives are gone, for the fall', async () => {
     await render(scene('out'));
-    expect(mounted('hero')).toEqual(['lastLife']);
-    expect(safarGameLabel('out')).toBe(safarGameLabel('lastLife'));
+    for (const slot of ['hero', 'goat', 'rail', 'friends']) expect(mounted(slot)).toEqual([]);
+    expect(safarGameLabel('out')).toBe(THEMES.safar.scenes.labels.lose);
+    expect(safarGameLabel('out')).not.toBe(safarGameLabel('lastLife'));
     expect(THEMES.safar.scenes.labels.game).toBe(safarGameLabel('calm'));
   });
 
@@ -148,7 +149,7 @@ describe('the Safar stages', () => {
   // One moving part redraws the whole `Svg` every frame on Android.
   it.each([
     ['calm', 110],
-    ['uneasy', 110],
+    ['uneasy', 115],
     ['danger', 125],
     ['lastLife', 125],
   ] as const)('redraws no more than the limit at %s: %i shapes', async (stage, limit) => {
@@ -205,9 +206,10 @@ describe('the Safar loops', () => {
     }
   });
 
-  it('has a loop for every part the art marks to move, bar the walking goat and the train, which runs on its own', () => {
+  it('has a loop for every part the art marks to move, bar the goat (its body stays put) and the train (on its own clock)', () => {
     const dir = path.resolve(__dirname, '../scenes/ported');
-    const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    // The fall's parts move on tracks, not loops: safarFall.test.tsx.
+    const art = fs.readdirSync(dir).filter((f) => f.startsWith('Safar') && !f.startsWith('SafarFail')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
     const marked = new Set([...art.join('').matchAll(/<Move name="(\w+)">/g)].map((m) => m[1]));
     const looped = new Set([VALLEY_LOOPS, ...STILL_STAGES.map((s) => SAFAR_LOOPS[s].parts)].flatMap(Object.keys));
     expect([...looped, 'goat', 'train'].sort()).toEqual([...marked].sort());
@@ -332,13 +334,23 @@ describe('a Safar stage change', () => {
     for (const slot of ['friends', 'rail', 'goat']) expect(mounted(slot)).toEqual([to]);
   });
 
+  // One picture crossfaded with itself looks see-through half way, and its head would jump to the new loop.
+  it.each(CHANGES)('keeps the one goat from %s to %s, and its old loop until the change ends', async (from, to, ms) => {
+    jest.useFakeTimers();
+    const hook = await render(scene(from));
+    await hook.rerender(scene(to, true));
+    expect(mounted('goat')).toEqual([from]);
+    await act(async () => void jest.advanceTimersByTime(ms));
+    expect(mounted('goat')).toEqual([to]);
+  });
+
   it('takes the deck away on the last life, leaving the stub and the two halves', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('danger'));
     await hook.rerender(scene('lastLife', true));
     await act(async () => void jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
     for (const slot of ['deck', 'hole']) expect(mounted(slot)).toEqual([]);
-    for (const slot of ['tint', 'ledge', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
+    for (const slot of ['tint', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
   });
 
   /** How the parts start out as a change begins: the arriving ones where the old stage had them. */
@@ -352,23 +364,19 @@ describe('a Safar stage change', () => {
   /** The plain shifts, past the floating-point crumbs of a part half way round its cycle. */
   const shifts = (matrices: number[][]) => matrices.filter(([a, b, , , e, f]) => a === 1 && b === 0 && Math.abs(e) + Math.abs(f) > 1e-6);
 
-  it('turns the goat round by a crossfade, leaving every foot where it is', async () => {
-    const matrices = await changing('calm', 'uneasy');
-    expect(shifts(matrices)).toEqual([]);
-  });
-
-  it('steps the goat onto the bridge', async () => {
-    const matrices = await changing('uneasy', 'danger');
-    // Arriving from where it stood, 40 back, and leaving for where it goes.
-    expect(shifts(matrices)).toContainEqual([1, 0, 0, 1, -40, -1]);
-    expect(matrices).toContainEqual(IDENTITY);
+  // The goat stays on its cliff.
+  it.each(CHANGES)('slides nothing but the hero from %s to %s', async (from, to) => {
+    const matrices = await changing(from, to);
+    // The hero's drop to or from the rope is the only shift a change makes.
+    const drops = [from, to].includes('lastLife') ? [-24, 24, -26, 26] : [];
+    expect(shifts(matrices).filter((m) => !drops.includes(m[5]))).toEqual([]);
   });
 
   it('drops him to the rope and the halves of the deck away', async () => {
     const matrices = await changing('danger', 'lastLife');
     expect(shifts(matrices)).toContainEqual([1, 0, 0, 1, 6, -24]);
     const close = (m: number[]) => matrices.some((x) => x.every((v, i) => Math.abs(v - m[i]) < 1e-9));
-    expect(close(matrixOf(0, 0, -50, 1, [117, 152]))).toBe(true);
+    expect(close(matrixOf(0, 0, -50, 1, [76, 149]))).toBe(true);
     expect(close(matrixOf(0, 0, 36, 1, [298, 149]))).toBe(true);
   });
 
