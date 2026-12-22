@@ -11,9 +11,10 @@ import * as reanimated from '../../../__mocks__/react-native-reanimated';
 import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { MOTION } from '../motion';
-import { FAIL_FRAMES, frameAt } from '../scenes/filmy/FilmyFail';
+import { FAIL_FRAMES } from '../scenes/filmy/FilmyFail';
 import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
 import { SKY_LOOPS } from '../scenes/filmy/FilmySky';
+import { frameAt } from '../scenes/hero/frames';
 import { loopAt, matrixOf, Moving, phaseOf } from '../scenes/hero/motion';
 import { THEMES } from '../themes';
 
