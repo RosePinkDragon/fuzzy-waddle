@@ -68,7 +68,6 @@ describe('port-scenes', () => {
     const svg = (body: string) => `<svg viewBox="0 0 366 200" aria-label="x">${body}</svg>`;
     const body =
       '<g data-move="a"><circle r="1"></circle></g><g data-move="b" transform="t"><path d="p"></path></g><path data-move="c" d="q"></path>';
-    // The first listed scene takes the whole SVG.
     // A listed scene with no parts takes the whole SVG.
     const art = portScenes((source: string) => (source === 'CricketLose' ? svg(body) : read(source))).get('CricketLoseScene.tsx')!;
     expect(art).toContain('export function CricketLoseScene({ Move = Still }: MoveProps)');
@@ -92,7 +91,7 @@ describe('port-scenes', () => {
     const shared = (source: string) => {
       const { parts } = splitParts(/<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(read(source))![1]);
       // The pitch specks differ at random between mockups. Calm's are used everywhere, so they don't jump.
-      return { stadium: parts.stadium.replace(/<path [^>]*fill="#745830"><\/path>/, ''), ground: parts.ground };
+      return { stadium: parts.stadium.replace(/<path [^>]*fill="#745830"><\/path>/, ''), ground: parts.ground, stumps: parts.stumps };
     };
     const calm = shared('CricketCalm');
     for (const source of ['CricketUneasy', 'CricketDanger', 'CricketLastLife']) expect(shared(source)).toEqual(calm);

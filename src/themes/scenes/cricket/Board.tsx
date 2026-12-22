@@ -4,7 +4,7 @@
  * `data-part="board"` (design/source/CricketCalm, CricketFlop and CricketDRS).
  */
 import { memo, useEffect, useRef } from 'react';
-import Animated, { useAnimatedProps, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { useAnimatedProps, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { G, Path, Rect, Text } from 'react-native-svg';
 
 import { timing } from '@/components/motion';
@@ -13,7 +13,7 @@ import { chase } from '@/copy/strings';
 import { chaseScore, type SceneFacts } from '@/game/chase';
 import { MOTION } from '@/themes/motion';
 
-import { groupProps, matrixOf } from '../hero/motion';
+import { AnimatedG, groupProps, matrixOf } from '../hero/motion';
 
 const INK = '#F4F1E8';
 const ACCENT = '#E9F07A';
@@ -24,7 +24,6 @@ const BOTTOM = 110.5;
 /** The wicket number grows to this much more, about its right end, so it stays on the board. */
 const POP = 0.12;
 
-const AnimatedG = Animated.createAnimatedComponent(G);
 const font = { fontFamily: FONTS[800] };
 
 interface BoardProps {
@@ -89,7 +88,7 @@ function Scoreboard({ facts, animate, reduced }: BoardProps) {
 }
 
 /** `facts` is a new object on every render, so the board compares its values. */
-export const sameBoard = (a: BoardProps, b: BoardProps) =>
+const sameBoard = (a: BoardProps, b: BoardProps) =>
   a.animate === b.animate &&
   a.reduced === b.reduced &&
   (Object.keys(a.facts) as (keyof SceneFacts)[]).every((key) => a.facts[key] === b.facts[key]);

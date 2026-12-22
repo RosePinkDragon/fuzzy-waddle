@@ -50,7 +50,7 @@ const SETTLE_MS = 700;
 /** Themes whose game art changes with the danger stage, so each stage is shot too. */
 const STAGED_THEMES = ['filmy', 'cricket'];
 /** Their game shots all use one word on two tile rows with a two-line clue: the shortest the scene gets. */
-const CROP_WORDS = { filmy: 'filmy-035' };
+const CROP_WORDS = { filmy: 'filmy-035', cricket: 'cricket-028' };
 /** Win and flop shots use a word on two rows, which leaves those scenes the least room. */
 const WIDE_WORDS = { filmy: 'filmy-003', khana: 'khana-010', safar: 'safar-002', cricket: 'cricket-026', tyohar: 'tyohar-004' };
 /** Per-wait timeout, so a broken build fails in seconds rather than minutes. */
