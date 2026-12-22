@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cricket stage motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&amp;family=Yatra+One&amp;display=swap">
+<style>
+body{margin:0;background:#0B2A1A}
+a{color:#E9F07A}a:hover{color:#F5F9B0}
+h1{margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:22px;line-height:1.2}
+p{margin:0;font-size:12.5px;line-height:1.35}
+.k{font-size:11px;font-weight:800;letter-spacing:.1em;color:#E9F07A}
+.g{display:grid;gap:8px 10px}.f{display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.25}.f b{color:#E9F07A}
+.t{position:relative;border-radius:10px;overflow:hidden;background:#0A1F2E}.o{position:absolute;top:0;left:0;width:366px;height:200px;transform-origin:top left}
+.sign{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:#0B2A1A;border:1.5px solid #E9F07A;white-space:nowrap;color:#F4F1E8}
+.sign.above{position:relative;top:0;left:0;transform:none;align-self:center}
+.sign em{font:800 11px/1.2 Mukta;letter-spacing:.08em;color:#E9F07A;margin-right:3px}
+.sign i{width:4px;height:12px;border-radius:2px;background:#F4F1E8}.sign i.u{background:#E0343F;transform:rotate(28deg)}
+.sign b{font:800 11px/1.2 Mukta;letter-spacing:.06em;margin-left:6px;color:#F4F1E8}
+.sign.last{border:2.5px solid #FF5A64;padding:4px 9px}.sign.last b{background:#FF5A64;color:#2A0710;border-radius:6px;padding:0 7px;line-height:1.6;margin-top:-3px;margin-bottom:-3px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;font-weight:800;letter-spacing:.06em;color:#E9F07A;padding:3px 4px;border-bottom:1px solid #1F6B45}
+td{vertical-align:top;font-size:12px;line-height:1.25;padding:3px 4px;border-bottom:1px solid #12402A}td:first-child{font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 14px 12px 14px; display: flex; flex-direction: column; gap: 9px; background: #0B2A1A; color: #F4F1E8; font-family: 'Mukta', system-ui, sans-serif; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: #E9F07A">CRICKET · MOTION</span>
+<h1>Every stage is alive</h1>
+<p style="color: #CDEBD5">Slower than Filmy at every tense stage. Opacity and transform only.</p>
+</div>
+<span class="k">GROUND: ONE 12 S CLOCK, NEVER RESTARTS</span><table><tr><th>Part</th><th>Move</th><th>Period</th><th>Amplitude</th></tr><tr><td>Stars A, B; sparkles</td><td>fade; sparkles also shrink</td><td>2.4–4 s</td><td>to 40%; to 30%</td></tr><tr><td>Two groups of fans</td><td>bob up, out of step</td><td>3 s, 4 s</td><td>2.5 units</td></tr><tr><td>3 camera flashes</td><td>soft glow in the stand</td><td>4–6 s</td><td>100–10%</td></tr><tr><td>Two flags</td><td>sway from the pole</td><td>4 s</td><td>±6°</td></tr></table><span class="k">STAGE LOOPS</span><table><tr><th>Stage</th><th>What moves</th><th>Period</th><th>Amplitude</th></tr><tr><td>Calm<br>9.6 s</td><td>breathes, taps bat, scarf swings, blinks; bowler tosses the ball</td><td>3.2 s</td><td>body 1.6 units; bat 9°; toss 20 units</td></tr><tr><td>Uneasy<br>3.6 s</td><td>crouch dips, bat and scarf sway; bowler drifts, legs run in slow motion</td><td>3.6 s; legs 1.8 s</td><td>dip 2.2 units; bat ±4°; bowler ±5 units; legs ±16°</td></tr><tr><td>Danger<br>2.8 s</td><td>ball creeps in and back, spins, flame stretches; bat wavers</td><td>2.8 s; flame 1.4 s</td><td>ball 10 units; bat ±7°; flame +14%</td></tr><tr><td>Last life<br>2 s</td><td>ball nudges the stumps, bails hop, stumps rock, arms flail; bowler jumps</td><td>2 s</td><td>ball 4 units; bails 3; stumps ±1.6°; arms ±8–10°</td></tr></table><span class="k">CHANGES (KEYS STAY LIVE; REDUCE MOTION: 150 MS FADE)</span><table><tr><th>Change</th><th>Time</th><th>What happens</th></tr><tr><td>Any wrong guess</td><td>160 ms</td><td>wicket number goes up with a small pop (100–112%)</td></tr><tr><td>Calm → Uneasy</td><td>400 ms</td><td>bowler comes 27 units closer and grows; batsman crouches</td></tr><tr><td>Uneasy → Danger</td><td>400 ms</td><td>ball leaves his hand and flies 105 units; bat goes up</td></tr><tr><td>Danger → Last life</td><td>450 ms</td><td>ball passes the bat to the stumps; bails light up; sky tints red</td></tr></table><p>Reduce motion shows each stage as its still, with every star lit.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
