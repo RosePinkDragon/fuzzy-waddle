@@ -3,11 +3,9 @@
  * run on one clock of their own, which a stage change and the fail beat never restart
  * (design/source/FilmyLivingMotion). The moon never changes.
  */
-import { createContext, useContext, type ReactNode } from 'react';
-
 import { MOTION } from '@/themes/motion';
 
-import { Moving, useStageLoop, type Loop, type StageClock } from '../hero/motion';
+import { steadyClock, type Loop } from '../hero/motion';
 
 /** A pixel sparkle, which fades and shrinks about its own middle. */
 const sparkle = (cycles: number, offset: number, x: number, y: number): Loop => ({
@@ -29,21 +27,5 @@ export const SKY_LOOPS: Readonly<Record<string, Loop>> = {
   water: { shape: 'swing', dx: 8, cycles: 3 },
 };
 
-const SkyContext = createContext<StageClock | null>(null);
-
-export function SkyClock({ running, children }: { running: boolean; children: ReactNode }) {
-  const clock = useStageLoop('sky', MOTION.skyLoopMs, running, 0);
-  return <SkyContext.Provider value={clock}>{children}</SkyContext.Provider>;
-}
-
-/** Moves one named part of the ported art, if it is one of the sky's. */
-export function SkyMove({ name, children }: { name: string; children: ReactNode }) {
-  const clock = useContext(SkyContext)!;
-  const loop = SKY_LOOPS[name];
-  if (!loop) return <>{children}</>;
-  return (
-    <Moving loop={loop} clock={clock}>
-      {children}
-    </Moving>
-  );
-}
+/** `SkyClock` runs the sky's clock and `SkyMove` moves the art's sky parts on it. */
+export const { Clock: SkyClock, Move: SkyMove } = steadyClock(MOTION.skyLoopMs, SKY_LOOPS);

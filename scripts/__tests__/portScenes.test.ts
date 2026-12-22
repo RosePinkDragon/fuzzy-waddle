@@ -13,7 +13,7 @@ const read = (source: string) => fs.readFileSync(path.join(ROOT, `design/source/
 describe('port-scenes', () => {
   it('ports listed scene mockups only, not whole screens or motion notes', () => {
     const listed = SCENES.map((s) => s.source);
-    for (const source of ['FilmyStageMotion', 'FilmyStages700', 'CharacterSheet', 'LastLifePulse', 'Modes-Home']) {
+    for (const source of ['FilmyStageMotion', 'CricketStageMotion', 'CricketStages', 'FilmyStages700', 'CharacterSheet', 'LastLifePulse', 'Modes-Home']) {
       expect(listed).not.toContain(source);
     }
     expect(() => portScenes(() => '<div>no art</div>')).toThrow('No scene SVG');
@@ -68,9 +68,9 @@ describe('port-scenes', () => {
     const svg = (body: string) => `<svg viewBox="0 0 366 200" aria-label="x">${body}</svg>`;
     const body =
       '<g data-move="a"><circle r="1"></circle></g><g data-move="b" transform="t"><path d="p"></path></g><path data-move="c" d="q"></path>';
-    // The first listed scene takes the whole SVG.
-    const art = portScenes((source: string) => (source === 'Cricket' ? svg(body) : read(source))).get('CricketScene.tsx')!;
-    expect(art).toContain('export function CricketScene({ Move = Still }: MoveProps)');
+    // A listed scene with no parts takes the whole SVG.
+    const art = portScenes((source: string) => (source === 'CricketLose' ? svg(body) : read(source))).get('CricketLoseScene.tsx')!;
+    expect(art).toContain('export function CricketLoseScene({ Move = Still }: MoveProps)');
     expect(art.replace(/\s+/g, ' ')).toContain(
       '<Move name="a"> <Circle r="1" /> </Move> <Move name="b"> <G transform="t"> <Path d="p" /> </G> </Move> <Move name="c"> <Path d="q" /> </Move>',
     );
@@ -84,5 +84,25 @@ describe('port-scenes', () => {
     };
     const calm = still('FilmyCalm');
     for (const source of ['FilmyUneasy', 'FilmyDanger', 'FilmyLastLife']) expect(still(source)).toEqual(calm);
+  });
+
+  // #203: only the calm mockup's stadium, ground and stumps are exported, and the board is drawn live.
+  it('has one stadium, ground and stumps across the four cricket stage mockups, specks aside', () => {
+    const shared = (source: string) => {
+      const { parts } = splitParts(/<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(read(source))![1]);
+      // The pitch specks differ at random between mockups. Calm's are used everywhere, so they don't jump.
+      return { stadium: parts.stadium.replace(/<path [^>]*fill="#745830"><\/path>/, ''), ground: parts.ground, stumps: parts.stumps };
+    };
+    const calm = shared('CricketCalm');
+    for (const source of ['CricketUneasy', 'CricketDanger', 'CricketLastLife']) expect(shared(source)).toEqual(calm);
+  });
+
+  it('ports no writing, and only the sentence about the picture from a label that ends in a score', () => {
+    const files = portScenes(read);
+    for (const [file, content] of files) {
+      expect(content).not.toMatch(/<(Text|TSpan)\b/);
+      if (file.startsWith('Cricket')) expect(content).not.toContain('Scoreboard:');
+    }
+    expect(files.get('CricketCalmScene.tsx')).toContain('tosses the ball."');
   });
 });

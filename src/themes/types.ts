@@ -71,13 +71,18 @@ export type LoseSceneProps = Pick<SceneProps, 'facts'>;
 export interface ThemeScenes {
   /** Drawn at 366x200. */
   Game: ComponentType<SceneProps>;
+  /**
+   * The part of the game art that never moves, for art heavy enough that it shouldn't be redrawn with every
+   * frame. It is drawn on its own `Svg` behind `Game`, with the same crop.
+   */
+  Backdrop?: ComponentType<object>;
   /** Drawn at 366x200. */
   Win: ComponentType<object>;
   /** Drawn at 366x220. */
   Lose: ComponentType<LoseSceneProps>;
   labels: { game: string; win: string; lose: string };
-  /** For game art that changes with the stage: its label then. Without it, `labels.game` holds. */
-  gameLabelFor?: (stage: DangerStage) => string;
+  /** For game art that changes with the stage or the score: its label then. Without it, `labels.game` holds. */
+  gameLabelFor?: (stage: DangerStage, facts?: SceneFacts) => string;
   /** The highest row of the game art (of 200) that a short screen must still show. */
   gameKeepTop?: number;
 }

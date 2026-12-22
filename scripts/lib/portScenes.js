@@ -12,6 +12,8 @@
  * so parts can change (and later move) on their own. `rest` names the component for what no part holds.
  * The backdrop and cliff are the same in every stage, so only the calm mockup exports them.
  *
+ * Text is not ported: a part that holds writing (Cricket's `board`) is left out of `parts`.
+ *
  * An element with `data-move="name"` comes out wrapped in `<Move name="name">`, so the app can move it
  * without the art changing: left alone, `Move` draws its children as they are.
  */
@@ -21,8 +23,14 @@ function failFrame(frame, parts) {
   return { source: 'FilmyFailBeat', frame: `Filmy scene frame: ${frame}`, name, parts };
 }
 const SCENES = [
-  { source: 'Cricket', name: 'Cricket' },
+  // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
+  // is what moves in it. The stumps never change either, and the board is live text (`cricket/Board`).
+  { source: 'CricketCalm', name: 'CricketCalm', parts: ['stadium', 'ground', 'bowler', 'stumps', 'hero', 'ball'] },
+  { source: 'CricketDanger', name: 'CricketDanger', parts: ['bowler', 'hero', 'ball'] },
+  // Only the last life draws anything of its own in the sky (its red tint).
+  { source: 'CricketLastLife', name: 'CricketLastLife', parts: ['sky', 'bowler', 'hero', 'ball'] },
   { source: 'CricketLose', name: 'CricketLose' },
+  { source: 'CricketUneasy', name: 'CricketUneasy', parts: ['bowler', 'hero'] },
   { source: 'CricketWin', name: 'CricketWin' },
   // Calm has no effects. Only the last life draws anything of its own in the sky (its red tint).
   { source: 'FilmyCalm', name: 'FilmyCalm', parts: ['crocodile', 'cliff', 'hero'], rest: 'FilmyBackdrop' },
@@ -189,7 +197,10 @@ function portScene(scene, html) {
   const wanted = scene.frame?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') ?? '[^"]*';
   const m = html.match(new RegExp(`<svg[^>]*viewBox="0 0 366 (\\d+)"[^>]*aria-label="(${wanted})"[^>]*>([\\s\\S]*?)</svg>`));
   if (!m) throw new Error(`No scene SVG in ${source}.dc.html`);
-  const [, height, label, rawBody] = m;
+  const [, height, fullLabel, rawBody] = m;
+  // A scoreboard mockup's label ends in a sample score. Only the sentence about the picture is ported: the app
+  // builds the score's sentence from strings.ts.
+  const label = fullLabel.replace(/ Scoreboard:.*$/, '');
   let stripped = rawBody;
   for (const re of STRIP[name] ?? []) stripped = stripped.replace(re, '');
 

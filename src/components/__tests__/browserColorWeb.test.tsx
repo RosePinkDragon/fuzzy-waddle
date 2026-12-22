@@ -14,6 +14,8 @@ import { Screen } from '../Screen';
 
 jest.mock('../BrowserColor', () => jest.requireActual('../BrowserColor.web'));
 jest.mock('@/themes/scenes/filmy/FilmyGame', () => ({ FilmyGame: () => null, filmyGameLabel: () => '' }));
+jest.mock('@/themes/scenes/cricket/CricketGame', () => ({ CricketGame: () => null, cricketGameLabel: () => '' }));
+jest.mock('@/themes/scenes/cricket/CricketGround', () => ({ CricketStadium: () => null }));
 
 jest.setTimeout(40000);
 

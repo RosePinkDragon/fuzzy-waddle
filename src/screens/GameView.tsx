@@ -87,6 +87,8 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
 
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;
+  const Backdrop = theme.scenes.Backdrop;
+  const facts = sceneFacts(run, rules?.config);
   const keepTop = theme.scenes.gameKeepTop;
   // The box is the content width less its border; the art is 366 wide.
   const keepHeight =
@@ -130,12 +132,13 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           artHeight={200}
           bg={theme.scene.game.bg}
           border={theme.scene.game.border}
-          label={theme.scenes.gameLabelFor?.(stage) ?? theme.scenes.labels.game}
+          label={theme.scenes.gameLabelFor?.(stage, facts) ?? theme.scenes.labels.game}
           testID="game-scene"
           keepHeight={keepHeight}
+          backdrop={Backdrop && <Backdrop />}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
-          <Scene marks={marks} stage={stage} animate={animate} facts={sceneFacts(run, rules?.config)} />
+          <Scene marks={marks} stage={stage} animate={animate} facts={facts} />
         </SceneBox>
       </Animated.View>
 

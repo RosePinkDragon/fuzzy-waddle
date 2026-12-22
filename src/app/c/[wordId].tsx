@@ -52,6 +52,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   const flopReady = useFlopDelay(game.run.status === 'over');
   const home = () => router.replace('/');
   const Scene = theme.scenes.Game;
+  const Backdrop = theme.scenes.Backdrop;
 
   const challengeBack = () => {
     const others = challengePool(word.category).filter((w) => w.id !== word.id);
@@ -63,7 +64,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
     return (
       <Screen theme={theme} testID="challenge-landing">
         <Header mark label={GAME_NAME.toUpperCase()} title={copy.name} onBack={home} backLabel={challenge.home} />
-        <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} style={styles.scene}>
+        <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} backdrop={Backdrop && <Backdrop />} style={styles.scene}>
           <Scene marks={lifeMarks(word.difficulty, 0)} stage="calm" animate={false} />
         </SceneBox>
         <View style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.border }]}>

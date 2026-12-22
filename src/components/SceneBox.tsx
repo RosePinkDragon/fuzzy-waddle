@@ -11,6 +11,8 @@ interface SceneBoxProps {
   border?: Border;
   label: string;
   children: ReactNode;
+  /** Art that never moves, drawn on its own `Svg` behind `children`, so it isn't redrawn with them. */
+  backdrop?: ReactNode;
   /** Absolutely positioned things on top of the art (lives sign, stamps). */
   overlay?: ReactNode;
   /** The art is never drawn shorter than this many px, so a shorter box loses its bottom, not its top. */
@@ -28,21 +30,25 @@ interface SceneBoxProps {
  * from the top when the box is shorter (SVG "xMidYMax slice"). With `fit`, a short
  * box gets narrower instead, so the whole picture stays in view.
  */
-export function SceneBox({ artHeight, bg, border, label, children, overlay, keepHeight, fit, shortLift = 0, style, testID }: SceneBoxProps) {
+export function SceneBox({ artHeight, bg, border, label, children, backdrop, overlay, keepHeight, fit, shortLift = 0, style, testID }: SceneBoxProps) {
   // The room the screen leaves for the scene, measured only when the scene has to fit in it.
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const short = fit && room ? shortFit(room, artHeight, border?.width ?? 0) : null;
-  const art = (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox={`0 0 366 ${artHeight}`}
-      preserveAspectRatio="xMidYMax slice"
-      accessibilityRole="image"
-      accessibilityLabel={label}
-    >
+  const crop = { width: '100%', height: '100%', viewBox: `0 0 366 ${artHeight}`, preserveAspectRatio: 'xMidYMax slice' } as const;
+  const picture = (
+    <Svg {...crop} accessibilityRole="image" accessibilityLabel={label}>
       {children}
     </Svg>
+  );
+  const art = backdrop ? (
+    <>
+      <View style={StyleSheet.absoluteFill} aria-hidden testID="scene-backdrop">
+        <Svg {...crop}>{backdrop}</Svg>
+      </View>
+      <View style={StyleSheet.absoluteFill}>{picture}</View>
+    </>
+  ) : (
+    picture
   );
   const box = (
     <View

@@ -7,7 +7,7 @@
  * react-native-svg's native group can drop a `matrix` on a later React commit once its animation has
  * settled, so a part must settle as its still or invisible.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -25,12 +25,16 @@ import { timing } from '@/components/motion';
 
 type Point = readonly [number, number];
 
-/** A move from a part's still pose. `rotate` (degrees) and `scale` (added to 1) are about `pivot`. */
+/**
+ * A move from a part's still pose. `rotate` (degrees), `scale` (added to 1) and `stretch` (added to 1, sideways
+ * only) are about `pivot`.
+ */
 export interface Offset {
   dx?: number;
   dy?: number;
   rotate?: number;
   scale?: number;
+  stretch?: number;
   pivot?: Point;
 }
 
@@ -70,14 +74,47 @@ export function phaseOf(loop: Loop, round: number): number {
   return (round * (loop.cycles ?? 1) + (loop.offset ?? 0)) % 1;
 }
 
-/** The SVG matrix for a move: translate to the pivot, rotate and scale, translate back, then shift. */
-export function matrixOf(dx: number, dy: number, rotate: number, scale: number, pivot: Point): number[] {
+/** The SVG matrix for a move: translate to the pivot, stretch, scale and rotate, translate back, then shift. */
+export function matrixOf(dx: number, dy: number, rotate: number, scale: number, pivot: Point, stretch = 0): number[] {
   'worklet';
   const radians = (rotate * Math.PI) / 180;
-  const a = Math.cos(radians) * scale;
-  const b = Math.sin(radians) * scale;
+  const cos = Math.cos(radians) * scale;
+  const sin = Math.sin(radians) * scale;
+  const a = cos * (1 + stretch);
+  const b = sin * (1 + stretch);
+  const c = 0 - sin;
   const [x, y] = pivot;
-  return [a, b, 0 - b, a, x + dx - a * x + b * y, y + dy - b * x - a * y];
+  return [a, b, c, cos, x + dx - a * x - c * y, y + dy - b * x - cos * y];
+}
+
+/**
+ * The matrix of a part `s` along its loop and `gone` of the way to where it is away. The loop turns and sizes
+ * the part about its own pivot, the travel does the same about its own to the result, and the loop's shift is
+ * added last. So a part whose loop and travel have different pivots never jumps as a change starts or ends.
+ */
+export function movedBy(loop: Offset | undefined, s: number, away: Offset | undefined, gone: number): number[] {
+  'worklet';
+  // `+ 0` turns a -0 into 0.
+  const dx = (loop?.dx ?? 0) * s + 0;
+  const dy = (loop?.dy ?? 0) * s + 0;
+  const own = matrixOf(
+    away ? 0 : dx,
+    away ? 0 : dy,
+    (loop?.rotate ?? 0) * s + 0,
+    1 + (loop?.scale ?? 0) * s,
+    loop?.pivot ?? [0, 0],
+    (loop?.stretch ?? 0) * s,
+  );
+  if (!away) return own;
+  const [a, b, c, d, e, f] = own;
+  const [A, B, C, D, E, F] = matrixOf(
+    (away.dx ?? 0) * gone,
+    (away.dy ?? 0) * gone,
+    (away.rotate ?? 0) * gone,
+    1 + (away.scale ?? 0) * gone,
+    away.pivot ?? [0, 0],
+  );
+  return [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E + dx, B * e + D * f + F + dy];
 }
 
 const WEB = Platform.OS === 'web';
@@ -141,13 +178,7 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
     const here = presence ? presence.get() : 1;
     const gone = 1 - here;
     const s = loop && phase && amplitude ? loopAt(loop.shape, phaseOf(loop, phase.get())) * amplitude.get() : 0;
-    const matrix = matrixOf(
-      (away?.dx ?? 0) * gone + (loop?.dx ?? 0) * s,
-      (away?.dy ?? 0) * gone + (loop?.dy ?? 0) * s,
-      (away?.rotate ?? 0) * gone + (loop?.rotate ?? 0) * s,
-      1 + (loop?.scale ?? 0) * s,
-      away?.pivot ?? loop?.pivot ?? [0, 0],
-    );
+    const matrix = movedBy(loop, s, away, gone);
     return groupProps(matrix, fade ? here : 1, loop?.opacity === undefined ? undefined : 1 + loop.opacity * s);
   });
 
@@ -199,6 +230,32 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
   }, [stage, periodMs, running, delayMs, phase, amplitude]);
 
   return { phase, amplitude };
+}
+
+/**
+ * A clock of its own for what moves under every stage (Filmy's sky, Cricket's ground), which a stage change
+ * never restarts. `Clock` runs it, and `Move` moves the art's named parts that have a loop in `loops`.
+ */
+export function steadyClock(periodMs: number, loops: Readonly<Record<string, Loop>>) {
+  const Context = createContext<StageClock | null>(null);
+
+  function Clock({ running, children }: { running: boolean; children: ReactNode }) {
+    const clock = useStageLoop('steady', periodMs, running, 0);
+    return <Context.Provider value={clock}>{children}</Context.Provider>;
+  }
+
+  function Move({ name, children }: { name: string; children: ReactNode }) {
+    const clock = useContext(Context)!;
+    const loop = loops[name];
+    if (!loop) return <>{children}</>;
+    return (
+      <Moving loop={loop} clock={clock}>
+        {children}
+      </Moving>
+    );
+  }
+
+  return { Clock, Move };
 }
 
 export interface StageChange<S> {

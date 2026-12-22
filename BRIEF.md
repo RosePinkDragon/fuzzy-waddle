@@ -72,7 +72,7 @@ The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one w
 
 ## 4. UI rules (from design reviews)
 
-- **No writing inside scene animations**, except the lives sign. The first reviewer found captions confusing because they looked like clues.
+- **No writing inside scene animations**, except the lives sign and, in Cricket only, the scoreboard: team names, numbers and the chase's result (IND, PAK, the score, NEED, ALL OUT, INDIA WINS!). The first reviewer found captions confusing because they looked like clues.
 - **Lives sign:** top-centre inside the scene, always worded "X LEFT". If the scene is shorter than about 170px, move the sign above the scene so it doesn't cover the hero.
 - **Scene size:** the art is drawn at 366×200 (game, win) and 366×220 (flop). Cap the scene at that height and let it shrink on short phones, cropping from the top.
 - **Tiles:** 38px max. Wrap at word breaks, and shrink tiles (min ~26px) when a single word won't fit on one line.
