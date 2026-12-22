@@ -475,7 +475,7 @@
       "2008",
       "Thriller"
     ],
-    "clue": "Chhoti yaadaasht, badan par likha hua badla.",
+    "clue": "Chhoti yaaddasht, badan par likha hua badla.",
     "extraClue": "Tamil film ka Hindi remake, Murugadoss ki Hindi debut.",
     "status": "draft"
   },
@@ -500,7 +500,7 @@
       "Drama"
     ],
     "clue": "Ek bhakt, ek goongi bachchi, aur border paar ka safar.",
-    "extraClue": "Kabir Khan ki film, naam mein Hanumaan ji ki jhalak.",
+    "extraClue": "Kabir Khan ki film, ek Pakistani bachchi ki kahani.",
     "status": "draft"
   },
   {
@@ -590,7 +590,7 @@
   {
     "id": "filmy-050",
     "answer": "PATHAAN",
-    "difficulty": "easy",
+    "difficulty": "hard",
     "chips": [
       "2023",
       "Action"
@@ -697,7 +697,7 @@
   },
   {
     "id": "filmy-059",
-    "answer": "JAANE BHI DO YAARON",
+    "answer": "JAANE BHI DO YAARO",
     "difficulty": "medium",
     "chips": [
       "1983",
@@ -781,7 +781,7 @@
   },
   {
     "id": "filmy-066",
-    "answer": "AWARA",
+    "answer": "AWAARA",
     "difficulty": "hard",
     "chips": [
       "1951",
@@ -817,7 +817,7 @@
   },
   {
     "id": "filmy-069",
-    "answer": "SAHIB BIWI AUR GULAM",
+    "answer": "SAHIB BIBI AUR GHULAM",
     "difficulty": "hard",
     "chips": [
       "1962",
@@ -835,7 +835,7 @@
       "1965",
       "Romance"
     ],
-    "clue": "Rosie ki aazaadi, ek safar aur ek aakhri vrat. Piya tose naina laage re.",
+    "clue": "Rosie ki aazaadi, ek safar aur ek aakhri vrat.",
     "extraClue": "R. K. Narayan ke upanyas pe bani, do bhashaon mein bani film.",
     "status": "draft"
   },
@@ -848,7 +848,7 @@
       "Drama"
     ],
     "clue": "Circus ka kalakaar, jiski hansi ke peeche ek dard tha.",
-    "extraClue": "Raj Kapoor ki film, Rishi Kapoor ki pehli film.",
+    "extraClue": "Raj Kapoor ki film, Rishi Kapoor ne chhote Raju ka kirdaar nibhaya.",
     "status": "draft"
   },
   {
