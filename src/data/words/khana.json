@@ -115,7 +115,7 @@
       "Delhi",
       "Main course"
     ],
-    "clue": "Tandoori murgh, makhani gravy, naan ke saath.",
+    "clue": "Tandoori murgh, makhani gravy, roti ya jeera rice ke saath.",
     "extraClue": "Gravy mein makkhan aur cream, dhabe ka legend.",
     "status": "draft"
   },
@@ -416,7 +416,7 @@
       "Bengal"
     ],
     "clue": "Doodh mein tairte hue narm gole, ilaichi ki khushboo.",
-    "extraClue": "Bengal se aayi mithai, Bangla mein roshmalai kehte hain.",
+    "extraClue": "Bengal se aayi mithai, chhena ke gole chashni aur doodh mein.",
     "status": "draft"
   },
   {
@@ -485,10 +485,10 @@
     "difficulty": "easy",
     "chips": [
       "Non-veg",
-      "Tandoor"
+      "Starter"
     ],
     "clue": "Lal rang ki marinated roast, mitti ke oven mein pakti hai.",
-    "extraClue": "Dahi aur masale mein marinate karke tandoor mein bhuna.",
+    "extraClue": "Dahi aur masale mein marinate karke koyle ki aanch par bhuna.",
     "status": "draft"
   },
   {
@@ -535,8 +535,8 @@
       "Chaat",
       "Lentil"
     ],
-    "clue": "Thande curd mein doobe hue narm gole, upar imli ki chutney.",
-    "extraClue": "Urad ke tale hue gole, malai jaise thande curd mein bhige.",
+    "clue": "Thande, malaidar ghol mein doobe hue narm gole, upar imli ki chutney.",
+    "extraClue": "Urad ke tale hue gole, thande malaidar ghol mein bhige.",
     "status": "draft"
   },
   {
@@ -545,10 +545,10 @@
     "difficulty": "easy",
     "chips": [
       "Drink",
-      "Spiced"
+      "Hot"
     ],
     "clue": "Subah ki pehli garam pyali, adrak aur ilaichi wali.",
-    "extraClue": "Dudh, patti aur masale ek saath ubalte hain.",
+    "extraClue": "Doodh, patti, adrak aur ilaichi ek saath ubalte hain.",
     "status": "draft"
   },
   {
@@ -559,7 +559,7 @@
       "Sweet",
       "Bengal"
     ],
-    "clue": "Bangla mithai-ki-dukaan ki narm shaan, chhena aur chini se bani.",
+    "clue": "Bangla mithai ki dukaan ki narm shaan, chhena aur chini se bani.",
     "extraClue": "Doodh aur chini se bani, kabhi kabhi paneer se bhi.",
     "status": "draft"
   },
@@ -572,7 +572,7 @@
       "Kolkata"
     ],
     "clue": "Bengal ki galiyon se aaya, paratha mein lipta hua.",
-    "extraClue": "Skewer pe bhuna kabab, roomali ya paratha mein.",
+    "extraClue": "Bhuna hua kabab, roomali ya paratha mein.",
     "status": "draft"
   },
   {
@@ -616,7 +616,7 @@
     "answer": "SARSON DA SAAG",
     "difficulty": "hard",
     "chips": [
-      "Greens",
+      "Winter",
       "Curry"
     ],
     "clue": "Hari sabzi, makke ki roti ke saath. Makkhan ki dhaar!",
@@ -680,7 +680,7 @@
       "Smoky"
     ],
     "clue": "Aag pe bhuna hua, mash kiya hua, smoky sabzi.",
-    "extraClue": "Brinjal ko jalakar tamatar, pyaaz ke saath.",
+    "extraClue": "Aag pe jalakar mash ki hui, tamatar aur pyaaz ke saath.",
     "status": "draft"
   },
   {
@@ -691,8 +691,8 @@
       "Rajasthan",
       "Main course"
     ],
-    "clue": "Marwari thali ka sabse bhaari jodi, ghee mein bhigi.",
-    "extraClue": "Lentils aur kadak gehu ki golaiyan.",
+    "clue": "Marwari thali ki sabse bhaari jodi, ghee mein bhigi.",
+    "extraClue": "Kadak gehu ki golaiyan, churma ke saath parosi jaati hain.",
     "status": "draft"
   },
   {
@@ -703,7 +703,7 @@
       "Non-veg",
       "Stew"
     ],
-    "clue": "Ramzan ka khaas, ghanta bhar ghotte hue meat aur daal.",
+    "clue": "Ramzan ka khaas, der tak ghotte hue meat aur daal.",
     "extraClue": "Gehun, dal aur gosht ka stew.",
     "status": "draft"
   },
@@ -716,7 +716,7 @@
       "Mughal"
     ],
     "clue": "Daawat ka dessert, tali hui bread doodh mein bhigi.",
-    "extraClue": "Mughal daur ki bread pudding, naam ka matlab 'royal piece'.",
+    "extraClue": "Mughal daur ki bread pudding, kesar aur meve se sajti hai.",
     "status": "draft"
   },
   {
@@ -728,7 +728,7 @@
       "Sweet"
     ],
     "clue": "Odisha ki jali hui mithai, upar se kaali par andar se narm.",
-    "extraClue": "Doodh se bane thakke, chini aur suji ke saath ghanton tak bake hota hai.",
+    "extraClue": "Doodh ke phate hue gole, chini aur suji ke saath ghanton tak sekhe jaate hain.",
     "status": "draft"
   },
   {
@@ -739,8 +739,8 @@
       "Karnataka",
       "Rice"
     ],
-    "clue": "Mysore ke mahal ki daal-chawal wali thali, bahut garam.",
-    "extraClue": "Kannada mein 'garam dal chawal' ka matlab.",
+    "clue": "Mysore ke mahal se jodi jaane wali daal-chawal ki masaledar dish.",
+    "extraClue": "Kai sabziyon aur imli ke saath, upar se ghee ki dhaar.",
     "status": "draft"
   },
   {
@@ -812,7 +812,7 @@
       "Saffron"
     ],
     "clue": "Kadak par pighalne wali, kesar aur meve se bhari mithai.",
-    "extraClue": "Doodh, cheeni aur cornflour ko ghee mein pakate hain.",
+    "extraClue": "Doodh, chini aur cornflour ko ghee mein pakate hain.",
     "status": "draft"
   },
   {
@@ -823,7 +823,7 @@
       "Non-veg",
       "Grill"
     ],
-    "clue": "Qeema ko lambi iron rod pe lapetkar bhoona jaata hai.",
+    "clue": "Qeema ko lapetkar mangal par bhoona jaata hai.",
     "extraClue": "Mangal ya tandoor par pakta, lamb ya chicken ka qeema.",
     "status": "draft"
   },
