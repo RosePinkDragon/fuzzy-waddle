@@ -1,19 +1,20 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
- * ./ported); the live parts (Tyohar's diyas, Filmy's, Safar's and Cricket's danger stages, Cricket's
- * scoreboard) are layered on.
+ * ./ported); the live parts (Filmy's, Safar's, Cricket's and Tyohar's danger stages, Cricket's scoreboard,
+ * Tyohar's diyas and fuse) are layered on.
  */
-import type { SceneProps, ThemeScenes } from '../types';
+import type { ThemeScenes } from '../types';
 
 import { CricketFlop } from './cricket/CricketFail';
 import { CricketGame, cricketGameLabel, cricketLoseLabel, cricketStatus } from './cricket/CricketGame';
 import { CricketStadium } from './cricket/CricketGround';
-import { DiyaRow } from './DiyaRow';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
 import * as P from './ported';
 import { SafarFlop } from './safar/SafarFail';
 import { SafarGame, safarGameLabel } from './safar/SafarGame';
 import { SafarBackdrop } from './safar/SafarValley';
+import { TyoharBackdrop } from './tyohar/Mohalla';
+import { TyoharGame, tyoharGameLabel } from './tyohar/TyoharGame';
 
 const labels = (game: string, win: string, lose: string) => ({ game, win, lose });
 
@@ -60,18 +61,13 @@ export const cricketScenes: ThemeScenes = {
   gameKeepTop: 74,
 };
 
-function TyoharGame({ marks }: SceneProps) {
-  return (
-    <>
-      <P.TyoharScene />
-      <DiyaRow marks={marks} />
-    </>
-  );
-}
-
 export const tyoharScenes: ThemeScenes = {
   Game: TyoharGame,
+  Backdrop: TyoharBackdrop,
   Win: P.TyoharWinScene,
   Lose: P.TyoharLoseScene,
-  labels: labels('A row of diyas around a rangoli under a marigold garland, one for each life', P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),
+  labels: labels(tyoharGameLabel('calm'), P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),
+  gameLabelFor: tyoharGameLabel,
+  // Above the hero's head at every stage (the crop line of TyoharStages700).
+  gameKeepTop: 74,
 };

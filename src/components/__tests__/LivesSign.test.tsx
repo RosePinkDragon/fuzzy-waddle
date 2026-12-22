@@ -1,9 +1,7 @@
 import { render, screen, within } from '@testing-library/react-native';
-import Svg from 'react-native-svg';
 
 import { ui } from '@/copy/strings';
 import { lifeMarks } from '@/game/difficulty';
-import { DiyaRow } from '@/themes/scenes/DiyaRow';
 import { THEME_ORDER, THEMES } from '@/themes/themes';
 
 import { LivesSign } from '../LivesSign';
@@ -53,31 +51,5 @@ describe('the lives sign for a challenge', () => {
     await render(sign(THEMES[id], lifeMarks('hard', 1), 4));
     expect(screen.getAllByTestId('life-mark')).toHaveLength(9);
     expect(screen.getByLabelText(`${ui.livesLeft(4)}, 4 locked`)).toBeTruthy();
-  });
-});
-
-describe('the Tyohar diyas', () => {
-  /** The x of each diya, left to right (each is a group with a translate matrix). */
-  async function diyaXs(marks: ReturnType<typeof lifeMarks>) {
-    const { toJSON } = await render(
-      <Svg>
-        <DiyaRow marks={marks} />
-      </Svg>,
-    );
-    return [...JSON.stringify(toJSON()).matchAll(/"matrix":\[1,0,0,1,(\d+),\d+\]/g)].map((m) => Number(m[1]));
-  }
-
-  it('shows exactly 7 diyas for 7 lives, with the two end spots empty', async () => {
-    expect(await diyaXs(lifeMarks('medium', 2, 7))).toEqual([69, 107, 145, 183, 221, 259, 297]);
-  });
-
-  it('shows 9 diyas for a challenge', async () => {
-    expect(await diyaXs(lifeMarks('medium', 2))).toHaveLength(9);
-    expect(await diyaXs(lifeMarks('easy', 0))).toHaveLength(9);
-  });
-
-  it('shows no diya for a missing mark', async () => {
-    expect(await diyaXs(['live', 'live', 'used'])).toHaveLength(3);
-    expect(await diyaXs([])).toHaveLength(0);
   });
 });

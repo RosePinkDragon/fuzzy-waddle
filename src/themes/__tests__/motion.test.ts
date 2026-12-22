@@ -61,8 +61,8 @@ describe('MOTION', () => {
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
-  it('keeps every loop round a second or longer: two backgrounds and three themes of four stages (#189, #192, #203, #213)', () => {
-    expect(loops).toHaveLength(14);
+  it('keeps every loop round a second or longer: three backgrounds and four themes of four stages (#189, #192, #203, #213, #223)', () => {
+    expect(loops).toHaveLength(19);
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 

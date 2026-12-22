@@ -103,8 +103,14 @@ const SCENES = [
   fallFrame(1200, 'SafarFailOut', ['wreckL', 'wreckR', 'rail', 'bag', 'ghost']),
   { source: 'SafarFlop', name: 'SafarFlop', parts: ['headroom'] },
   { source: 'SafarWin', name: 'SafarWin' },
-  { source: 'Tyohar', name: 'Tyohar' },
+  // Tyohar's stages (#223). `backdrop` never moves, and it, `sky`, `lamps`, `street`, `string` and `bomb` are the
+  // same in every stage, so only calm exports them. The diyas and the fuse follow the lives, so they are drawn live
+  // (`DiyaRow`, `tyohar/Fuse`), and one `spark` moves along the fuse. `fireworks` comes later.
+  { source: 'TyoharCalm', name: 'TyoharCalm', parts: ['backdrop', 'sky', 'lamps', 'street', 'string', 'monkey', 'bomb', 'hero'] },
+  { source: 'TyoharDanger', name: 'TyoharDanger', parts: ['monkey', 'hero', 'effects'] },
+  { source: 'TyoharLastLife', name: 'TyoharLastLife', parts: ['tint', 'monkey', 'hero', 'effects'] },
   { source: 'TyoharLose', name: 'TyoharLose' },
+  { source: 'TyoharUneasy', name: 'TyoharUneasy', parts: ['monkey', 'hero', 'spark'] },
   { source: 'TyoharWin', name: 'TyoharWin' },
   { source: 'Win', name: 'Win' },
 ];
@@ -129,12 +135,6 @@ const TAGS = {
   polygon: 'Polygon',
   polyline: 'Polyline',
   line: 'Line',
-};
-
-// Elements removed before porting because a live component draws them.
-const STRIP = {
-  // The nine diyas follow the lives count, so DiyaRow draws them.
-  Tyohar: [/<g transform="translate\(\d+ \d+\)">[\s\S]*?<\/g>\s*(?=<g transform="translate|$)/g],
 };
 
 const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -261,13 +261,11 @@ function portScene(scene, html) {
   // A scoreboard mockup's label ends in a sample score. Only the sentence about the picture is ported: the app
   // builds the score's sentence from strings.ts.
   const label = fullLabel.replace(/ (Scoreboard:|All out, India|India \d).*$/, '');
-  let stripped = rawBody;
-  for (const re of STRIP[name] ?? []) stripped = stripped.replace(re, '');
-  if (scene.unposed) stripped = unpose(stripped, scene.unposed);
+  const body = scene.unposed ? unpose(rawBody, scene.unposed) : rawBody;
 
-  let pieces = [{ comp: `${name}Scene`, body: stripped }];
+  let pieces = [{ comp: `${name}Scene`, body }];
   if (scene.parts) {
-    const { rest, parts } = splitParts(stripped);
+    const { rest, parts } = splitParts(body);
     pieces = scene.parts.map((part) => {
       if (!parts[part]) throw new Error(`No data-part "${part}" in ${source}.dc.html`);
       return { comp: `${name}${part[0].toUpperCase()}${part.slice(1)}Scene`, body: parts[part] };
@@ -279,7 +277,7 @@ function portScene(scene, html) {
   // From what is written: a group that only marks what moves leaves no `<G>` to import.
   const used = new Set(converted.flatMap(({ jsx }) => [...jsx.matchAll(/<([A-Z][a-zA-Z]*)/g)].map((t) => t[1])));
   used.delete('Move');
-  const doc = `/** ${label}${STRIP[name] ? ' (live parts drawn separately)' : ''} */\n`;
+  const doc = `/** ${label} */\n`;
   const moves = (body) => body.includes('data-move=');
   const components = converted.map(
     ({ comp, body, jsx }) => `export function ${comp}(${moves(body) ? '{ Move = Still }: MoveProps' : ''}) {
