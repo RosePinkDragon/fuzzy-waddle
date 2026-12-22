@@ -233,8 +233,8 @@ const SafarArt = memo(
         <P.SafarCalmValleyScene Move={ValleyMove} />
         {stage === 'out' ? (
           <SafarFail animate={animate} reduced={reduced} flags={flags} />
-        ) : repair ? (
-          <SafarUndo key={repair.n} stills={STILLS} from={repair.from} to={repair.to} reduced={reduced} flags={flags} />
+        ) : repair && !reduced ? (
+          <SafarUndo key={repair.n} stills={STILLS} from={repair.from} to={repair.to} flags={flags} />
         ) : (
           <SafarStages shown={stage} animate={animate} reduced={reduced} />
         )}

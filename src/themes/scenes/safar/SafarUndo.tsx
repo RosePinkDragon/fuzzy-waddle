@@ -2,7 +2,7 @@
  * Safar's Undo (#216): the bridge mends over `reliefMs` on the frame player, from the stage the Undo started at
  * to the one it won back. The rope glows, planks rise onto it, he hops and the goat spits the rope out. The
  * numbers are those of design/source/SafarUndoWin.tracks.js, which a test holds them to. Nothing is scaled.
- * Under reduce motion the old stage fades into the new one, with no glow.
+ * It doesn't play under reduce motion: the stage player's own fade leaves what stays the same solid.
  */
 import { useState, type ComponentType, type ReactNode } from 'react';
 
@@ -123,7 +123,7 @@ const Mending: SceneMove = ({ name, children }) => (/^p\d$/.test(name) ? null : 
 /** Moves with the bridge as it lifts and settles. */
 const onBridge = (Art: ComponentType<MoveProps> | undefined) => Art && inTrack('bridge', Art);
 
-function undoBeat(stills: Stills, from: Drawn, to: Drawn, reduced: boolean): FrameBeat<Frame, Slot> {
+function undoBeat(stills: Stills, from: Drawn, to: Drawn): FrameBeat<Frame, Slot> {
   const stage = (s: Drawn) => {
     const { deck, rail, friends, goat, hero, hole, effects } = stills[s];
     return { deck: onBridge(deck), rail: onBridge(rail), friends, goat, hero, hole: onBridge(hole), effects };
@@ -148,9 +148,8 @@ function undoBeat(stills: Stills, from: Drawn, to: Drawn, reduced: boolean): Fra
       },
       to: stage(to),
     },
-    // On through the beat, shown and hidden by their tracks alone. The glow and the flying bits never show
-    // under reduce motion, so they aren't mounted then.
-    cast: { tint: tint && inTrack('tint', tint), wreckL, wreckR, ...(!reduced && { glow, spit: P.SafarRepairSpitScene, sparks: P.SafarRepairSparksScene }) },
+    // On through the beat, shown and hidden by their tracks alone.
+    cast: { tint: tint && inTrack('tint', tint), wreckL, wreckR, glow, spit: P.SafarRepairSpitScene, sparks: P.SafarRepairSparksScene },
     tracks: undoTracks(from, to),
     ms: MOTION.reliefMs,
     holdMs: 0,
@@ -162,15 +161,14 @@ interface SafarUndoProps {
   stills: Stills;
   from: Drawn;
   to: Drawn;
-  reduced: boolean;
   /** The stages' prayer flags, which hang between the sky's tint and the ropes. */
   flags: ReactNode;
 }
 
 /** Plays once as it mounts. */
-export function SafarUndo({ stills, from, to, reduced, flags }: SafarUndoProps) {
-  const [beat] = useState(() => undoBeat(stills, from, to, reduced));
-  const slot = useFrames(beat, true, reduced);
+export function SafarUndo({ stills, from, to, flags }: SafarUndoProps) {
+  const [beat] = useState(() => undoBeat(stills, from, to));
+  const slot = useFrames(beat, true, false);
   return (
     <>
       {slot('tint')}

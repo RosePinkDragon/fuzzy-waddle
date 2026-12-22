@@ -86,8 +86,9 @@ const ids = (pattern: RegExp) => [...new Set([...JSON.stringify(screen.toJSON())
 const repair = () => ids(/"safar-undo-(\w+-\w+)"/g);
 const stages = () => ids(/"safar-hero-(calm|uneasy|danger|lastLife)"/g);
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+/** The plain timings: the train's passes, which have an end callback, are not fades. */
 const fades = () =>
-  (sharedValueSets as { kind?: string; animation?: { duration?: number } }[]).filter((v) => v?.kind === 'delay').map((v) => v.animation!.duration);
+  (sharedValueSets as { kind?: string; duration?: number }[]).flatMap((v) => (v?.kind === 'timing' && !('callback' in v) ? [v.duration] : []));
 
 beforeEach(() => {
   mockReduced = false;
@@ -173,17 +174,23 @@ describe("Safar's Undo repair", () => {
     }
   });
 
-  it('is a 150 ms fade to the new stage under reduce motion, with no glow', async () => {
+  // The stage player fades only what differs, so nothing that stays turns see-through.
+  it.each([
+    ['the last life to danger', lastLife, ['danger', 'lastLife'], 'danger', [MOTION.reducedFadeMs]],
+    ['calm to calm', oneDown, ['calm'], 'calm', []],
+  ])("is the stages' own change under reduce motion, from %s", async (_, before, during, to, ms) => {
     mockReduced = true;
-    const hook = await render(view(lastLife));
+    const hook = await render(view(before));
     sharedValueSets.length = 0;
-    await hook.rerender(view(undo(lastLife)));
-    expect(repair().filter((id) => !/-(from|to|cast|end)$/.test(id))).toEqual([]);
-    expect(repair().filter((id) => /^(glow|spit|sparks|planks)-/.test(id))).toEqual([]);
-    expect(fades()).toEqual([MOTION.reducedFadeMs]);
-    await wait(MOTION.reliefMs);
+    await hook.rerender(view(undo(before)));
     expect(repair()).toEqual([]);
-    expect(stages()).toEqual(['danger']);
+    expect(stages()).toEqual(during);
+    // One goat, never faded into itself.
+    expect(ids(/"safar-goat-(\w+)"/g)).toHaveLength(1);
+    expect([...new Set(fades())]).toEqual(ms);
+    await wait(MOTION.reducedFadeMs);
+    expect(stages()).toEqual([to]);
+    expect(MOTION.reducedFadeMs).toBe(150);
   });
 });
 
