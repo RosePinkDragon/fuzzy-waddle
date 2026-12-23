@@ -5,7 +5,7 @@
  * kitchen's own clock. Nothing changes size. A lost word (`out`) blows the cooker up (`./KhanaFail`, #249), an
  * Undo calms it (`./KhanaUndo`, #250), and a solved word turns the flame off and serves the dal (`./KhanaWin`).
  */
-import { memo, useState, type ComponentType } from 'react';
+import { memo, useState, type ComponentType, type ReactNode } from 'react';
 
 import { cooking } from '@/copy/strings';
 import type { SceneFacts } from '@/game/chase';
@@ -266,12 +266,26 @@ export function khanaGameLabel(stage: DangerStage, facts?: SceneFacts): string {
   return stage === 'out' ? P.KhanaFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
-function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
-  const slot = useStages(KHANA, shown, animate, reduced);
+interface StagesProps {
+  shown: Drawn;
+  animate: boolean;
+  reduced: boolean;
+  /** The word is lost: the blast takes the stage's place. */
+  blown?: boolean;
+  kitchen: ReactNode;
+}
+
+/** The stage player stays on as the blast starts, so its loops can come to rest from where they are. */
+function KhanaStages({ shown, animate, reduced, blown, kitchen }: StagesProps) {
+  const slot = useStages(KHANA, shown, animate, reduced, 0, blown ? MOTION.khanaFailRestMs : undefined);
+  if (blown) {
+    const resting = { steamBefore: slot('steam'), dalBefore: slot('dal'), shakeLines: slot('effects') };
+    return <KhanaFail animate={animate} reduced={reduced} kitchen={kitchen} resting={resting} />;
+  }
   return (
     <>
       {slot('tint')}
-      <P.KhanaCalmKitchenScene Move={Kitchen.Move} />
+      {kitchen}
       {slot('splats')}
       {slot('cat')}
       {slot('thali')}
@@ -323,14 +337,12 @@ const KhanaArt = memo(
     const kitchen = <P.KhanaCalmKitchenScene Move={Kitchen.Move} />;
     return (
       <Kitchen.Clock running={!reduced}>
-        {stage === 'out' ? (
-          <KhanaFail animate={animate} reduced={reduced} kitchen={kitchen} />
-        ) : solved ? (
-          <KhanaWin stills={STILLS} from={stage} animate={won} reduced={reduced} kitchen={kitchen} />
+        {solved ? (
+          <KhanaWin stills={STILLS} from={drawn(stage)} animate={won} reduced={reduced} kitchen={kitchen} />
         ) : back ? (
           <KhanaUndo key={back.n} stills={STILLS} from={back.from} to={back.to} kitchen={kitchen} />
         ) : (
-          <KhanaStages shown={stage} animate={animate} reduced={reduced} />
+          <KhanaStages shown={drawn(stage)} animate={animate} reduced={reduced} blown={stage === 'out'} kitchen={kitchen} />
         )}
       </Kitchen.Clock>
     );

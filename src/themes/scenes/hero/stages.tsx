@@ -213,7 +213,7 @@ function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run
 /**
  * Follows the stage on screen and returns what draws a slot of it: the current still, and the outgoing one
  * while a change plays. The scene calls it in drawing order, around whatever never changes. As `cut` changes
- * (an Undo), a run under way ends at once.
+ * (an Undo), a run under way ends at once. With `restMs` the loops die down over that long and stay still.
  */
 export function useStages<Slot extends string>(
   scene: StagedScene<Slot>,
@@ -221,6 +221,7 @@ export function useStages<Slot extends string>(
   animate: boolean,
   reduced: boolean,
   cut = 0,
+  restMs?: number,
 ) {
   const runOf = (a: Drawn, b: Drawn) => (reduced ? undefined : scene.runs?.(a, b));
   const usual = (a: Drawn, b: Drawn) => changeMs(a, b, reduced, scene.unhurried);
@@ -231,7 +232,7 @@ export function useStages<Slot extends string>(
   const { from, was, over, ms } = useStageChange(shown, animate, msFor, cut, (a, b) => !!runOf(a, b));
   // Through a run the old loops die down as in any change, and the new ones wait for its end.
   const dieMs = was !== null && runOf(was, shown) ? usual(was, shown) : ms;
-  const clock = useStageLoop(shown, scene.loops[shown].periodMs, !reduced, ms, dieMs);
+  const clock = useStageLoop(shown, scene.loops[shown].periodMs, !reduced, ms, dieMs, restMs);
   const run = from === null ? undefined : runOf(from, shown);
   /** A run that this change cut off: its runner fades out from where he had got to. */
   const broken = from === null || over === null || over === shown ? undefined : runOf(over, from);

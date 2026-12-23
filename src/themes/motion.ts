@@ -25,6 +25,8 @@ export const MOTION = Object.freeze({
   tyoharFailBeatMs: 2000,
   /** Khana's cooker blast (#249), which `flopDelayMs('khana')` must hold for. */
   khanaFailBeatMs: 2000,
+  /** How long the last life's dal, steam and shake lines take to come to rest as the blast starts (#250). */
+  khanaFailRestMs: 80,
   /** Khana's Undo (#250): longer than `reliefMs`, which everyone else, and the lives sign, keep. */
   khanaUndoMs: 600,
   /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
@@ -41,7 +43,8 @@ export const MOTION = Object.freeze({
   /**
    * Tyohar's win (#227), on `tyoharWinBeatMs`: how long before its track shows it a picture is mounted, hidden, so
    * that a late timer leaves no gap, and how long after its track hides it it is dropped: the animation clock
-   * starts behind the timers, and what takes over is still hidden until the clock gets there.
+   * starts behind the timers, and what takes over is still hidden until the clock gets there. Khana's blast waits
+   * that long after `khanaFailRestMs` too.
    */
   winMountLeadMs: 100,
   winUnmountLagMs: 100,

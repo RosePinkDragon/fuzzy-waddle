@@ -5,7 +5,7 @@
  * screen is the last frame 20 units lower (design/source/KhanaFlop), so a run that was already lost shows that
  * frame still. Nothing changes size.
  */
-import type { ComponentType, ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { G } from 'react-native-svg';
 
 import { MOTION } from '@/themes/motion';
@@ -167,10 +167,22 @@ interface KhanaFailProps {
   kitchen: ReactNode;
   /** How far up the dal on the ceiling is drawn: the flop screen has more sky. */
   ceilingRise?: number;
+  /**
+   * The stage's own dal, steam and shake lines, coming to rest. They stand in for the blast's, which are drawn
+   * at rest, for the first moment, so none snaps to full (#250).
+   */
+  resting?: Partial<Record<Slot, ReactNode>>;
 }
 
-export function KhanaFail({ animate, reduced, kitchen, ceilingRise = 0 }: KhanaFailProps) {
+export function KhanaFail({ animate, reduced, kitchen, ceilingRise = 0, resting }: KhanaFailProps) {
   const slot = useFrames(BLOW, animate, reduced);
+  const [rested, setRested] = useState(false);
+  const settling = animate && !reduced && !!resting && !rested;
+  useEffect(() => {
+    if (!settling) return;
+    const done = setTimeout(() => setRested(true), MOTION.khanaFailRestMs + MOTION.winUnmountLagMs);
+    return () => clearTimeout(done);
+  }, [settling]);
   return (
     <>
       {layers.map(([name]) => (
@@ -179,7 +191,14 @@ export function KhanaFail({ animate, reduced, kitchen, ceilingRise = 0 }: KhanaF
           {/* What never changes is drawn plain, so it is never faded into itself. */}
           {name === 'splats' && <P.KhanaLastLifeSplatsScene />}
           {name === 'heroBefore' && <P.KhanaLastLifeFloorLadleScene />}
-          {name === 'ceiling' ? <G transform={`translate(0 ${-ceilingRise})`}>{slot(name)}</G> : slot(name)}
+          {settling && resting[name]}
+          {name === 'ceiling' ? (
+            <G transform={`translate(0 ${-ceilingRise})`}>{slot(name)}</G>
+          ) : resting && name in resting ? (
+            <G opacity={settling ? 0 : 1}>{slot(name)}</G>
+          ) : (
+            slot(name)
+          )}
         </G>
       ))}
     </>
