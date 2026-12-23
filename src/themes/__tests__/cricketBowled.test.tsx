@@ -6,13 +6,13 @@ import * as path from 'path';
 import Svg from 'react-native-svg';
 
 import { chase } from '@/copy/strings';
-import { FLOP_DELAY_MS } from '@/game/config';
+import { flopDelayMs } from '@/game/config';
 import { chaseScore, type SceneFacts } from '@/game/chase';
 import { lifeMarks } from '@/game/difficulty';
 import { animatedPropsResults, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
 import { CRICKET_FAIL_BEAT, MOTION } from '../motion';
-import { BOWLED_TRACKS, STRUCK_MS } from '../scenes/cricket/CricketFail';
+import { BOWLED_FRAMES, BOWLED_TRACKS, STRUCK_MS } from '../scenes/cricket/CricketFail';
 import { poseAt } from '../scenes/hero/tracks';
 import { THEMES } from '../themes';
 
@@ -84,12 +84,26 @@ describe('the bowled beat', () => {
   it('plays the five frames, in order, inside the flop hold', () => {
     expect(CRICKET_FAIL_BEAT.map((f) => f.frame)).toEqual(['miss', 'hit', 'land', 'dazed', 'out']);
     expect(CRICKET_FAIL_BEAT.reduce((sum, f) => sum + f.share, 0)).toBeCloseTo(1);
-    expect(MOTION.failBeatMs).toBeLessThanOrEqual(FLOP_DELAY_MS);
+    expect(MOTION.failBeatMs).toBeLessThanOrEqual(flopDelayMs('cricket'));
     for (const track of Object.values(BOWLED_TRACKS)) {
       const times = track.keys.map(([at]) => at);
       expect(times).toEqual([...times].sort((a, b) => a - b));
       expect(times[times.length - 1]).toBeLessThanOrEqual(MOTION.failBeatMs);
     }
+  });
+
+  // design/source/SlowerScenes.md, "Cricket: bowled" (#239).
+  it('cuts the frames and moves the keys as the sheet says', () => {
+    const cuts = BOWLED_FRAMES.slice(1).map((f) => Math.round(f.from * MOTION.failBeatMs));
+    expect(cuts).toEqual([230, 580, 810, 1043]);
+    const times = (name: string) => BOWLED_TRACKS[name].keys.map(([at]) => at);
+    expect(times('ball')).toEqual([0, 150]);
+    // The flinch, the throw, and the bounce, which has times of its own.
+    expect(times('hero')).toEqual([0, 150, 230, 392, 580, 580, 650, 730, 810]);
+    expect(times('helmet').at(-1)).toBe(1090);
+    expect(times('stars')).toEqual([810, 1043]);
+    expect(times('bowler').slice(-3)).toEqual([580, 810, 1059]);
+    expect(Math.round(STRUCK_MS)).toBe(230);
   });
 
   it('leaves everything that stays on exactly as the last frame draws it', () => {

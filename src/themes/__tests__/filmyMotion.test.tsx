@@ -418,8 +418,9 @@ describe('the Filmy fail beat', () => {
 
   it('shows exactly one frame at any moment, in order, and ends on the last', () => {
     const shownAt = (ms: number) => FAIL_FRAMES.filter((f) => frameAt(ms / MOTION.failBeatMs, f.from, f.to, undefined).opacity === 1).map((f) => f.frame);
-    expect([0, 140, 160, 410, 430, 610, 760, 900].flatMap(shownAt)).toEqual([
-      'slip', 'slip', 'fall', 'fall', 'splash', 'gulp', 'gone', 'gone',
+    // Each side of the cuts at 220, 590, 830 and 1050 ms (design/source/SlowerScenes.md, #239).
+    expect([0, 219, 221, 589, 591, 829, 831, 1049, 1051, 1200].flatMap(shownAt)).toEqual([
+      'slip', 'slip', 'fall', 'fall', 'splash', 'splash', 'gulp', 'gulp', 'gone', 'gone',
     ]);
   });
 

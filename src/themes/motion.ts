@@ -17,8 +17,8 @@ export const MOTION = Object.freeze({
   pulseMs: 600,
   /** The relief beat when lives come back on the word on screen. Keys stay live. */
   reliefMs: 360,
-  /** The fail beat the scene art plays (#117). It must end by `flopDelayMs(category)`, when the flop screen appears. */
-  failBeatMs: 900,
+  /** Cricket's and Filmy's fail beat (#117, #239). It must end by their `flopDelayMs`, when the flop screen appears. */
+  failBeatMs: 1200,
   /** Safar's fall (#215, #236): longer, as is Safar's `flopDelayMs`, which it must end by. */
   safarFailBeatMs: 2000,
   /** Tyohar's blast (#225), which `flopDelayMs('tyohar')` must hold for. */
@@ -128,6 +128,11 @@ export const TYOHAR_BLAST_TIMES: TimeTable = [[0, 0], [130, MOTION.tyoharFailBan
 export const SAFAR_WIN_TIMES: TimeTable = [[0, 0], [380, 950], [680, 1500], [880, 1850], [1100, MOTION.safarWinBeatMs]];
 export const TYOHAR_WIN_TIMES: TimeTable = [[0, 0], [1100, MOTION.tyoharWinBeatMs]];
 
+/** Cricket's bowled beat, slowed by #239: its tracks move through this, as the beats above do. */
+export const CRICKET_BOWLED_TIMES: TimeTable = [[0, 0], [110, 150], [150, 230], [420, 580], [600, 810], [780, 1090], [900, MOTION.failBeatMs]];
+/** His bounce (down, up, down) was too short on that table, so his own track has these times instead. */
+export const CRICKET_BOUNCE_TIMES: TimeTable = [[0, 0], [110, 150], [150, 230], [420, 580], [470, 650], [520, 730], [570, 810]];
+
 /** The steps of the last-life zoom, in order: the scale to reach, and the share of `pulseMs` it takes. */
 export const LAST_LIFE_PULSE: readonly { scale: number; share: number }[] = [
   { scale: 1.05, share: 0.25 },
@@ -136,22 +141,22 @@ export const LAST_LIFE_PULSE: readonly { scale: number; share: number }[] = [
   { scale: 1, share: 0.3 },
 ];
 
-/** The fail beat's frames in order, each with the share of `failBeatMs` it lasts (#189). */
+/** Filmy's fail beat: its frames in order, each with the share of `failBeatMs` it lasts (#189, #239). */
 export const FAIL_BEAT = Object.freeze([
-  { frame: 'slip', share: 1 / 6 },
-  { frame: 'fall', share: 0.3 },
-  { frame: 'splash', share: 0.2 },
-  { frame: 'gulp', share: 1 / 6 },
-  { frame: 'gone', share: 1 / 6 },
+  { frame: 'slip', share: 220 / 1200 },
+  { frame: 'fall', share: 370 / 1200 },
+  { frame: 'splash', share: 240 / 1200 },
+  { frame: 'gulp', share: 220 / 1200 },
+  { frame: 'gone', share: 150 / 1200 },
 ] as const);
 
-/** Cricket's bowled beat (#204, design/source/CricketFailBeat): the same shares of `failBeatMs` as Filmy's. */
+/** Cricket's bowled beat (#204, design/source/CricketFailBeat), with its own shares of `failBeatMs` (#239). */
 export const CRICKET_FAIL_BEAT = Object.freeze([
-  { frame: 'miss', share: 1 / 6 },
-  { frame: 'hit', share: 0.3 },
-  { frame: 'land', share: 0.2 },
-  { frame: 'dazed', share: 1 / 6 },
-  { frame: 'out', share: 1 / 6 },
+  { frame: 'miss', share: 230 / 1200 },
+  { frame: 'hit', share: 350 / 1200 },
+  { frame: 'land', share: 230 / 1200 },
+  { frame: 'dazed', share: 233 / 1200 },
+  { frame: 'out', share: 157 / 1200 },
 ] as const);
 
 /** Cricket's winning six (#205, design/source/CricketDRS): the swing, the six and the jump, on `winBeatMs`. */
