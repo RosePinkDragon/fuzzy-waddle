@@ -77,7 +77,7 @@ const spurt = (opacity: number, offset = 0): Loop => ({ shape: 'breathe', opacit
 /** The whistle lifts. */
 const whistle = (dy: number, cycles: number): Loop => ({ shape: 'breathe', dy, cycles });
 
-/** Where the flames swing: the middle of the burner's foot. */
+/** Where the row of small flames swings: the middle of the burner's foot. */
 const BASE: Point = [279, 144];
 const POT: Point = [246, 137];
 /** The lid's hinge, in the cooker's own space. */
@@ -86,8 +86,10 @@ const TAIL: Point = [33, 110];
 const CAT_NECK: Point = [42, 97];
 
 const flames = (cycles: number) => ({ flameA: swing(4, BASE, cycles), flameB: swing(-4, BASE, cycles, 0.4) });
+/** An outer flame sways about its own foot, at `x` on the burner: about the burner's middle it would leave it. */
+const lick = (rotate: number, x: number, offset = 0) => swing(rotate, [x, 144], 2, offset);
 /** The taller flames that lick out past the burner from danger on. */
-const bigFlames = { flameL: swing(5, BASE, 2), flameR: swing(-5, BASE, 2) };
+const bigFlames = { flameL: lick(11, 244), flameR: lick(-11, 315) };
 const steam = (cycles: number) => ({ steamA: ramp(3, -10, cycles), steamB: ramp(4, -8, cycles, 0.5) });
 const drops = (left: number, dy: number) => ({ dropA: ramp(left, dy), dropB: ramp(4, dy, 2, 0.5) });
 const shakes = { shakeA: fade(-0.8), shakeB: fade(-0.8, 2, 0.5) };
@@ -166,7 +168,8 @@ export const KHANA_LOOPS: StagedScene<Slot>['loops'] = {
       jetA: ramp(-9, -5),
       jetB: ramp(-8, -5, 2, 0.5),
       ...flames(2),
-      flameB2: swing(5, BASE, 2, 0.3),
+      flameL2: lick(11, 237, 0.3),
+      flameR2: lick(-11, 322, 0.3),
       ...bigFlames,
       cooker: swing(2, POT, 2),
       lid: swing(3, HINGE, 2, 0.25),

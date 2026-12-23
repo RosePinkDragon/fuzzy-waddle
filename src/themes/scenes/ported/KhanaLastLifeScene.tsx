@@ -78,9 +78,13 @@ export function KhanaLastLifeFlamesScene({ Move = Still }: MoveProps) {
         <Path d="M311 144L315 132L319 144Z" fill="#F28C28" />
         <Path d="M313 144L315 138L317 144Z" fill="#FFE9A8" />
       </Move>
-      <Move name="flameB2">
-        <Path d="M233 144L237 136L241 144ZM318 144L322 136L326 144Z" fill="#F28C28" />
-        <Path d="M235 144L237 140L239 144ZM320 144L322 140L324 144Z" fill="#FFE9A8" />
+      <Move name="flameL2">
+        <Path d="M233 144L237 136L241 144Z" fill="#F28C28" />
+        <Path d="M235 144L237 140L239 144Z" fill="#FFE9A8" />
+      </Move>
+      <Move name="flameR2">
+        <Path d="M318 144L322 136L326 144Z" fill="#F28C28" />
+        <Path d="M320 144L322 140L324 144Z" fill="#FFE9A8" />
       </Move>
     </>
   );
