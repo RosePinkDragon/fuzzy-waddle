@@ -15,7 +15,7 @@ tracks to the sources through `W`. For a frame drawn at old time `t`, look at `W
 | Safar win beat and pause before the next word | 1100 | **2400** | pause stays 1100; 150 fade |
 | Tyohar win beat and pause before the next word | 1100 | **2200** | pause stays 1100; 150 fade |
 
-Cricket and Filmy keep 1100 and 900, and Cricket keeps `winBeatMs` 1100. Each beat moves until its hold ends.
+Cricket and Filmy keep 1100 for the win; their fail beats are at the end (#239). Cricket keeps `winBeatMs` 1100. Each beat moves until its hold ends.
 
 ## Safar: the fall, 1200 -> 2000
 
@@ -157,3 +157,41 @@ A solved word sends up **three** bursts, not five (`WIN_BURSTS`), each with time
 
 These are real times, not on `W`. When the beat ends the crackle is over, so the still of a solved word shows the
 willow and the peony. The fireworks in the `TyoharUndoWin` storyboard are the old five: don't hold the app to them.
+
+## Cricket and Filmy: the losing beats, 900 -> 1200 (#239)
+
+`failBeatMs` and both flop holds go from 900 to **1200**. Reduce motion keeps the 900 hold, the 300 first still and the
+150 fade. The other categories keep 900. The extra 300 goes to the movement; the still at the end gets no longer.
+
+### Cricket: bowled
+
+`W`: 0 -> 0, 110 -> 150, 150 -> 230, 420 -> 580, 600 -> 810, 780 -> 1090, 900 -> 1200
+
+Move every key in `BOWLED_TRACKS` through `W`, except the bounce below. Frame shares, of 1200: miss 230, hit 350,
+land 230, dazed 233, out 157.
+
+| Moment | Old | New |
+|---|---|---|
+| Ball runs into the stumps | 0-110 | 0-150 |
+| **He flinches** (too short to see at 40) | 110-150 | **150-230** |
+| Stumps burst, he is thrown up; board says out (`STRUCK_MS`) | 150-420; 150 | 230-580; 230 |
+| He lands, in the dust | 420-600 | 580-810 |
+| **His bounce: down, up, down** (too short at 50 each; not on `W`) | 420, 470, 520, 570 | **580, 650, 730, 810** |
+| Stars; bowler's second jump | 600-750; 420-760 | 810-1043; 580-1059 |
+| Helmet, the last thing moving, comes to rest | 780 | 1090 |
+| Still | 120 | 110 |
+
+### Filmy: into the croc
+
+This beat has no keys, only frames. Give each its new share of 1200; the hero's `drift` distances and ease stay, and
+stretch with their frames.
+
+| Frame | Old | New |
+|---|---|---|
+| Slip: his hand comes off | 0-150 | 0-220 |
+| Fall, speeding up | 150-420 | 220-590 |
+| Splash, jaws snap shut | 420-600 | 590-830 |
+| **Gulp: the croc grins** (the joke, too short to read at 150) | 600-750 | **830-1050** |
+| Gone: eyes and floating scarf | 750-900 | 1050-1200 |
+
+The last picture stays 150: the flop screen opens on the same one.
