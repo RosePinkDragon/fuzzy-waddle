@@ -2,6 +2,9 @@
  * The exact movement of Safar's Undo repair (#216) and win (#217). SafarUndoWin, SafarUndoMotion, SafarWinMotion and
  * the preview are all drawn from these numbers, so copy them as they are.
  *
+ * The win's times are on its old 1100 ms clock: the app plays them over 2400 ms, by the table in SlowerScenes.md
+ * (#236), which has the fireworks' own times too. The Undo's are as played.
+ *
  * Keys are those of src/themes/scenes/hero/tracks.tsx: [at ms, { x, y, r, o }, ease]. A pose is relative to the art
  * as drawn; what is left out is 0 (opacity 1). The ease is how the part gets to that key: steadily, 'in' (speeds
  * up), 'out' (slows down) or 'step' (a jump at that time). Two keys at one time are a cut to the next frame's art. There is no scale anywhere.
