@@ -10,7 +10,7 @@ import { lifeMarks } from '@/game/difficulty';
 import * as reanimated from '../../../__mocks__/react-native-reanimated';
 import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
-import { MOTION } from '../motion';
+import { FILMY_CROC_PACE, MOTION } from '../motion';
 import { FAIL_FRAMES } from '../scenes/filmy/FilmyFail';
 import { FILMY_LOOPS } from '../scenes/filmy/FilmyGame';
 import { SKY_LOOPS } from '../scenes/filmy/FilmySky';
@@ -87,11 +87,12 @@ const portedFilmy = () => {
 };
 
 const IDENTITY = [1, 0, 0, 1, 0, 0];
+const round = (beatMs: number) => beatMs * FILMY_CROC_PACE.stage;
 const PERIODS = [
-  ['calm', MOTION.calmLoopMs],
-  ['uneasy', MOTION.uneasyLoopMs],
-  ['danger', MOTION.dangerLoopMs],
-  ['lastLife', MOTION.lastLifeLoopMs],
+  ['calm', round(MOTION.calmLoopMs)],
+  ['uneasy', round(MOTION.uneasyLoopMs)],
+  ['danger', round(MOTION.dangerLoopMs)],
+  ['lastLife', round(MOTION.lastLifeLoopMs)],
 ] as const;
 
 describe('the Filmy stage loops', () => {
@@ -134,7 +135,7 @@ describe('the Filmy stage loops', () => {
     expect(loops()).toEqual([]);
     await act(async () => jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
     expect(sharedValueSets).toContain(0);
-    expect(loops()).toEqual([{ period: MOTION.lastLifeLoopMs, reps: -1 }]);
+    expect(loops()).toEqual([{ period: round(MOTION.lastLifeLoopMs), reps: -1 }]);
   });
 
   it('subscribes only looping parts to the clock, so still ones are not redrawn every frame', async () => {
@@ -280,6 +281,31 @@ describe('the Filmy stage loops', () => {
         expect(periodMs / cycles).toBeGreaterThanOrEqual(1000);
       }
     }
+  });
+
+  /** How long one cycle of each looping part takes, in ms. */
+  const cycleMs = () =>
+    Object.fromEntries(
+      Object.entries(FILMY_LOOPS).map(([stage, { periodMs, parts }]) => [
+        stage,
+        Object.fromEntries(Object.entries(parts).map(([name, { cycles = 1 }]) => [name, periodMs / cycles])),
+      ]),
+    );
+
+  it('gives the crocodile loops 1.6 times as long, and leaves every other part its own time', () => {
+    expect(cycleMs()).toEqual({
+      // croc and bob were 9600 and 3200; prowl 2000; jaw and lunge 1400; rearing bob 1200 (#200).
+      calm: { body: 3200, legs: 3200, scarf: 3200, eyes: 3200, lids: 4800, bubbles: 3200, shallows: 4800, croc: 15360, bob: 5120 },
+      uneasy: { scarf: 2000, body: 2000, ripple: 2000, croc: 3200 },
+      danger: { scarf: 1400, legA: 1400, legB: 1400, jaw: 2240, croc: 2240 },
+      lastLife: { scarf: 1200, arm: 1200, sparks: 1200, croc: 1920 },
+    });
+  });
+
+  it('never gives a calmer stage a faster crocodile loop than a later one', () => {
+    const { calm, uneasy, danger, lastLife } = cycleMs();
+    const times = [calm, uneasy, danger, lastLife].map((parts) => parts.croc);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 
   it('keeps calm calmer than uneasy: a slower sway and a slower crocodile', () => {
