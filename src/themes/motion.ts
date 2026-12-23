@@ -25,6 +25,8 @@ export const MOTION = Object.freeze({
   tyoharFailBeatMs: 2000,
   /** Khana's cooker blast (#249), which `flopDelayMs('khana')` must hold for. */
   khanaFailBeatMs: 2000,
+  /** Khana's Undo (#250): longer than `reliefMs`, which everyone else, and the lives sign, keep. */
+  khanaUndoMs: 600,
   /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
   tyoharFailBangMs: 320,
   /** By now the last sparks of a burst already in the sky are gone (#225). */

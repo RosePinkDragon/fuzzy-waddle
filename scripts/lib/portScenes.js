@@ -46,6 +46,10 @@ function blowFrame(at, name, parts, unposed) {
 function repairFrame(frame, name, parts) {
   return { source: 'SafarUndoWinArt', frame: `Safar beat art: ${frame}`, name, parts };
 }
+/** A picture of Khana's Undo and win art. */
+function khanaArt(frame, parts) {
+  return { source: 'KhanaUndoWinArt', frame: `Khana beat art: ${frame}`, name: `Khana${capital(frame)}`, parts };
+}
 /** A frame of Tyohar's blast (#225), labelled by its time. */
 function blastFrame(at, name, parts, unposed) {
   return { source: 'TyoharFailBeat', frame: `Tyohar fail frame at ${at} ms:`, name, parts, unposed };
@@ -109,6 +113,12 @@ const SCENES = [
   blowFrame(1300, 'KhanaFailFall', ['drops'], ['catDrop']),
   blowFrame(2000, 'KhanaFailOut', ['dim', 'newSplats', 'cat', 'smoke', 'pot', 'ceiling', 'lid', 'ghost', 'hero']),
   { source: 'KhanaFlop', name: 'KhanaFlop', parts: ['headroom'] },
+  // The Undo and the solved word's win (#250): what the stage stills don't have, each part where its track is 0.
+  khanaArt('hob', ['knobOff', 'hiss', 'heroHob']),
+  khanaArt('serve', ['potSteam', 'potOpen', 'lidOff', 'heroServe']),
+  khanaArt('eat', ['catEat', 'heroEat', 'catKatori']),
+  khanaArt('wait', ['catWait']),
+  khanaArt('cooled', ['cookerCalm']),
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
   // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every
