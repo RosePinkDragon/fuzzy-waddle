@@ -38,6 +38,10 @@ function drsFrame(name, frame, parts, under) {
 function fallFrame(at, name, parts, unposed) {
   return { source: 'SafarFailBeat', frame: `Safar fail frame at ${at} ms:`, name, parts, unposed };
 }
+/** A frame of Khana's cooker blast (#249), labelled by its time. */
+function blowFrame(at, name, parts, unposed) {
+  return { source: 'KhanaFailBeat', frame: `Khana fail frame at ${at} ms:`, name, parts, unposed };
+}
 /** A picture of Safar's Undo and win art. */
 function repairFrame(frame, name, parts) {
   return { source: 'SafarUndoWinArt', frame: `Safar beat art: ${frame}`, name, parts };
@@ -53,6 +57,7 @@ function freeFrame(at, name, parts, unposed) {
 const CHUNKS = ['chunk1', 'chunk2', 'chunk3', 'chunk4', 'chunk5', 'chunk6', 'chunk7', 'chunk8'];
 const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
 const LIMBS = ['legL', 'legR', 'armL', 'armR'];
+const BLOBS = ['blob1', 'blob2', 'blob3', 'blob4', 'blob5', 'blob6', 'blob7', 'blob8', 'blob9'];
 const SCENES = [
   // The stadium and pitch are the same in every stage, so only calm exports them: `stadium` never moves, `ground`
   // is what moves in it. The stumps never change either, and the board is live text (`cricket/Board`).
@@ -99,6 +104,12 @@ const SCENES = [
   },
   { source: 'KhanaLose', name: 'KhanaLose' },
   { source: 'KhanaUneasy', name: 'KhanaUneasy', parts: ['cat', 'steam', 'dal', 'cooker', 'effects', 'hero'] },
+  // The cooker blast (#249): what the last life's still doesn't have, from the first frame that has it, unposed for the
+  // app's tracks. KhanaFlop is the last frame 20 units lower under more sky, so only that sky and its label are ported.
+  blowFrame(400, 'KhanaFailBang', ['effects', 'drops'], ['burstOuter', 'burstMid', 'burstCore', ...BLOBS]),
+  blowFrame(1300, 'KhanaFailFall', ['drops'], ['catDrop']),
+  blowFrame(2000, 'KhanaFailOut', ['dim', 'newSplats', 'cat', 'smoke', 'pot', 'ceiling', 'lid', 'ghost', 'hero']),
+  { source: 'KhanaFlop', name: 'KhanaFlop', parts: ['headroom'] },
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
   // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every
