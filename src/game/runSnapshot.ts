@@ -8,7 +8,7 @@
  * `runSession.ts` changes documents; `lib/runStore.ts` reads and writes them.
  */
 import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
-import type { AdventureDraw, Assessment, TierWeights, WordRecord } from './adventure';
+import type { AdaptiveRule, AdventureDraw, Assessment, OddsRow, TierWeights, WordRecord } from './adventure';
 import { ALPHABET, answerProblem, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, mergeGameConfig, validateGameConfig, type GameConfig } from './gameConfig';
 import type { ClueSettings } from './difficulty';
@@ -25,9 +25,9 @@ import type { CategoryId, ClueLevel, Difficulty, RunMode, RunScope, ThemeId, Tie
 export const SCHEMA_VERSION = 2;
 /**
  * Bump when the meaning of the saved rules (how actions use them) changes. 2 added `rules.draw`,
- * 3 added `rules.config.livesBackOnSolve`.
+ * 3 added `rules.config.livesBackOnSolve`, 4 added Adventure's `adaptive` later rule.
  */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 
 const MAX_COUNT = 1_000_000;
 /** The most word records an Adventure run may keep (about 150 bytes each). */
@@ -39,7 +39,7 @@ const THEMES: readonly ThemeId[] = CATEGORIES;
 /**
  * How a run picks its next word. `bag`: the next word of the shuffle bag (the old difficulties).
  * `schedule`: each level draws from the tier its step names (Classic); see `tierForLevel`.
- * `adventure`: calibration, then a schedule, and no word from the previous category; see `AdventureDraw`.
+ * `adventure`: calibration, then a schedule or the adaptive rule, and no word from the previous category; see `AdventureDraw`.
  */
 export type DrawRule = { kind: 'bag' } | { kind: 'schedule'; steps: TierStep[] } | AdventureDraw;
 
@@ -137,10 +137,10 @@ export function classicRules(rungs: readonly Rung[] = activeLadder()): SavedRule
 
 /**
  * The live rules for an Adventure run: `ADVENTURE_RULES.rules`' lives and clues with its own `showChips`,
- * every word tier in the pool (the draw picks among them), and a copy of the calibration, the schedule and
- * the history size.
+ * every word tier in the pool (the draw picks among them), and a copy of the calibration, the later rule
+ * (`adaptive` picks it, else the schedule; the live switch by default) and the history size.
  */
-export function adventureRules(rungs: readonly Rung[] = activeLadder()): SavedRules {
+export function adventureRules(rungs: readonly Rung[] = activeLadder(), adaptive = ADVENTURE_RULES.adaptive.enabled): SavedRules {
   const base = currentRules(ADVENTURE_RULES.rules, rungs);
   return {
     ...base,
@@ -149,11 +149,17 @@ export function adventureRules(rungs: readonly Rung[] = activeLadder()): SavedRu
     draw: {
       kind: 'adventure',
       calibration: { levels: ADVENTURE_RULES.calibration.levels, weights: { ...ADVENTURE_RULES.calibration.weights } },
-      after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule.map((s) => ({ ...s })) },
+      after: adaptive ? adaptiveRule() : { kind: 'schedule', steps: ADVENTURE_RULES.schedule.map((s) => ({ ...s })) },
       keep: ADVENTURE_RULES.keep,
       categories: categoryWeights((c) => ADVENTURE_RULES.categories[c]),
     },
   };
+}
+
+/** A deep copy of the live adaptive rule, without its switch. */
+function adaptiveRule(): AdaptiveRule {
+  const { window, grading, bands } = ADVENTURE_RULES.adaptive;
+  return JSON.parse(JSON.stringify({ kind: 'adaptive', window, grading, bands })) as AdaptiveRule;
 }
 
 /** Category weights with the keys in `CATEGORIES` order, so a document is written back byte for byte. */
@@ -289,31 +295,80 @@ function readCategories(v: unknown): Record<CategoryId, number> {
   return weights;
 }
 
+/** Reads tier weights that can be drawn from: each finite and at least 0, not all zero, each positive one in the pool. */
+function readWeights(v: unknown, pool: readonly Difficulty[], name: string): TierWeights {
+  need(isRecord(v), `${name}: missing`);
+  const raw = v as Record<string, unknown>;
+  const weights = {} as Record<Difficulty, number>;
+  for (const tier of DIFFICULTY_ORDER) {
+    const x = raw[tier];
+    need(typeof x === 'number' && Number.isFinite(x) && x >= 0, `${name}.${tier}: not a weight`);
+    need(x === 0 || pool.includes(tier), `${name}.${tier}: a tier that is not in the pool`);
+    weights[tier] = x as number;
+  }
+  need(DIFFICULTY_ORDER.some((tier) => weights[tier] > 0), `${name}: all zero`);
+  return weights;
+}
+
+/** A number from 0 to 1. */
+function readShare(v: unknown, name: string): number {
+  need(typeof v === 'number' && v >= 0 && v <= 1, `${name}: not from 0 to 1`);
+  return v as number;
+}
+
+/** Reads the adaptive rule. Its window can't be longer than the history the run keeps. */
+function readAdaptive(v: Record<string, unknown>, pool: readonly Difficulty[], keep: number): AdaptiveRule {
+  const count = (x: unknown, name: string): number => {
+    need(isCount(x), `rules.draw.after.${name}: not a count`);
+    return x as number;
+  };
+  const window = count(v.window, 'window');
+  need(window >= 1 && window <= keep, 'rules.draw.after.window: out of range');
+  need(isRecord(v.grading) && isRecord(v.grading.points), 'rules.draw.after.grading: missing');
+  const g = v.grading as Record<string, unknown>;
+  const p = g.points as Record<string, unknown>;
+  const grading = {
+    points: { clean: readShare(p.clean, 'points.clean'), okay: readShare(p.okay, 'points.okay'), struggled: readShare(p.struggled, 'points.struggled') },
+    cleanMaxWrong: count(g.cleanMaxWrong, 'grading.cleanMaxWrong'),
+    okayMaxWrong: count(g.okayMaxWrong, 'grading.okayMaxWrong'),
+    okayMaxHelps: count(g.okayMaxHelps, 'grading.okayMaxHelps'),
+    struggledMaxLives: count(g.struggledMaxLives, 'grading.struggledMaxLives'),
+  };
+  need(grading.cleanMaxWrong <= grading.okayMaxWrong, 'rules.draw.after.grading: clean allows more wrong guesses than okay');
+  need(Array.isArray(v.bands) && v.bands.length > 0, 'rules.draw.after.bands: empty');
+  const bands = (v.bands as unknown[]).map((band) => {
+    need(isRecord(band) && Number.isSafeInteger(band.from), 'rules.draw.after.bands: bad band');
+    need(Array.isArray(band.rows) && band.rows.length > 0, 'rules.draw.after.rows: empty');
+    const rows = (band.rows as unknown[]).map((row): OddsRow => {
+      need(isRecord(row), 'rules.draw.after.rows: bad row');
+      return { score: readShare(row.score, 'score'), weights: readWeights(row.weights, pool, 'rules.draw.after.weights') };
+    });
+    need(rows.every((r, i) => i === 0 || r.score > rows[i - 1].score), 'rules.draw.after.rows: scores must increase');
+    return { from: band.from as number, rows };
+  });
+  need(bands[0].from === 1, 'rules.draw.after.bands: the first band must start at level 1');
+  need(bands.every((b, i) => i === 0 || b.from > bands[i - 1].from), 'rules.draw.after.bands: levels must increase');
+  return { kind: 'adaptive', window, grading, bands };
+}
+
 /**
- * Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule for later levels, a
- * history size, and category weights if the run has them (one saved before #184 doesn't).
+ * Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule or the adaptive rule for
+ * later levels, a history size, and category weights if the run has them (one saved before #184 doesn't).
  */
 function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficulty[]): AdventureDraw {
   need(isRecord(draw.calibration), 'rules.draw.calibration: missing');
   const cal = draw.calibration as Record<string, unknown>;
   need(isCount(cal.levels), 'rules.draw.calibration.levels: not a count');
-  need(isRecord(cal.weights), 'rules.draw.calibration.weights: missing');
-  const w = cal.weights as Record<string, unknown>;
-  const weights = {} as Record<Difficulty, number>;
-  for (const tier of DIFFICULTY_ORDER) {
-    const x = w[tier];
-    need(typeof x === 'number' && Number.isFinite(x) && x >= 0, `rules.draw.calibration.weights.${tier}: not a weight`);
-    need(x === 0 || pool.includes(tier), `rules.draw.calibration.weights.${tier}: a tier that is not in the pool`);
-    weights[tier] = x as number;
-  }
-  need(DIFFICULTY_ORDER.some((tier) => weights[tier] > 0), 'rules.draw.calibration.weights: all zero');
-  need(isRecord(draw.after) && draw.after.kind === 'schedule', 'rules.draw.after: unknown kind');
-  const steps = readSteps((draw.after as Record<string, unknown>).steps, pool);
+  const weights = readWeights(cal.weights, pool, 'rules.draw.calibration.weights');
   need(Number.isSafeInteger(draw.keep) && (draw.keep as number) >= 1 && (draw.keep as number) <= MAX_KEEP, 'rules.draw.keep: out of range');
+  need(isRecord(draw.after) && (draw.after.kind === 'schedule' || draw.after.kind === 'adaptive'), 'rules.draw.after: unknown kind');
+  const later = draw.after as Record<string, unknown>;
+  const after: AdventureDraw['after'] =
+    later.kind === 'adaptive' ? readAdaptive(later, pool, draw.keep as number) : { kind: 'schedule', steps: readSteps(later.steps, pool) };
   return {
     kind: 'adventure',
-    calibration: { levels: cal.levels as number, weights: weights as TierWeights },
-    after: { kind: 'schedule', steps },
+    calibration: { levels: cal.levels as number, weights },
+    after,
     keep: draw.keep as number,
     ...(draw.categories === undefined ? {} : { categories: readCategories(draw.categories) }),
   };

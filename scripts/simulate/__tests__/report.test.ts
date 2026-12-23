@@ -1,6 +1,6 @@
 import { poolFor } from '@/data/words';
 import { defaultGameConfig, type GameConfigOverride } from '@/game/gameConfig';
-import { CLASSIC_RULES } from '@/game/config';
+import { CLASSIC_RULES, ADVENTURE_RULES } from '@/game/config';
 import { EXTRA_CLUE, REMOVE, REVEAL, UNDO } from '@/game/powerUps';
 import { adventureRules } from '@/game/runSnapshot';
 import type { CategoryId, Difficulty } from '@/game/types';
@@ -529,8 +529,9 @@ describe('Classic summary, checked against hand-computed values', () => {
 });
 
 describe('Adventure summary, checked against hand-computed values', () => {
-  const draw = adventureRules().draw;
-  if (draw.kind !== 'adventure') throw new Error('not an Adventure rule');
+  const draw = adventureRules(undefined, false).draw;
+  if (draw.kind !== 'adventure' || draw.after.kind !== 'schedule') throw new Error('not a scheduled Adventure rule');
+  const steps = draw.after.steps;
   const [F, K, S, C, T]: CategoryId[] = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
   const rec = (categories: CategoryId[]): RunRecord => ({
     runIndex: 0,
@@ -568,6 +569,17 @@ describe('Adventure summary, checked against hand-computed values', () => {
     expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-10', 13], ['11-20', 1], ['21+', 0]]);
   });
 
+  it('averages the run score over the words of each band, under fixed bands', () => {
+    const scored = summarize(
+      { ...result, records: [{ ...rec([F, K]), scores: [0.5, 0.7] }, { ...rec([F, K, S]), levels: [10, 11, 21], scores: [0.9, 0.4, 0.2] }] },
+      CTX,
+    );
+    expect(scored.adventure!.bands.map((b) => [b.band, b.score])).toEqual([['1-10', 0.7], ['11-20', 0.4], ['21+', 0.2]]);
+    expect(metric(scored, 'adventure.11-20.score')).toBe(0.4);
+    expect(renderText(scored)).toMatch(/levels\s+draws\s+easy\s+medium\s+hard\s+score/);
+    expect(renderText(scored)).toMatch(/11-20\s+1\s+100\.0%\s+0\.0%\s+0\.0%\s+0\.40/);
+  });
+
   it('gives each category its share of the words, overall and in levels 1-10', () => {
     const [all, early] = s.adventure!.categoryMix;
     // 14 words: filmy 6, khana 4, safar 2, cricket 1, tyohar 1. Only run B's sixth word (filmy) is past level 10.
@@ -580,7 +592,7 @@ describe('Adventure summary, checked against hand-computed values', () => {
   it('reads "Theme: all (Adventure)" and records the calibration and schedule', () => {
     expect(s.header.theme).toBe('all (Adventure)');
     expect(s.header.difficulty).toBe('adventure');
-    expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, categories: draw.categories, schedule: draw.after.steps, keep: draw.keep });
+    expect(s.header.adventure).toEqual({ rules: 'medium', calibration: draw.calibration, categories: draw.categories, schedule: steps, keep: draw.keep });
     expect(renderText(s)).toContain('Theme: all (Adventure)   Difficulty: adventure');
     expect(renderText(s)).toContain(
       'Adventure: plays medium rules; levels 1-10 draw by weight (easy 1, medium 0, hard 0), then schedule easy from level 1, medium from level 11, hard from level 21; keeps 20 word records; categories filmy 35, khana 15, safar 12, cricket 30, tyohar 8',
@@ -692,6 +704,27 @@ describe('runCli', () => {
     expect(run([...small, '--difficulty', 'adventure', '--compare', 'current', 'current']).code).toBe(0);
   });
 
+  it('plays the schedule or the adaptive words, and compares them on the same seeds', () => {
+    const args = [...small, '--difficulty', 'adventure', '--cap', '30', '--json'].filter((a, i) => !(i === 4 || i === 5));
+    const json = (extra: string[]) => JSON.parse(run([...args, ...extra]).out);
+    const schedule = json(['--words', 'schedule']);
+    const adaptive = json(['--words', 'adaptive']);
+    expect(schedule.header.adventure.schedule).toBeDefined();
+    expect(schedule.header.adventure.adaptive).toBeUndefined();
+    expect(adaptive.header.adventure.adaptive).toMatchObject({ kind: 'adaptive', window: 5 });
+    expect(adaptive.header.adventure.schedule).toBeUndefined();
+    // Without the flag the live switch decides.
+    expect(json([])).toEqual(ADVENTURE_RULES.adaptive.enabled ? adaptive : schedule);
+    const both = json(['--words', 'both']);
+    expect(both.a).toEqual(schedule);
+    expect(both.b).toEqual(adaptive);
+    const text = run([...small, '--difficulty', 'adventure', '--words', 'both']).out;
+    expect(text).toContain('then schedule easy from level 1, medium from level 11, hard from level 21');
+    expect(text).toContain(
+      'then adaptive over 5 words (clean to 1 wrong and no help, okay to 3 wrong and 1 help, struggled beyond or at 2 lives), easy/medium/hard by score from level 11 0.2: 70/30/0, 0.5: 30/70/0, 0.85: 0/80/20; from level 21 0.2: 70/30/0, 0.5: 20/60/20, 0.85: 0/40/60',
+    );
+  });
+
   it('uses Medium\'s lives for Classic', () => {
     const json = JSON.parse(run([...small, '--difficulty', 'classic', '--json']).out);
     expect(json.header.flags).toEqual([]);
@@ -750,6 +783,10 @@ describe('runCli', () => {
       [['--theme', 'sports'], '--theme'],
       [['--difficulty', 'brutal'], '--difficulty'],
       [['--difficulty', 'classic', '--theme', 'masala'], '--theme'],
+      [['--words', 'adaptive'], '--words can only be used with --difficulty adventure'],
+      [['--difficulty', 'classic', '--words', 'both'], '--words can only be used with --difficulty adventure'],
+      [['--difficulty', 'adventure', '--words', 'fast'], '--words must be one of schedule, adaptive, both'],
+      [['--difficulty', 'adventure', '--words', 'both', '--compare', 'current', 'current'], '--words both and --compare cannot be used together'],
       [['--difficulty', 'adventure', '--theme', 'filmy'], '--theme cannot be used with --difficulty adventure'],
       [['--theme', 'filmy', '--difficulty', 'adventure'], '--theme cannot be used with --difficulty adventure'],
       [['--difficulty', 'adventure', '--bags', 'reset'], '--bags cannot be used with --difficulty adventure'],
@@ -785,7 +822,7 @@ describe('runCli', () => {
       expect(r.code).toBe(1);
       expect(r.err).toContain('stages.json: stages: unknown setting');
       expect(r.err).toContain('stages.json: recovery: unknown setting');
-      expect(r.err).toContain('#31 stage pools and other #33 recovery rules are not built yet');
+      expect(r.err).toContain('Other #33 recovery rules are not built yet');
     });
 
     it('a bad value names the path and the setting', () => {

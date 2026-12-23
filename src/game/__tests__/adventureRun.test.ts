@@ -42,6 +42,20 @@ const DRAW_BEFORE_196: AdventureDraw = {
   categories: { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 },
 };
 
+/** Before #31, and what the adaptive switch off still draws: easy only in levels 1-10, then the schedule. */
+const DRAW_BEFORE_31: AdventureDraw = {
+  ...DRAW_BEFORE_196,
+  calibration: { levels: 10, weights: { easy: 1, medium: 0, hard: 0 } },
+  after: {
+    kind: 'schedule',
+    steps: [
+      { from: 1, tier: 'easy' },
+      { from: 11, tier: 'medium' },
+      { from: 21, tier: 'hard' },
+    ],
+  },
+};
+
 /** A run as one saved under `draw` holds it: its first word drawn by that rule, then through a save and load. */
 function startSaved(env: SessionEnv, draw: AdventureDraw): SlotDoc {
   const rules = adventureRules();
@@ -96,7 +110,8 @@ describe('an Adventure run through the whole word bank', () => {
     expect(steps.slice(0, 100).filter((s, i) => i && s.category === steps[i - 1].category)).toEqual([]);
   });
 
-  it('draws normal words easy to level 9, medium at 11-19 and hard from 21 to 30, with no repeat, whatever the seed', () => {
+  it('draws normal words easy to level 9 and never easy after 10 for a clean player, with no repeat, whatever the seed', () => {
+    const later = { medium: 0, hard: 0 };
     for (let s = 1; s <= 100; s += 1) {
       const env = envFor(s);
       let run = startLive(env);
@@ -107,8 +122,9 @@ describe('an Adventure run through the whole word bank', () => {
         // Levels 10 and 20 are boss rounds, which the boss rule draws, not the schedule.
         expect(isBoss).toBe(level === 10 || level === 20);
         if (!isBoss) {
-          const tier = level <= 10 ? 'easy' : level <= 20 ? 'medium' : 'hard';
-          expect(`seed ${s} level ${level}: ${word.difficulty}`).toBe(`seed ${s} level ${level}: ${tier}`);
+          const tiers = level <= 10 ? ['easy'] : ['medium', 'hard'];
+          expect(`seed ${s} level ${level}: ${tiers.includes(word.difficulty)}`).toBe(`seed ${s} level ${level}: true`);
+          if (level > 20) later[word.difficulty as 'medium' | 'hard'] += 1;
         }
         for (const letter of lettersOf(word.answer)) {
           const r = reduce(run, { type: 'guess', letter }, env);
@@ -120,6 +136,8 @@ describe('an Adventure run through the whole word bank', () => {
       }
       expect(ids.size).toBe(30);
     }
+    // Flying from level 21 is 60% hard.
+    expect(later.hard / (later.hard + later.medium)).toBeCloseTo(0.6, 1);
   });
 
   it('puts boss rounds at the ladder: levels 10, 20 and 35 first', () => {
@@ -128,8 +146,9 @@ describe('an Adventure run through the whole word bank', () => {
     expect(steps.flatMap((s, i) => (s.boss ? [i + 1] : [])).slice(0, 3)).toEqual([10, 20, 35]);
   });
 
-  it('draws the first 12 words of seed 7 as it did when the run was built (golden)', () => {
-    expect(steps.slice(0, 12).map((s) => s.id)).toEqual(GOLDEN_SEED_7);
+  it('draws the first 24 words of seed 7 as it did when the adaptive words were switched on (golden)', () => {
+    expect(doc.rules.draw).toEqual(adventureRules(undefined, true).draw);
+    expect(steps.slice(0, 24).map((s) => s.id)).toEqual(GOLDEN_SEED_7);
   });
 });
 
@@ -139,6 +158,16 @@ describe('an Adventure run saved before #184', () => {
   it('keeps its old draw: the same words from the same random numbers (golden)', () => {
     expect(steps.slice(0, 12).map((s) => s.id)).toEqual(GOLDEN_SEED_7_BEFORE_184);
     expect(steps.filter((s, i) => i && s.category === steps[i - 1].category).length).toBeLessThan(5);
+  });
+});
+
+describe('an Adventure run saved before #31, or with the adaptive switch off', () => {
+  const { doc, steps } = playBank(7, (env) => startSaved(env, DRAW_BEFORE_31));
+
+  it('keeps the schedule: the same words from the same random numbers (golden)', () => {
+    expect(doc.rules.draw).toEqual(DRAW_BEFORE_31);
+    expect(adventureRules(undefined, false).draw).toEqual(DRAW_BEFORE_31);
+    expect(steps.slice(0, 12).map((s) => s.id)).toEqual(GOLDEN_SEED_7_BEFORE_31);
   });
 });
 
@@ -162,7 +191,7 @@ describe('an Adventure run saved before #196', () => {
 
 // Captured once each draw was final. They also depend on the word bank: adding, removing or re-tiering a playable
 // word changes them, and then the new ids are the ones to paste here (the other tests in this file still have to
-// pass as they are). The two older rules are written out above, so editing `ADVENTURE_RULES` never changes their
+// pass as they are). The older rules are written out above, so editing `ADVENTURE_RULES` never changes their
 // goldens: if one of those fails after a rules change, saved runs have broken.
 // Before #184: calibration 1:1 easy:medium by tier, Classic's schedule after, the category rule.
 const GOLDEN_SEED_7_BEFORE_184 = [
@@ -196,7 +225,23 @@ const GOLDEN_SEED_7_BEFORE_196 = [
   'safar-016',
 ];
 
-// The live rule: easy only in levels 1-10, categories by weight.
+// Before #31: easy only in levels 1-10, then the schedule.
+const GOLDEN_SEED_7_BEFORE_31 = [
+  'khana-004',
+  'tyohar-013',
+  'khana-008',
+  'cricket-010',
+  'filmy-046',
+  'tyohar-004',
+  'filmy-013',
+  'safar-014',
+  'cricket-001',
+  'filmy-069',
+  'cricket-023',
+  'safar-019',
+];
+
+// The live rule: easy only in levels 1-10, then the adaptive odds for a perfect solver.
 const GOLDEN_SEED_7 = [
   'khana-004',
   'tyohar-013',
@@ -210,4 +255,16 @@ const GOLDEN_SEED_7 = [
   'filmy-069',
   'cricket-023',
   'safar-019',
+  'cricket-020',
+  'filmy-024',
+  'cricket-025',
+  'filmy-058',
+  'cricket-022',
+  'safar-016',
+  'cricket-021',
+  'safar-032',
+  'khana-023',
+  'cricket-032',
+  'filmy-017',
+  'safar-027',
 ];

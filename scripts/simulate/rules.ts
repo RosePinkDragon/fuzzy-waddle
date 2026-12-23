@@ -26,8 +26,8 @@ export function freezeConfig<T>(value: T): T {
 
 const NOT_BUILT_HINT =
   'Only these settings can be simulated: lives, livesBackOnSolve, ladder, ladderExtension, startPowerUps, ' +
-  'milestoneReward, removeWrongCount, bossCandidates. #31 stage pools and other #33 recovery rules are not ' +
-  'built yet, so they cannot be simulated.';
+  'milestoneReward, removeWrongCount, bossCandidates. Other #33 recovery rules are not built yet, so they ' +
+  'cannot be simulated; the adaptive words are chosen with --words.';
 
 /** Validates parsed JSON with the game's own validator and freezes the result. Errors get a hint about what can be simulated. */
 export function loadConfig(json: unknown): LoadedConfig {

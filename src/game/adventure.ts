@@ -15,16 +15,48 @@ export type TierWeights = Readonly<Record<Difficulty, number>>;
 /** How often each category is drawn, relative to the others. */
 export type CategoryWeights = Readonly<Record<CategoryId, number>>;
 
+/** How one finished word went, best first. */
+export type Grade = 'clean' | 'okay' | 'struggled';
+
+/** The limits that grade a word (`gradeOf`). A help is one reveal, extra clue, remove or undo. */
+export interface Grading {
+  /** What each grade is worth in the run score, from 0 to 1. */
+  points: Readonly<Record<Grade, number>>;
+  /** The most wrong guesses a clean word may have (it also takes no help). */
+  cleanMaxWrong: number;
+  /** More wrong guesses than this is a struggle. */
+  okayMaxWrong: number;
+  /** More helps than this is a struggle. */
+  okayMaxHelps: number;
+  /** This many lives left or fewer is a struggle. */
+  struggledMaxLives: number;
+}
+
+/** The tier weights at one run score. Scores between two rows get a straight-line blend of their weights. */
+export interface OddsRow {
+  score: number;
+  weights: TierWeights;
+}
+
+export interface AdaptiveRule {
+  kind: 'adaptive';
+  /** How many of the newest word records make the run score. */
+  window: number;
+  grading: Grading;
+  /** Rows by level: from level `from` a band applies until the next one. Rows are in rising score order. */
+  bands: { from: number; rows: OddsRow[] }[];
+}
+
 /**
  * The rule an Adventure run draws its tiers and categories by (frozen in the run's saved rules; copied from `ADVENTURE_RULES`).
  * Levels up to `calibration.levels` use `calibration.weights`; later levels follow `after`.
  * `categories` weights the category of every word; a run saved before #184 has none and draws from one combined pool.
- * The adaptive engine (#31) adds a variant to `after`, a branch in `tierWeights`, and nothing else.
+ * `after` is a fixed `schedule`, or `adaptive` (#31), which draws by how the run has been going.
  */
 export interface AdventureDraw {
   kind: 'adventure';
   calibration: { levels: number; weights: TierWeights };
-  after: { kind: 'schedule'; steps: TierStep[] };
+  after: { kind: 'schedule'; steps: TierStep[] } | AdaptiveRule;
   /** How many word records the run keeps, newest last. */
   keep: number;
   categories?: CategoryWeights;
@@ -57,15 +89,50 @@ export interface Assessment {
   history: WordRecord[];
 }
 
+/** A word's grade: the worst one that matches its wrong guesses, helps and lives left. */
+export function gradeOf(record: WordRecord, grading: Grading): Grade {
+  const helps = record.reveals + record.clues + record.removes + record.undone;
+  if (record.wrong > grading.okayMaxWrong || helps > grading.okayMaxHelps || record.livesLeft <= grading.struggledMaxLives) return 'struggled';
+  return record.wrong > grading.cleanMaxWrong || helps > 0 ? 'okay' : 'clean';
+}
+
+/**
+ * How the run has been going, from 0 to 1: the average points of the newest `window` words, boss words
+ * included. A missing word counts as okay, so one word never moves the score by more than 1 / `window`.
+ */
+export function runScore(history: readonly WordRecord[], rule: Pick<AdaptiveRule, 'window' | 'grading'>): number {
+  const { points } = rule.grading;
+  const recent = history.slice(-rule.window);
+  const total = recent.reduce((sum, r) => sum + points[gradeOf(r, rule.grading)], 0);
+  return (total + (rule.window - recent.length) * points.okay) / rule.window;
+}
+
+/** The weights at `score`: the first or last row beyond the ends, a straight-line blend between two rows. */
+function weightsAt(rows: readonly OddsRow[], score: number): TierWeights {
+  const next = rows.findIndex((row) => score <= row.score);
+  if (next === 0) return { ...rows[0].weights };
+  if (next < 0) return { ...rows[rows.length - 1].weights };
+  const low = rows[next - 1];
+  const high = rows[next];
+  const t = (score - low.score) / (high.score - low.score);
+  const blend = (tier: Difficulty) => low.weights[tier] + (high.weights[tier] - low.weights[tier]) * t;
+  return { easy: blend('easy'), medium: blend('medium'), hard: blend('hard') };
+}
+
 /**
  * The tier weights for a level, from the run's frozen rule and this run's history only.
- * The `schedule` rule ignores the history; the adaptive engine will read it. Throws on a level that is
+ * The `schedule` rule ignores the history; the `adaptive` rule reads it. Throws on a level that is
  * not a whole number from 1.
  */
-export function tierWeights(rule: AdventureDraw, level: number, _history: readonly WordRecord[]): TierWeights {
+export function tierWeights(rule: AdventureDraw, level: number, history: readonly WordRecord[]): TierWeights {
   if (!Number.isSafeInteger(level) || level < 1) throw new Error(`Not a level: ${level}`);
   if (level <= rule.calibration.levels) return { ...rule.calibration.weights };
-  const tier = tierForLevel(rule.after.steps, level);
+  const { after } = rule;
+  if (after.kind === 'adaptive') {
+    const band = after.bands.filter((b) => b.from <= level).at(-1)!;
+    return weightsAt(band.rows, runScore(history, after));
+  }
+  const tier = tierForLevel(after.steps, level);
   return { easy: 0, medium: 0, hard: 0, [tier]: 1 };
 }
 

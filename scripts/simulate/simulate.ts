@@ -3,7 +3,8 @@
  * records what happened. Nothing here reads an unseeded random source or the clock: every
  * choice comes from one of three seeded streams per run.
  */
-import { noteCompleted, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { noteCompleted, runScore, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { ADVENTURE_RULES } from '@/game/config';
 import type { RunState } from '@/game/run';
 import { seededRng } from '@/game/rng';
 import { emptyBag, startingBag, type BagState } from '@/game/shuffleBag';
@@ -66,6 +67,8 @@ export interface RunRecord {
   categories: CategoryId[];
   /** The level of each word played: the hits so far plus one. */
   levels: number[];
+  /** Adventure only: the run score (see `runScore`) as each word was drawn, under either later rule. */
+  scores?: number[];
   /** Clubs entered (0 before the first). */
   clubs: number;
   /** Wrong guesses by ladder interval (0 is before the first club). */
@@ -140,11 +143,15 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
   const tiers: Difficulty[] = [];
   const categories: CategoryId[] = [];
   const levels: number[] = [];
+  // A schedule run is scored by the live adaptive grading, so the two can be read side by side.
+  const scoring = adventure?.after.kind === 'adaptive' ? adventure.after : ADVENTURE_RULES.adaptive;
+  const scores: number[] = [];
   const seen = new Set<string>();
   let repeats = 0;
   let words = 0;
 
   while (run.status !== 'over' && words < o.cap) {
+    if (adventure) scores.push(runScore(history, scoring));
     const drawn = drawWord(rules, run, bag, pool, drawRng, schedule, adventure && { rule: adventure, history });
     run = drawn.run;
     bag = drawn.bag;
@@ -221,6 +228,7 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
     tiers,
     categories,
     levels,
+    ...(adventure ? { scores } : {}),
     clubs: (rules.ladder.reached(run.hits)?.index ?? -1) + 1,
     misses,
     bosses,

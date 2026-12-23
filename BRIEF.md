@@ -35,7 +35,7 @@ Design reference: the canvas at https://claude.ai/artifact/NetLvgo1qba4de5Cn2A4E
 | | Lives | Clues shown | Word pool |
 |---|---|---|---|
 | Classic | 7 | hint chips + clue line | the category's words: easy for Levels 1 to 5, medium for 6 to 15, hard from 16 |
-| Adventure | 7 | hint chips + clue line | every category's words: easy for Levels 1 to 10, medium for 11 to 20, hard from 21 |
+| Adventure | 7 | hint chips + clue line | every category's words: easy for Levels 1 to 10, then a mix that follows how this run has been going |
 
 The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one word with the rules of that word's own tier (Easy: 9 lives, chips + clue line; Medium: 7 lives, clue line only; Hard: 5 lives, category only, clue locked) and keeps the 9-mark sign, with pre-locked marks drawn much fainter than lost ones.
 

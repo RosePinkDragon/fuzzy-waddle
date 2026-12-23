@@ -7,6 +7,7 @@ import { isNewBest, reconcileContent, reduce, startDoc, type SessionAction, type
 import {
   currentRules,
   isDifficulty,
+  adventureRules,
   isSlot,
   ladderOf,
   parseDoc,
@@ -119,7 +120,7 @@ describe('snapshot validation', () => {
   it('starts every run in its difficulty slot, drawing from the bag', () => {
     for (const d of ['easy', 'medium', 'hard'] as const) {
       const doc = fresh(testEnv(2), d);
-      expect(doc).toMatchObject({ schema: 2, rulesVersion: 3, mode: d, difficulty: d });
+      expect(doc).toMatchObject({ schema: 2, rulesVersion: 4, mode: d, difficulty: d });
       expect(doc.rules.draw).toEqual({ kind: 'bag' });
       expect(currentRules(d).draw).toEqual({ kind: 'bag' });
     }
@@ -754,6 +755,8 @@ describe('Adventure', () => {
   /** The document with a ladder no run reaches, so no boss round is in play. */
   const noBosses = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, config: { ...doc.rules.config, ladder: FAR } } });
   const next = (doc: SlotDoc, env: SessionEnv) => act(solve(doc, env), { type: 'continue' }, env);
+  /** The document on the schedule rule, as with the adaptive switch off. */
+  const scheduled = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, draw: adventureRules(undefined, false).draw } });
   const history = (doc: SlotDoc) => doc.assessment!.history;
   /** Plays a perfect solver through `levels` words; each step has the unused words the draw chose from. */
   function playThrough(first: SlotDoc, env: SessionEnv, levels: number) {
@@ -778,14 +781,14 @@ describe('Adventure', () => {
     expect(doc.rules.draw).toEqual({
       kind: 'adventure',
       calibration: ADVENTURE_RULES.calibration,
-      after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule },
+      after: { kind: 'adaptive', window: ADVENTURE_RULES.adaptive.window, grading: ADVENTURE_RULES.adaptive.grading, bands: ADVENTURE_RULES.adaptive.bands },
       keep: ADVENTURE_RULES.keep,
       categories: ADVENTURE_RULES.categories,
     });
-    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { steps: unknown }; categories: unknown };
+    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { bands: unknown }; categories: unknown };
     expect(draw.categories).not.toBe(ADVENTURE_RULES.categories);
     expect(draw.calibration.weights).not.toBe(ADVENTURE_RULES.calibration.weights);
-    expect(draw.after.steps).not.toBe(ADVENTURE_RULES.schedule);
+    expect(draw.after.bands).not.toBe(ADVENTURE_RULES.adaptive.bands);
     // Adventure plays Medium's rules, so retuning Medium retunes it: this pins the link.
     expect(ADVENTURE_RULES.rules).toBe('medium');
   });
@@ -799,10 +802,10 @@ describe('Adventure', () => {
     expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
   });
 
-  it('draws easy words in levels 1-10, then the schedule, with the nearest-tier fallback', () => {
+  it('draws easy words in levels 1-10, then the schedule with the switch off, with the nearest-tier fallback', () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const env = mixedEnv(seed);
-      const steps = playThrough(noBosses(start(env)), env, MIXED_WORDS.length);
+      const steps = playThrough(noBosses(scheduled(start(env))), env, MIXED_WORDS.length);
       steps.forEach(({ doc, unused, level }, i) => {
         const prev = i ? steps[i - 1].doc.run.current!.word.category : undefined;
         const others = unused.filter((id) => MIXED_WORDS.find((w) => w.id === id)!.category !== prev);
@@ -980,9 +983,137 @@ describe('Adventure', () => {
     }
   });
 
+  describe('under the adaptive rule (#31)', () => {
+    const adaptive = adventureRules(undefined, true).draw;
+    /** A new run that draws by the adaptive rule. The first word is a calibration word under either rule. */
+    const startAdaptive = (env: SessionEnv): SlotDoc => {
+      const doc = start(env);
+      return { ...doc, rules: { ...doc.rules, draw: adaptive } };
+    };
+    const calibrated = (env: SessionEnv): SlotDoc => ({
+      ...startAdaptive(env),
+      rules: { ...startAdaptive(env).rules, draw: { ...(adaptive as object), calibration: { levels: 0, weights: { easy: 1, medium: 0, hard: 0 } } } as SlotDoc['rules']['draw'] },
+    });
+
+    it('is saved and read back byte for byte, with its own copy of the numbers', () => {
+      const draw = adventureRules(undefined, true).draw;
+      if (draw.kind !== 'adventure' || draw.after.kind !== 'adaptive') throw new Error('not adaptive');
+      expect(draw.after).toEqual({ kind: 'adaptive', window: 5, grading: ADVENTURE_RULES.adaptive.grading, bands: ADVENTURE_RULES.adaptive.bands });
+      expect(draw.after.bands).not.toBe(ADVENTURE_RULES.adaptive.bands);
+      expect(draw.after.grading).not.toBe(ADVENTURE_RULES.adaptive.grading);
+      const text = serializeDoc(startAdaptive(mixedEnv(2)));
+      const r = parseDoc(text, 'adventure', 'adventure');
+      expect(r.ok && serializeDoc(r.doc)).toBe(text);
+    });
+
+    it('draws the same next word after a save and reload as without one', () => {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const env = mixedEnv(seed);
+        let doc = noBosses(startAdaptive(env));
+        for (let i = 0; i < 11; i += 1) doc = next(doc, env);
+        const solved = solve(doc, env);
+        const straight = act(solved, { type: 'continue' }, mixedEnv(seed + 50));
+        expect(act(roundtrip(solved), { type: 'continue' }, mixedEnv(seed + 50))).toEqual(straight);
+      }
+    });
+
+    it('draws by the run\'s history: after the same word, a strong run gets harder words than a struggling one', () => {
+      /** How many of 200 seeds draw a hard word at Level 22, after five words with `wrong` wrong guesses each. */
+      const hardAfter = (wrong: number) => {
+        let hard = 0;
+        for (let seed = 1; seed <= 200; seed += 1) {
+          const env = mixedEnv(seed);
+          const solved = solve(noBosses(startAdaptive(env)), env);
+          const record = { ...history(solved)[0], wrong };
+          const doc = { ...solved, run: { ...solved.run, hits: 21 }, assessment: { history: Array(5).fill(record) } };
+          if (act(doc, { type: 'continue' }, mixedEnv(seed + 900)).run.current!.word.difficulty === 'hard') hard += 1;
+        }
+        return hard;
+      };
+      expect(hardAfter(5)).toBe(0);
+      // Flying at level 21+ is 60% hard.
+      expect(hardAfter(0)).toBeGreaterThan(90);
+      expect(hardAfter(0)).toBeLessThan(150);
+    });
+
+    it.each([
+      ['five categories', MIXED_WORDS],
+      ['two categories', TWO_CATEGORY_WORDS],
+    ])('uses up the pool with no repeat, through used-up tiers and a partial bag (%s)', (_name, words) => {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const env = mixedEnv(seed, words);
+        const steps = playThrough(calibrated(env), env, words.length);
+        expect(new Set(steps.map((s) => s.doc.run.current!.word.id)).size).toBe(words.length);
+        expect(roundtrip(steps[steps.length - 1].doc)).toEqual(steps[steps.length - 1].doc);
+      }
+    });
+
+    it('adds no record for a repeated action, and starts a new run with no history', () => {
+      const env = mixedEnv(4);
+      const solved = solve(startAdaptive(env), env);
+      const letter = [...lettersOf(answerOf(solved))][0];
+      expect(reduce(solved, { type: 'guess', letter }, env)).toEqual({ kind: 'ignored', doc: solved });
+      expect(history(act(solved, { type: 'newRun' }, env))).toEqual([]);
+    });
+
+    it('reads the live switch only when a run starts: off gives the schedule, and a run in progress stays adaptive', () => {
+      const rule = (doc: SlotDoc) => (doc.rules.draw as { after: { kind: string } }).after.kind;
+      const live = ADVENTURE_RULES.adaptive.enabled;
+      try {
+        ADVENTURE_RULES.adaptive.enabled = true;
+        const env = mixedEnv(5);
+        const running = start(env);
+        expect(rule(running)).toBe('adaptive');
+
+        ADVENTURE_RULES.adaptive.enabled = false;
+        expect(rule(start(mixedEnv(6)))).toBe('schedule');
+        const resumed = next(roundtrip(running), env);
+        expect(rule(resumed)).toBe('adaptive');
+        expect(rule(act(resumed, { type: 'newRun' }, env))).toBe('schedule');
+      } finally {
+        ADVENTURE_RULES.adaptive.enabled = live;
+      }
+    });
+
+    it.each([
+      ['a window of 0', (a: any) => (a.window = 0)],
+      ['a window longer than the history kept', (a: any) => (a.window = 21)],
+      ['a fractional window', (a: any) => (a.window = 2.5)],
+      ['no grading', (a: any) => delete a.grading],
+      ['no points', (a: any) => delete a.grading.points],
+      ['a grade worth more than 1', (a: any) => (a.grading.points.clean = 2)],
+      ['a negative grade', (a: any) => (a.grading.points.struggled = -1)],
+      ['a missing limit', (a: any) => delete a.grading.okayMaxHelps],
+      ['a negative limit', (a: any) => (a.grading.struggledMaxLives = -1)],
+      ['a clean limit above the okay one', (a: any) => (a.grading.cleanMaxWrong = 4)],
+      ['no bands', (a: any) => (a.bands = [])],
+      ['a first band after level 1', (a: any) => (a.bands[0].from = 2)],
+      ['bands out of order', (a: any) => (a.bands[1].from = 1)],
+      ['a band with no rows', (a: any) => (a.bands[0].rows = [])],
+      ['rows out of order', (a: any) => a.bands[0].rows.reverse()],
+      ['two rows at one score', (a: any) => (a.bands[0].rows[1].score = 0.2)],
+      ['a score above 1', (a: any) => (a.bands[0].rows[2].score = 1.5)],
+      ['odds that are all zero', (a: any) => (a.bands[1].rows[0].weights = { easy: 0, medium: 0, hard: 0 })],
+      ['negative odds', (a: any) => (a.bands[1].rows[0].weights.easy = -5)],
+    ])('recovers visibly from %s', (_name, fn) => {
+      const copy = JSON.parse(serializeDoc(startAdaptive(mixedEnv(2))));
+      fn(copy.rules.draw.after);
+      const r = parseDoc(JSON.stringify(copy), 'adventure', 'adventure');
+      expect(r.ok ? 'ok' : r.reason).toBe('corrupt');
+    });
+
+    it('recovers visibly from odds for a tier that is not in the pool', () => {
+      const copy = JSON.parse(serializeDoc(startAdaptive(mixedEnv(2))));
+      copy.rules.pool = ['easy', 'medium'];
+      copy.rules.draw.calibration.weights.hard = 0;
+      const r = parseDoc(JSON.stringify(copy), 'adventure', 'adventure');
+      expect(r.ok ? 'ok' : r.detail).toContain('not in the pool');
+    });
+  });
+
   describe('validation of a saved Adventure run', () => {
     const env = mixedEnv(14);
-    let played = start(env);
+    let played = scheduled(start(env));
     for (let i = 0; i < 3; i += 1) played = next(played, env);
     const lost = loseLives(played, 7, env);
     const parseWith = (base: SlotDoc, fn: (d: any) => void, theme: RunScope = 'adventure', mode: RunMode = 'adventure') => {
@@ -1027,7 +1158,7 @@ describe('Adventure', () => {
       ['a weight on a tier outside the pool', (d: any) => ((d.rules.pool = ['easy', 'medium']), (d.rules.draw.after.steps = [{ from: 1, tier: 'easy' }]), (d.rules.draw.calibration.weights.hard = 1))],
       ['calibration levels below 0', (d: any) => (d.rules.draw.calibration.levels = -1)],
       ['no calibration', (d: any) => delete d.rules.draw.calibration],
-      ['a later rule of another kind', (d: any) => (d.rules.draw.after = { kind: 'adaptive' })],
+      ['a later rule of another kind', (d: any) => (d.rules.draw.after = { kind: 'random' })],
       ['steps that do not start at level 1', (d: any) => (d.rules.draw.after.steps = [{ from: 2, tier: 'easy' }])],
       ['a step tier outside the pool', (d: any) => ((d.rules.pool = ['easy', 'medium']), (d.rules.draw.calibration.weights.hard = 0))],
       ['category weights that are null', (d: any) => (d.rules.draw.categories = null)],
@@ -1139,10 +1270,10 @@ describe('slot identity', () => {
     }
   });
 
-  // Serialized by `origin/main` (4177e3e), from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`, and re-pinned by #183
-  // (rules 3, `livesBackOnSolve`, Classic chips). Their bytes must not change. The older bytes are in `v2Fixtures.ts`.
-  const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":3,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
-  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":3,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":true,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  // Serialized by `origin/main` (4177e3e), from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`, re-pinned by #183
+  // (rules 3, `livesBackOnSolve`, Classic chips) and #31 (rules 4, the version number only). Their bytes must not change. The older bytes are in `v2Fixtures.ts`.
+  const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":4,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":4,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":true,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
 
   it('writes a difficulty document and a Classic document byte for byte as before', () => {
     for (const [mode, literal] of [['medium', MAIN_MEDIUM], ['classic', MAIN_CLASSIC]] as const) {

@@ -535,7 +535,7 @@ describe('runs saved by the previous build (schema 1)', () => {
     const out = await act(store, doc, { type: 'guess', letter: [...lettersOf(answerOf(doc))].find((l) => !doc.run.current!.correct.includes(l))! });
     expect(out.kind).toBe('saved');
     const saved = JSON.parse(storage.data.get(keys.run('filmy', 'easy'))!);
-    expect(saved).toMatchObject({ schema: 2, rulesVersion: 3, mode: 'easy', runId: v1('easy.playing-powerups').runId, revision: v1('easy.playing-powerups').revision + 1 });
+    expect(saved).toMatchObject({ schema: 2, rulesVersion: 4, mode: 'easy', runId: v1('easy.playing-powerups').runId, revision: v1('easy.playing-powerups').revision + 1 });
     expect(saved.rules.draw).toEqual({ kind: 'bag' });
     expect(storage.writes).toEqual([keys.run('filmy', 'easy')]); // the other two slots were not touched
     expect(storage.data.get(keys.run('filmy', 'medium'))).toBe(V1_DOCS['medium.solved']);

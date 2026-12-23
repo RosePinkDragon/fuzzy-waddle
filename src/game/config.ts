@@ -2,6 +2,7 @@
  * Game tuning lives here so it can change without touching logic or screens.
  * Values come from BRIEF.md section 3.
  */
+import type { AdaptiveRule } from './adventure';
 import type { CategoryId, Difficulty, DifficultyRules, TierStep } from './types';
 
 /** The lives sign shows this many marks unless the run has `RUN_LIVES_MARKS` lives; pre-locked ones are drawn faint. */
@@ -66,8 +67,11 @@ export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: r
  * a weight per draw, so the no-repeat rule pulls the heaviest categories' real share below it. Later levels follow `schedule`,
  * Adventure's own and gentler than Classic's: medium from level 11, hard from 21. The schedule covers every
  * level, so lowering `calibration.levels` never leaves one uncovered. `keep` caps the per-word records a run
- * holds. A run freezes all of this in its saved rules. The adaptive engine (#31) replaces `schedule` with its
- * own rule and nothing else here, so `calibration.levels` covers the easy levels itself.
+ * holds. A run freezes all of this in its saved rules.
+ *
+ * `adaptive` (#31) is the rule that takes the place of `schedule` when `enabled`; the switch is read when a run
+ * starts. After the calibration, each word the run has finished is graded (see `Grading`), the newest `window`
+ * grades are averaged, and the odds of each tier follow that score (easy/medium/hard).
  */
 export const ADVENTURE_RULES: {
   rules: Difficulty;
@@ -75,6 +79,7 @@ export const ADVENTURE_RULES: {
   calibration: { levels: number; weights: Record<Difficulty, number> };
   categories: Record<CategoryId, number>;
   schedule: readonly TierStep[];
+  adaptive: { enabled: boolean } & Omit<AdaptiveRule, 'kind'>;
   keep: number;
 } = {
   rules: 'medium',
@@ -86,6 +91,30 @@ export const ADVENTURE_RULES: {
     { from: 11, tier: 'medium' },
     { from: 21, tier: 'hard' },
   ],
+  adaptive: {
+    enabled: true,
+    window: 5,
+    grading: { points: { clean: 1, okay: 0.5, struggled: 0 }, cleanMaxWrong: 1, okayMaxWrong: 3, okayMaxHelps: 1, struggledMaxLives: 2 },
+    // Rows are struggling, steady and flying. The first band starts after the calibration levels.
+    bands: [
+      {
+        from: 1,
+        rows: [
+          { score: 0.2, weights: { easy: 70, medium: 30, hard: 0 } },
+          { score: 0.5, weights: { easy: 30, medium: 70, hard: 0 } },
+          { score: 0.85, weights: { easy: 0, medium: 80, hard: 20 } },
+        ],
+      },
+      {
+        from: 21,
+        rows: [
+          { score: 0.2, weights: { easy: 70, medium: 30, hard: 0 } },
+          { score: 0.5, weights: { easy: 20, medium: 60, hard: 20 } },
+          { score: 0.85, weights: { easy: 0, medium: 40, hard: 60 } },
+        ],
+      },
+    ],
+  },
   keep: 20,
 };
 

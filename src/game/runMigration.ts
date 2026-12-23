@@ -52,7 +52,17 @@ const v2ToRules3: Step = {
   },
 };
 
-export const MIGRATION_STEPS: readonly Step[] = [v1ToV2, v2ToRules3];
+/**
+ * 2/3 to 2/4: rules 4 added Adventure's `adaptive` later rule. No field changes: a run keeps the draw it was
+ * saved with, so one on the schedule stays on it.
+ */
+const v3ToRules4: Step = {
+  from: { schema: 2, rulesVersion: 3 },
+  to: { schema: 2, rulesVersion: 4 },
+  apply: (doc) => doc,
+};
+
+export const MIGRATION_STEPS: readonly Step[] = [v1ToV2, v2ToRules3, v3ToRules4];
 
 /** Upgrades a document through every step that applies, in order. Anything else comes back as it was. */
 export function upgradeDoc(data: RawDoc): RawDoc {
