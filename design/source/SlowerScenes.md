@@ -90,14 +90,51 @@ Cricket and Filmy keep 1100 and 900, and Cricket keeps `winBeatMs` 1100. Each be
 
 | Change | Old | New |
 |---|---|---|
-| Calm -> uneasy -> danger: the monkey's run, the planks, the crossfade, old loops dying down | 400 | **800** |
+| **Tyohar, calm -> uneasy: the monkey runs to the fuse** | 400 | **1520**, below |
+| Other steps to uneasy or danger: what travels, old loops dying down | 400 | **800** |
 | Into the last life | 450 | **900** |
 | Tyohar, each life: a diya goes out, the spark runs on | 400 | **800** |
+| **Crossfade inside every change above**, from its start, steady | whole change | **200** |
 | Undo (`reliefMs`, `undoSparkMs` and the rest), and any step to a safer stage | 360 | 360 |
 | Reduce motion | 150 | 150 |
 
-Keep the ease. Keys stay live, and a second guess cuts in as it does today. Safar and Tyohar only: `stageChangeMs` 400
-and `lastLifeChangeMs` 450 stay for the others. Loop clocks don't change.
+- **Crossfade:** old and new art swap in the first 200, then the new art is solid while it travels. So he drops to the
+  rope, the deck halves swing down and the loose planks fall in full view. Only the sky's `tint` fades over the whole
+  change. Travel keeps its ease and time. It needs its own clock: today one value (`presence`) drives fade and travel.
+- **Safar and Tyohar only.** `stageChangeMs` 400 and `lastLifeChangeMs` 450, with their full-length crossfades, stay for
+  the others. Loop clocks don't change.
+
+### The monkey's run
+
+One solid monkey, the calm art, in his usual layer behind the bomb. Shifts are from his calm place:
+
+| Part | Keys |
+|---|---|
+| Across (x) | 0: 0 · 200: -21 `in` · 1100: -214 steady · 1400: -246 `out` |
+| Hops (y) | five of 280 each, from 0 to 1400: up to -6 at half way `out`, back to 0 `in` |
+| Pose | calm art until 1400, then a crossfade to the uneasy art, on the spot, 1400-1520 |
+| Spark | hidden until 1400, then fades in by 1520: it lights only once he is there |
+| Fuse | whole until 1400, then burnt up to the spark |
+
+- His top speed is about 214 units a second; it was near 600. He is mostly behind the bomb for about 0.25 s.
+- The hero turns to look in the first 200, and the diya goes out as on any life. The old loops die down over 800; the
+  uneasy ones start at 1520.
+
+### Other short moves, checked
+
+At 800-900 none needs a longer time: the monkey's other steps are 8 and 4 units, the spark's longest run is about 60,
+the hero's drop to the rope is 25, and the planks turn on the spot. The two deck halves move furthest (50 and 36
+degrees), and were half faded as they fell: the 200 crossfade fixes that.
+
+### A fast next guess
+
+Keys stay live, and nothing is queued.
+
+- **Same stage** (5 to 4 lives): the monkey runs on. Until 1400 the spark stays hidden, then lights at the place of the
+  lives left by then, with no run. After 1400 it runs on as usual.
+- **Next stage:** the change under way is dropped and the new one starts at once. Mid-run, the monkey goes straight to
+  his new place by the fuse in the 200 crossfade, with the spark lit.
+- **Undo, a solved word or the last wrong guess:** its own beat starts at once, from the stage's picture, as today.
 
 ## Tyohar fireworks
 
