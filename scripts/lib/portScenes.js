@@ -46,6 +46,10 @@ function repairFrame(frame, name, parts) {
 function blastFrame(at, name, parts, unposed) {
   return { source: 'TyoharFailBeat', frame: `Tyohar fail frame at ${at} ms:`, name, parts, unposed };
 }
+/** A frame of Tyohar's win (#227), labelled by its time. */
+function freeFrame(at, name, parts, unposed) {
+  return { source: 'TyoharUndoWin', frame: `Tyohar win frame at ${at} ms`, name, parts, unposed };
+}
 const CHUNKS = ['chunk1', 'chunk2', 'chunk3', 'chunk4', 'chunk5', 'chunk6', 'chunk7', 'chunk8'];
 const PLANKS = ['plank1', 'plank2', 'plank3', 'plank4', 'plank5', 'plank6', 'plank7', 'plank8'];
 const LIMBS = ['legL', 'legR', 'armL', 'armR'];
@@ -137,6 +141,20 @@ const SCENES = [
   blastFrame(930, 'TyoharFailThud', ['monkey', 'dust'], ['thud']),
   blastFrame(1200, 'TyoharFailOut', ['shell', 'ghost']),
   { source: 'TyoharFlop', name: 'TyoharFlop', parts: ['headroom'] },
+  // The win (#227): what the stage stills don't have, unposed for the app's tracks. `effects` is his puff.
+  freeFrame(120, 'TyoharSnap', ['effects'], ['puff']),
+  freeFrame(260, 'TyoharLeap', ['ropes', 'hero'], ['ropeDrop', 'ropeL', 'ropeR', 'heroLeap']),
+  freeFrame(1000, 'TyoharParty', ['monkey', 'bomb', 'anaar', 'petals', 'shell', 'hero'], [
+    'monkeyJump',
+    'anaar',
+    'petals1',
+    'petals2',
+    'petals3',
+    'petals4',
+    'shellL',
+    'shellR',
+    'heroLand',
+  ]),
   { source: 'TyoharUneasy', name: 'TyoharUneasy', parts: ['monkey', 'hero', 'spark'] },
   { source: 'TyoharWin', name: 'TyoharWin' },
   { source: 'Win', name: 'Win' },
