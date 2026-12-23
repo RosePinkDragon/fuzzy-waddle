@@ -10,26 +10,31 @@
  * up), 'out' (slows down) or 'step' (a jump at that time). Two keys at one time are a cut to the next frame's art. There is no scale anywhere.
  *
  * Which art each frame shows (new art: SafarUndoWinArt; the rest is the stage stills'):
- *   Undo  from: the old stage. mend: hop, goat, friends, the new stage's rail, the old deck (and danger's hole) or,
- *         from the last life, the bare rope. to: the new stage. The loose planks show until 250, then its deck has them.
- *   Win   from: the stage. After it: goat, friends and the run, leap or kneel, on the stage's own deck, rail and hole.
- *         Last life: mend is the hop, the bare rope and calm's rail, then calm's deck and rail to the end.
+ *   Undo  from: the old stage. mend: hop, friends, the new stage's rail and the old deck; from danger with the whole
+ *         `rope` under it, unless it stays danger; from the last life `ropeSnapped` alone (`rope` if it goes past
+ *         danger). to: the new stage. The loose planks show until 250, then its deck has them.
+ *   Win   from: the stage. After it: friends and the run, leap or kneel, on the stage's own deck and rail.
+ *         Danger and last life mend first: the hop, the whole `rope` and calm's rail (danger's old deck stays over
+ *         the rope), then calm's deck and rail to the end. He never runs across the gap.
+ *   Goat  `goat` (body, tail) is one picture throughout. `goatHead`: Undo from the last life, from, then repair's,
+ *         then the new stage's; any other Undo, the old stage's until 50 and then the new one's. Win: from, then
+ *         repair's to the end.
  *   The wreck and tint stay under the first two frames until their tracks fade them.
  *
  * Drawn from the back: tint, fireworks, petals, flags, deck, wrecks, rail, glow, planks, posts, friends, goat,
- * spit, kicks, hero, hole, sparks, effects. `bridge`, `tint` and `glow` are slots, not data-move names: wrap the
+ * goatHead, spit, kicks, hero, sparks, effects. `bridge`, `tint` and `glow` are slots, not data-move names: wrap the
  * slot in the track. A key the table leaves out does not move.
  */
 // The hero's hips as drawn in each stage still, and in the new poses (SafarUndoWinArt).
 const HIPS = { calm: [186, 136], uneasy: [186, 140], danger: [187, 142], lastLife: [181, 166] };
 const HOP = [186, 139];
 const RUN = [187, 140];
-/** The goat never leaves his spot. These are his own joints, in his own coordinates, as in SAFAR_LOOPS. */
-const NECK = [11, -22];
-const CHIN = [19, -31];
-const RUMP = [-14, -24];
+/** The goat never leaves his spot. These are his own joints, in his own coordinates, as in SAFAR_LOOPS. CHIN is in his head's own. */
+const NECK = [10, -19];
+const CHIN = [5, 6];
+const RUMP = [-13, -23];
 
-/** The rope he spits out: up off his teeth, over the edge and down into the gorge. */
+/** The rope he spits out: out of his mouth, over the edge and down into the gorge. */
 const spit = (at) => ({
   pivot: [66, 118],
   keys: [
@@ -46,11 +51,16 @@ const SAG = { calm: 1, uneasy: 2.5, danger: 0 };
 /** Each plank group: how far it is towards the middle of the rope (1), so how much of the sag it takes. */
 const PLANKS = { p1: 0.13, p2: 0.36, p3: 0.56, p4: 0.72, p5: 0.84, p6: 0.93, p7: 0.98, p8: 1, p9: 0.98 };
 
-/** The planks that come back, from the cliffs inwards. An Undo that keeps the stage brings p4. */
+/**
+ * The planks that come back, from the cliffs inwards: pairs, so none that would land in danger's gap when it stays
+ * snapped. An Undo that keeps the stage brings one pair.
+ */
 function returning(from, to) {
+  if (to === 'danger' || to === 'lastLife') return from === to ? ['p2'] : ['p1', 'p2'];
   if (from === to) return ['p4'];
-  if (from === 'lastLife') return ['p1', 'p2', 'p4', 'p6', 'p7'];
-  return from === 'danger' ? ['p3', 'p8', 'p9'] : ['p5'];
+  if (from === 'uneasy') return ['p5'];
+  const back = ['p3', 'p4', ...(to === 'calm' ? ['p5'] : []), 'p6', 'p7', 'p8', 'p9'];
+  return from === 'lastLife' ? ['p1', 'p2', ...back] : back;
 }
 
 const round = (n) => Math.round(n * 10) / 10;
@@ -73,9 +83,10 @@ const UNDO_FRAMES = [
 /** An Undo, 360 ms, from one stage to the same one or the one below. */
 function undoTracks(from, to) {
   const [hx, hy] = HIPS[from];
+  const last = from === 'lastLife';
   const hop = (late) => ({ keys: [[50 + late, {}], [130 + late, { y: -8 }, 'out'], [210 + late, {}, 'in']] });
   return {
-    // Slot tracks: these move or fade a whole slot. `bridge` is the deck, planks, rail, glow and hole.
+    // Slot tracks: these move or fade a whole slot. `bridge` is the deck, planks, rail and glow.
     bridge: { keys: [[0, {}], [90, { y: -3 }, 'out'], [180, { y: 1 }, 'in'], [250, { y: 2 }], [300, { y: -1 }, 'out'], [360, {}, 'in']] },
     tint: { keys: [[0, {}], [180, { o: 0 }]] },
     glow: { keys: [[0, { o: 0 }], [40, {}, 'out'], [130, {}], [250, { o: 0 }]] },
@@ -85,7 +96,10 @@ function undoTracks(from, to) {
     wreckR: { pivot: [298, 149], keys: [[0, {}], [90, { r: 26 }], [160, { r: 36, o: 0 }, 'out']] },
     // A broken plank drops away as the new one comes.
     ...(from === 'uneasy' && to === 'calm' && { dangle: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] } }),
-    ...(from === 'danger' && to === 'uneasy' && { dangle2: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] } }),
+    ...(from === 'danger' && (to === 'uneasy' || to === 'calm') && {
+      dangle: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] },
+      dangle2: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] },
+    }),
     sparksA: { keys: [[60, { y: 4, o: 0 }], [110, {}, 'out'], [160, { y: -2 }], [230, { y: -5, o: 0 }]] },
     sparksB: { keys: [[120, { y: 4, o: 0 }], [170, {}, 'out'], [220, { y: -2 }], [300, { y: -5, o: 0 }]] },
     hero: {
@@ -100,19 +114,28 @@ function undoTracks(from, to) {
         [360, {}, 'in'],
       ],
     },
-    // The goat jerks his head back, spits the rope out, gapes, then bites again.
-    gHead: { pivot: NECK, keys: [[50, {}], [95, { r: -26 }, 'out'], [180, { r: -20 }], [250, { r: -14 }], [320, { r: 4 }, 'in'], [360, {}, 'out']] },
-    jaw: { pivot: CHIN, keys: [[50, {}], [75, { r: 16 }, 'out'], [180, { r: 12 }], [250, {}]] },
+    // Only on the last life has he the rope: he jerks his head back and spits it out. From danger his head goes back
+    // down to the grass. Otherwise he just eats on, or looks on.
+    ...(last && {
+      gHead: { pivot: NECK, keys: [[50, {}], [50, { r: 24 }], [95, { r: -8 }, 'out'], [180, { r: -4 }], [250, {}, 'in']] },
+      jaw: { pivot: CHIN, keys: [[50, {}], [75, { r: 16 }, 'out'], [180, { r: 12 }], [250, {}]] },
+      spit: spit(60),
+    }),
+    ...(from === 'danger' && to !== 'danger' && {
+      gHead: { pivot: NECK, keys: [[50, {}], [50, { r: -34 }], [230, { r: 3 }, 'in'], [300, {}, 'out']] },
+    }),
     tail: { pivot: RUMP, keys: [[50, {}], [100, { r: 22 }, 'out'], [160, { r: -8 }], [220, { r: 14 }], [300, {}]] },
-    spit: spit(60),
     palA: hop(0),
     palB: hop(20),
     palC: hop(40),
   };
 }
 
+/** The base is broken in these two, so a win mends it before he runs. */
+const broken = (from) => from === 'danger' || from === 'lastLife';
+
 const winFrames = (from) =>
-  from === 'lastLife'
+  broken(from)
     ? [
         { frame: 'from', from: 0, to: 30 },
         { frame: 'mend', from: 30, to: 190 },
@@ -201,19 +224,20 @@ const petal = (at, x) => ({
 /** A solved word, 1100 ms, from any stage. */
 function winTracks(from) {
   const last = from === 'lastLife';
+  const mends = broken(from);
   const [hx, hy] = HIPS[from];
-  const start = last ? 190 : 60;
-  // He is pulled free in danger, and crouches to push off in calm and uneasy.
-  const ready = from === 'danger' ? { y: -6 } : { x: -2, y: 3 };
-  const first = last ? [-1, 1] : [hx + (ready.x ?? 0) - RUN[0], hy + ready.y - RUN[1]];
+  const start = mends ? 190 : 60;
+  // He crouches to push off in calm and uneasy.
+  const ready = { x: -2, y: 3 };
+  const first = mends ? [-1, 1] : [hx + ready.x - RUN[0], hy + ready.y - RUN[1]];
   /** When the stage picture goes. */
-  const start0 = last ? 30 : 60;
-  const steps = last ? [190, 285, 380] : [60, 140, 220, 300, 380];
+  const start0 = mends ? 30 : 60;
+  const steps = mends ? [190, 285, 380] : [60, 140, 220, 300, 380];
   return {
     // Slot tracks.
     bridge: {
       keys: [
-        ...(last
+        ...(mends
           ? [[0, {}], [80, { y: -3 }, 'out'], [150, { y: 1 }, 'in'], [190, { y: 2 }], [235, { y: -0.5 }], [285, { y: 1.5 }], [330, { y: -0.5 }]]
           : [[0, {}], [60, { y: 1.5 }], [100, { y: -0.5 }], [140, { y: 1.5 }], [180, { y: -0.5 }], [220, { y: 1.5 }], [260, { y: -0.5 }], [300, { y: 1.5 }], [340, {}]]),
         // It dips as he pushes off, springs up and settles.
@@ -225,10 +249,17 @@ function winTracks(from) {
     },
     ...(last && {
       tint: { keys: [[0, {}], [190, { o: 0 }]] },
-      glow: { keys: [[0, { o: 0 }], [30, {}, 'out'], [100, {}], [200, { o: 0 }]] },
-      ...planks(Object.keys(PLANKS), 'calm', 30, 8, 66, 30),
       wreckL: { pivot: [76, 149], keys: [[0, {}], [60, { r: -26 }], [110, { r: -36, o: 0 }, 'out']] },
       wreckR: { pivot: [298, 149], keys: [[0, {}], [60, { r: 26 }], [110, { r: 36, o: 0 }, 'out']] },
+      spit: spit(start0 + 10),
+    }),
+    ...(from === 'danger' && {
+      dangle: { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] },
+      dangle2: { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] },
+    }),
+    ...(mends && {
+      glow: { keys: [[0, { o: 0 }], [30, {}, 'out'], [100, {}], [200, { o: 0 }]] },
+      ...planks(Object.keys(PLANKS), 'calm', 30, 8, 66, 30),
       sparksA: { keys: [[40, { y: 4, o: 0 }], [80, {}, 'out'], [120, { y: -2 }], [180, { y: -5, o: 0 }]] },
       sparksB: { keys: [[90, { y: 4, o: 0 }], [130, {}, 'out'], [170, { y: -2 }], [240, { y: -5, o: 0 }]] },
     }),
@@ -237,10 +268,10 @@ function winTracks(from) {
       pivot: [187, 138],
       keys: [
         [0, {}],
-        ...(last
+        ...(mends
           ? [[30, { y: -4 }, 'in'], [30, { x: hx - HOP[0], y: hy - 4 - HOP[1] }], [110, { y: -14 }, 'out'], [190, { y: 2 }, 'in']]
           : [[60, ready, 'out']]),
-        ...run(last ? [[190, ...first], [285, 28, 0], [380, 58, -1]] : [[60, ...first], [140, 9, 1], [220, 24, 0], [300, 41, -2], [380, 58, -1]]),
+        ...run(mends ? [[190, ...first], [285, 28, 0], [380, 58, -1]] : [[60, ...first], [140, 9, 1], [220, 24, 0], [300, 41, -2], [380, 58, -1]]),
         // A thrown arc: across at a steady speed, up then down.
         [380, { x: 58, y: 7, r: -8 }],
         [430, { x: 68, y: -5, r: -5 }],
@@ -268,19 +299,19 @@ function winTracks(from) {
     // Fists up, then two pumps.
     cheerR: { pivot: [320, 111], keys: [[680, { r: 40 }], [780, { r: -4 }, 'out'], [870, { r: 14 }], [960, { r: -10 }], [1040, { r: 8 }], [1100, { r: -6 }]] },
     cheerL: { pivot: [320, 111], keys: [[680, { r: -40 }], [780, { r: 4 }, 'out'], [870, { r: -14 }], [960, { r: 10 }], [1040, { r: -8 }], [1100, { r: 6 }]] },
-    // The goat spits the rope out and gapes after him, then nods along to the party. His feet stay put.
+    // The goat looks up and gapes after him (on the last life he spits the rope out), then nods along to the party.
+    // His feet stay put.
     gHead: {
       pivot: NECK,
-      keys: [[start0, {}], [start0 + 45, { r: -26 }, 'out'], [380, { r: -16 }], [530, { r: -24 }], [720, { r: -16 }], [790, { r: -32 }, 'out'], [870, { r: -12 }, 'in'], [950, { r: -30 }, 'out'], [1030, { r: -12 }, 'in'], [1100, { r: -20 }, 'out']],
+      keys: [[start0, {}], [start0, { r: 24 }], [start0 + 45, { r: -8 }, 'out'], [380, {}], [530, { r: -6 }], [720, {}], [790, { r: -10 }, 'out'], [870, { r: 8 }, 'in'], [950, { r: -8 }, 'out'], [1030, { r: 8 }, 'in'], [1100, {}, 'out']],
     },
     jaw: { pivot: CHIN, keys: [[start0, {}], [start0 + 25, { r: 16 }, 'out'], [530, { r: 12 }], [720, { r: 4 }], [790, { r: 16 }], [870, { r: 2 }], [950, { r: 16 }], [1030, { r: 2 }], [1100, { r: 10 }]] },
     tail: { pivot: RUMP, keys: [[start0, {}], [start0 + 50, { r: 22 }, 'out'], [start0 + 120, {}], [700, {}], [770, { r: 20 }], [840, { r: -10 }], [910, { r: 20 }], [980, { r: -10 }], [1050, { r: 20 }], [1100, { r: 6 }]] },
-    spit: spit(start0 + 10),
     palA: cheer(0, 28, -6),
     palB: cheer(35, 15, -3),
     palC: cheer(70, 8, -8),
-    // Loose planks fly up behind his heels. Not from the last life: that bridge has just been mended.
-    ...(!last && { kick1: kick(start + 70, 184, 158, -260), kick2: kick(start + 150, 203, 158, 300), kick3: kick(start + 230, 224, 158, -280) }),
+    // Loose planks fly up behind his heels. Not once the bridge has just been mended.
+    ...(!mends && { kick1: kick(start + 70, 184, 158, -260), kick2: kick(start + 150, 203, 158, 300), kick3: kick(start + 230, 224, 158, -280) }),
     ...Object.assign({}, ...FIREWORKS.map(firework)),
     petals1: petal(640, 3),
     petals2: petal(680, -3),

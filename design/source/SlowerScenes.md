@@ -53,14 +53,14 @@ Cricket and Filmy keep 1100 for the win; their fail beats are at the end (#239).
 
 | Moment | Old | New |
 |---|---|---|
-| Stage picture (last life) | 0-60 (0-30) | 0-150 (0-75) |
-| Bridge mends, last life only | 30-190 | 75-475 |
-| Run, each step (last life) | 60-380, 80 (190-380, 95) | 150-950, 200 (475-950, about 238) |
+| Stage picture (danger, last life) | 0-60 (0-30) | 0-150 (0-75) |
+| Bridge mends, danger and last life only | 30-190 | 75-475 |
+| Run, each step (danger, last life) | 60-380, 80 (190-380, 95) | 150-950, 200 (475-950, about 238) |
 | Leap | 380-680 | 950-1500 |
 | Knee slide onto land | 680-880 | 1500-1850 |
 | Fists, friends and goat cheer, to the end | 880-1100 | 1850-2400 |
 
-- `SAFAR_WIN_BEAT` shares become 150, 800, 550, 900 of 2400. `SAFAR_WIN_LAST_LIFE_BEAT`: 75, 400, 475, 550, 900.
+- `SAFAR_WIN_BEAT` shares become 150, 800, 550, 900 of 2400. `SAFAR_WIN_LAST_LIFE_BEAT`: 75, 400, 475, 550, 900. Danger uses it too (#245).
 - `W` covers everything in `winTracks`, also what it shares with the Undo (`spit`, `wreck`, `risingPlanks`), plus
   `after` and `landed`. Change those for the win only: the Undo keeps its own times.
 - **Fireworks don't use `W`:** a flipbook stretched that far stutters. Use these instead:
