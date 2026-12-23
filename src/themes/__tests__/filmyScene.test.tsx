@@ -60,16 +60,3 @@ describe('the Filmy game scene', () => {
     expect(texts(screen.toJSON())).toEqual([]);
   });
 });
-
-describe('the other themes', () => {
-  // Safar, Cricket and Tyohar have stages of their own (safarScene, cricketScene and tyoharScene tests).
-  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket', 'tyohar'].includes(id)))('%s draws the same scene at every stage', async (id) => {
-    const hook = await render(scene('calm', false, id));
-    const calm = tree();
-    for (const stage of STAGES) {
-      await hook.rerender(scene(stage, true, id));
-      expect(tree()).toBe(calm);
-    }
-    expect(THEMES[id].scenes.gameLabelFor).toBeUndefined();
-  });
-});

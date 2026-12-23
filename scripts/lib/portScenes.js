@@ -88,8 +88,17 @@ const SCENES = [
   failFrame('splash', ['crocodile', 'effects']),
   failFrame('gulp', ['crocodile', 'effects']),
   failFrame('gone', ['crocodile', 'effects']),
-  { source: 'Khana', name: 'Khana' },
+  // Khana's stages (#248). `backdrop` never moves; it and `kitchen` are the same in every stage, so only calm exports
+  // them. Uneasy shares calm's `thali` and `flames`, and the last life shares danger's `effects`.
+  { source: 'KhanaCalm', name: 'KhanaCalm', parts: ['backdrop', 'kitchen', 'cat', 'thali', 'flames', 'steam', 'cooker', 'hero'] },
+  { source: 'KhanaDanger', name: 'KhanaDanger', parts: ['splats', 'cat', 'flames', 'steam', 'dal', 'cooker', 'effects', 'hero'] },
+  {
+    source: 'KhanaLastLife',
+    name: 'KhanaLastLife',
+    parts: ['tint', 'splats', 'cat', 'flames', 'steam', 'dal', 'cooker', 'floorLadle', 'hero'],
+  },
   { source: 'KhanaLose', name: 'KhanaLose' },
+  { source: 'KhanaUneasy', name: 'KhanaUneasy', parts: ['cat', 'steam', 'dal', 'cooker', 'effects', 'hero'] },
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
   // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every

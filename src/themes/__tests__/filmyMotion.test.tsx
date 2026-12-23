@@ -372,6 +372,18 @@ describe('a Filmy stage change', () => {
     round.mockRestore();
   });
 
+  // Only a scene that asks for it (Khana, #248) has a step back that only fades.
+  it('slides the crocodile back again when lives return', async () => {
+    const round = jest.spyOn(reanimated, 'withRepeat').mockReturnValue(0 as never);
+    const hook = await render(scene('lastLife'));
+    clear();
+    await hook.rerender(scene('danger', true));
+    // It starts where the last life had it: 10 units nearer, reared by 16 degrees.
+    const want = matrixOf(-10, 1, 16, 1, [210, 153]);
+    expect(moves().some((m) => m.matrix.every((v, i) => Math.abs(v - want[i]) < 1e-9))).toBe(true);
+    round.mockRestore();
+  });
+
   it('never keeps more than the current and outgoing poses, even mid-change', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('calm'));

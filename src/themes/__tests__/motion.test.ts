@@ -69,12 +69,12 @@ describe('MOTION', () => {
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
-  it('keeps every loop round a second or longer: three backgrounds and four themes of four stages (#189, #192, #203, #213, #223)', () => {
-    expect(loops).toHaveLength(19);
+  it('keeps every loop round a second or longer: four backgrounds and five themes of four stages (#189, #192, #203, #213, #223, #248)', () => {
+    expect(loops).toHaveLength(24);
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 
-  it('plays a stage change within half a second outside Safar and Tyohar (#189)', () => {
+  it('plays a stage change within half a second outside Safar, Tyohar and Khana (#189)', () => {
     expect(MOTION.stageChangeMs).toBeLessThanOrEqual(500);
     expect(MOTION.lastLifeChangeMs).toBeLessThanOrEqual(500);
   });

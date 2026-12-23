@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khana game screen, danger stage: calm (7 or 6 lives)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&amp;family=Yatra+One&amp;display=swap">
+<style>
+body{margin:0;background:#2B1606}
+@media (max-height: 760px){
+.root{gap:6px !important}
+.region{position:relative;padding-top:33px;box-sizing:border-box;overflow:visible !important}
+.scene{position:static !important}
+.sign{top:0 !important}
+.bottom{margin-top:0 !important}
+}
+a{color:#F2B705}a:hover{color:#FFD54A}
+</style>
+</helmet>
+<div class="root" style="width: 390px; height: 844px; box-sizing: border-box; padding: 14px 12px 20px; display: flex; flex-direction: column; gap: 12px; background: #2B1606; color: #FFF4DC; font-family: 'Mukta', system-ui, sans-serif; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+<button type="button" aria-label="Back to home" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #6B3A16; background: #3D200B; color: #FFF4DC; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; align-items: center">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: #F2B705">KHANA</span>
+<h1 style="margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2">Level 25</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: #F2B705; color: #2B1606; font-weight: 800; font-size: 14px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"></path><path d="M14 7v10" stroke-dasharray="2 2.5"></path></svg>
+<span>100 Cr Club</span>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; height: 20px">
+<div style="flex: 1 1 0; display: flex; gap: 3px">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="15">
+<sc-if value="{{s.on}}" hint-placeholder-val="{{true}}">
+<span style="flex: 1 1 0; height: 8px; border-radius: 4px; background: #F2B705"></span>
+</sc-if>
+<sc-if value="{{s.off}}" hint-placeholder-val="{{false}}">
+<span style="flex: 1 1 0; height: 8px; box-sizing: border-box; border-radius: 4px; border: 1px solid #6B3A16; background: #3D200B"></span>
+</sc-if>
+</sc-for>
+</div>
+<span style="font-size: 12px; font-weight: 700; white-space: nowrap">11 more to <span style="color: #F2B705">200 Cr Club</span></span>
+</div>
+
+<div class="region" style="flex: 1 1 0; min-height: 120px; max-height: 200px; display: flex; flex-direction: column; gap: 6px">
+<div class="scene" style="position: relative; flex: 1 1 0; min-height: 120px; border-radius: 14px; overflow: hidden; background: #2E1A0C">
+<svg width="100%" height="100%" viewBox="0 0 366 200" preserveAspectRatio="xMidYMax slice" style="display: block" role="img" aria-label="The cooker hisses softly and the cook waits with his ladle"><g data-part="backdrop"><rect x="0" y="0" width="366" height="200" fill="#4A2A12"></rect><rect x="0" y="0" width="366" height="56" fill="#3D200B"></rect><path d="M0 56h4v4h-4zM8 56h4v4h-4zM16 56h4v4h-4zM24 60h4v4h-4zM32 56h4v4h-4zM40 56h4v4h-4zM48 56h4v4h-4zM56 56h4v4h-4zM64 56h4v4h-4zM72 56h4v4h-4zM80 56h4v4h-4zM88 60h4v4h-4zM96 56h4v4h-4zM104 56h4v4h-4zM112 56h4v4h-4zM120 60h4v4h-4zM128 60h4v4h-4zM136 56h4v4h-4zM144 56h4v4h-4zM152 56h4v4h-4zM160 56h4v4h-4zM168 56h4v4h-4zM176 56h4v4h-4zM184 56h4v4h-4zM192 60h4v4h-4zM200 56h4v4h-4zM208 56h4v4h-4zM216 56h4v4h-4zM224 56h4v4h-4zM232 56h4v4h-4zM240 56h4v4h-4zM248 60h4v4h-4zM256 60h4v4h-4zM264 56h4v4h-4zM272 56h4v4h-4zM280 60h4v4h-4zM288 56h4v4h-4zM296 60h4v4h-4zM304 56h4v4h-4zM312 60h4v4h-4zM320 56h4v4h-4zM328 56h4v4h-4zM336 56h4v4h-4zM344 56h4v4h-4zM352 56h4v4h-4zM360 56h4v4h-4z" fill="#3D200B"></path><rect x="0" y="92" width="366" height="92" fill="#6B3F1C"></rect><path d="M8 92h8v8h-8zM24 92h8v8h-8zM40 92h8v8h-8zM56 92h8v8h-8zM72 92h8v8h-8zM88 92h8v8h-8zM104 92h8v8h-8zM120 92h8v8h-8zM136 92h8v8h-8zM152 92h8v8h-8zM168 92h8v8h-8zM184 92h8v8h-8zM200 92h8v8h-8zM216 92h8v8h-8zM232 92h8v8h-8zM248 92h8v8h-8zM264 92h8v8h-8zM280 92h8v8h-8zM296 92h8v8h-8zM312 92h8v8h-8zM328 92h8v8h-8zM344 92h8v8h-8zM360 92h8v8h-8zM0 100h8v8h-8zM16 100h8v8h-8zM32 100h8v8h-8zM48 100h8v8h-8zM64 100h8v8h-8zM80 100h8v8h-8zM96 100h8v8h-8zM112 100h8v8h-8zM128 100h8v8h-8zM144 100h8v8h-8zM160 100h8v8h-8zM176 100h8v8h-8zM192 100h8v8h-8zM208 100h8v8h-8zM224 100h8v8h-8zM240 100h8v8h-8zM256 100h8v8h-8zM272 100h8v8h-8zM288 100h8v8h-8zM304 100h8v8h-8zM320 100h8v8h-8zM336 100h8v8h-8zM352 100h8v8h-8zM8 108h8v8h-8zM24 108h8v8h-8zM40 108h8v8h-8zM56 108h8v8h-8zM72 108h8v8h-8zM88 108h8v8h-8zM104 108h8v8h-8zM120 108h8v8h-8zM136 108h8v8h-8zM152 108h8v8h-8zM168 108h8v8h-8zM184 108h8v8h-8zM200 108h8v8h-8zM216 108h8v8h-8zM232 108h8v8h-8zM248 108h8v8h-8zM264 108h8v8h-8zM280 108h8v8h-8zM296 108h8v8h-8zM312 108h8v8h-8zM328 108h8v8h-8zM344 108h8v8h-8zM360 108h8v8h-8zM0 116h8v8h-8zM16 116h8v8h-8zM32 116h8v8h-8zM48 116h8v8h-8zM64 116h8v8h-8zM80 116h8v8h-8zM96 116h8v8h-8zM112 116h8v8h-8zM128 116h8v8h-8zM144 116h8v8h-8zM160 116h8v8h-8zM176 116h8v8h-8zM192 116h8v8h-8zM208 116h8v8h-8zM224 116h8v8h-8zM240 116h8v8h-8zM256 116h8v8h-8zM272 116h8v8h-8zM288 116h8v8h-8zM304 116h8v8h-8zM320 116h8v8h-8zM336 116h8v8h-8zM352 116h8v8h-8zM8 124h8v8h-8zM24 124h8v8h-8zM40 124h8v8h-8zM56 124h8v8h-8zM72 124h8v8h-8zM88 124h8v8h-8zM104 124h8v8h-8zM120 124h8v8h-8zM136 124h8v8h-8zM152 124h8v8h-8zM168 124h8v8h-8zM184 124h8v8h-8zM200 124h8v8h-8zM216 124h8v8h-8zM232 124h8v8h-8zM248 124h8v8h-8zM264 124h8v8h-8zM280 124h8v8h-8zM296 124h8v8h-8zM312 124h8v8h-8zM328 124h8v8h-8zM344 124h8v8h-8zM360 124h8v8h-8zM0 132h8v8h-8zM16 132h8v8h-8zM32 132h8v8h-8zM48 132h8v8h-8zM64 132h8v8h-8zM80 132h8v8h-8zM96 132h8v8h-8zM112 132h8v8h-8zM128 132h8v8h-8zM144 132h8v8h-8zM160 132h8v8h-8zM176 132h8v8h-8zM192 132h8v8h-8zM208 132h8v8h-8zM224 132h8v8h-8zM240 132h8v8h-8zM256 132h8v8h-8zM272 132h8v8h-8zM288 132h8v8h-8zM304 132h8v8h-8zM320 132h8v8h-8zM336 132h8v8h-8zM352 132h8v8h-8zM8 140h8v8h-8zM24 140h8v8h-8zM40 140h8v8h-8zM56 140h8v8h-8zM72 140h8v8h-8zM88 140h8v8h-8zM104 140h8v8h-8zM120 140h8v8h-8zM136 140h8v8h-8zM152 140h8v8h-8zM168 140h8v8h-8zM184 140h8v8h-8zM200 140h8v8h-8zM216 140h8v8h-8zM232 140h8v8h-8zM248 140h8v8h-8zM264 140h8v8h-8zM280 140h8v8h-8zM296 140h8v8h-8zM312 140h8v8h-8zM328 140h8v8h-8zM344 140h8v8h-8zM360 140h8v8h-8zM0 148h8v8h-8zM16 148h8v8h-8zM32 148h8v8h-8zM48 148h8v8h-8zM64 148h8v8h-8zM80 148h8v8h-8zM96 148h8v8h-8zM112 148h8v8h-8zM128 148h8v8h-8zM144 148h8v8h-8zM160 148h8v8h-8zM176 148h8v8h-8zM192 148h8v8h-8zM208 148h8v8h-8zM224 148h8v8h-8zM240 148h8v8h-8zM256 148h8v8h-8zM272 148h8v8h-8zM288 148h8v8h-8zM304 148h8v8h-8zM320 148h8v8h-8zM336 148h8v8h-8zM352 148h8v8h-8zM8 156h8v8h-8zM24 156h8v8h-8zM40 156h8v8h-8zM56 156h8v8h-8zM72 156h8v8h-8zM88 156h8v8h-8zM104 156h8v8h-8zM120 156h8v8h-8zM136 156h8v8h-8zM152 156h8v8h-8zM168 156h8v8h-8zM184 156h8v8h-8zM200 156h8v8h-8zM216 156h8v8h-8zM232 156h8v8h-8zM248 156h8v8h-8zM264 156h8v8h-8zM280 156h8v8h-8zM296 156h8v8h-8zM312 156h8v8h-8zM328 156h8v8h-8zM344 156h8v8h-8zM360 156h8v8h-8zM0 164h8v8h-8zM16 164h8v8h-8zM32 164h8v8h-8zM48 164h8v8h-8zM64 164h8v8h-8zM80 164h8v8h-8zM96 164h8v8h-8zM112 164h8v8h-8zM128 164h8v8h-8zM144 164h8v8h-8zM160 164h8v8h-8zM176 164h8v8h-8zM192 164h8v8h-8zM208 164h8v8h-8zM224 164h8v8h-8zM240 164h8v8h-8zM256 164h8v8h-8zM272 164h8v8h-8zM288 164h8v8h-8zM304 164h8v8h-8zM320 164h8v8h-8zM336 164h8v8h-8zM352 164h8v8h-8zM8 172h8v8h-8zM24 172h8v8h-8zM40 172h8v8h-8zM56 172h8v8h-8zM72 172h8v8h-8zM88 172h8v8h-8zM104 172h8v8h-8zM120 172h8v8h-8zM136 172h8v8h-8zM152 172h8v8h-8zM168 172h8v8h-8zM184 172h8v8h-8zM200 172h8v8h-8zM216 172h8v8h-8zM232 172h8v8h-8zM248 172h8v8h-8zM264 172h8v8h-8zM280 172h8v8h-8zM296 172h8v8h-8zM312 172h8v8h-8zM328 172h8v8h-8zM344 172h8v8h-8zM360 172h8v8h-8zM0 180h8v8h-8zM16 180h8v8h-8zM32 180h8v8h-8zM48 180h8v8h-8zM64 180h8v8h-8zM80 180h8v8h-8zM96 180h8v8h-8zM112 180h8v8h-8zM128 180h8v8h-8zM144 180h8v8h-8zM160 180h8v8h-8zM176 180h8v8h-8zM192 180h8v8h-8zM208 180h8v8h-8zM224 180h8v8h-8zM240 180h8v8h-8zM256 180h8v8h-8zM272 180h8v8h-8zM288 180h8v8h-8zM304 180h8v8h-8zM320 180h8v8h-8zM336 180h8v8h-8zM352 180h8v8h-8z" fill="#7A4A22"></path><rect x="0" y="90" width="366" height="4" fill="#8A5626"></rect><rect x="16" y="48" width="70" height="64" fill="#2B1606"></rect><rect x="20" y="52" width="62" height="56" fill="#1D2348"></rect><rect x="20" y="84" width="62" height="24" fill="#33305E"></rect><path d="M64 58h10v2h2v6h-2v2h-10v-2h-2v-6h2z" fill="#FFE9A8"></path><path d="M20 92h12v16h-12zM32 84h14v24h-14zM48 94h12v14h-12zM60 80h10v28h-10zM72 90h10v18h-10z" fill="#15142E"></path><rect x="49" y="52" width="4" height="56" fill="#2B1606"></rect><rect x="12" y="110" width="78" height="5" fill="#8A5626"></rect><rect x="304" y="80" width="56" height="5" fill="#8A5626"></rect><rect x="304" y="85" width="56" height="2" fill="#2B1606"></rect><rect x="309" y="66" width="13" height="14" fill="#E2402F"></rect><rect x="308" y="63" width="15" height="4" fill="#C9C9C2"></rect><rect x="312" y="69" width="2" height="8" fill="#FFF4DC" opacity="0.5"></rect><rect x="325" y="66" width="13" height="14" fill="#F2B705"></rect><rect x="324" y="63" width="15" height="4" fill="#C9C9C2"></rect><rect x="328" y="69" width="2" height="8" fill="#FFF4DC" opacity="0.5"></rect><rect x="341" y="66" width="13" height="14" fill="#7FBF5E"></rect><rect x="340" y="63" width="15" height="4" fill="#C9C9C2"></rect><rect x="344" y="69" width="2" height="8" fill="#FFF4DC" opacity="0.5"></rect><rect x="98" y="64" width="50" height="3" fill="#8A8A84"></rect><path d="M124 67v6" fill="none" stroke="#8A8A84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><rect x="0" y="184" width="366" height="16" fill="#2B1606"></rect><path d="M8 184h8v8h-8zM24 184h8v8h-8zM40 184h8v8h-8zM56 184h8v8h-8zM72 184h8v8h-8zM88 184h8v8h-8zM104 184h8v8h-8zM120 184h8v8h-8zM136 184h8v8h-8zM152 184h8v8h-8zM168 184h8v8h-8zM184 184h8v8h-8zM200 184h8v8h-8zM216 184h8v8h-8zM232 184h8v8h-8zM248 184h8v8h-8zM264 184h8v8h-8zM280 184h8v8h-8zM296 184h8v8h-8zM312 184h8v8h-8zM328 184h8v8h-8zM344 184h8v8h-8zM360 184h8v8h-8zM0 192h8v8h-8zM16 192h8v8h-8zM32 192h8v8h-8zM48 192h8v8h-8zM64 192h8v8h-8zM80 192h8v8h-8zM96 192h8v8h-8zM112 192h8v8h-8zM128 192h8v8h-8zM144 192h8v8h-8zM160 192h8v8h-8zM176 192h8v8h-8zM192 192h8v8h-8zM208 192h8v8h-8zM224 192h8v8h-8zM240 192h8v8h-8zM256 192h8v8h-8zM272 192h8v8h-8zM288 192h8v8h-8zM304 192h8v8h-8zM320 192h8v8h-8zM336 192h8v8h-8zM352 192h8v8h-8z" fill="#3D200B"></path><rect x="206" y="156" width="160" height="38" fill="#3D200B"></rect><rect x="206" y="152" width="160" height="6" fill="#C98B4A"></rect><rect x="206" y="158" width="160" height="3" fill="#2B1606"></rect><path d="M214 165h42v29h-42zM260 165h42v29h-42z" fill="#5A3416"></path><path d="M248 175h3v7h-3zM265 175h3v7h-3z" fill="#F2B705"></path><rect x="310" y="163" width="56" height="31" fill="#1D0F04"></rect><path d="M326 172h20v2h4v20h-28v-20h4z" fill="#D8352A"></path><rect x="331" y="166" width="10" height="6" fill="#8A8A84"></rect><rect x="325" y="176" width="4" height="15" fill="#F07060"></rect><rect x="226" y="144" width="104" height="9" fill="#222222"></rect><rect x="226" y="144" width="104" height="2" fill="#555555"></rect><circle cx="238" cy="149" r="2.6" fill="#E2402F"></circle><circle cx="318" cy="149" r="2.6" fill="#8A8A84"></circle><path d="M250 144V137M308 144V137" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></g><g data-part="kitchen"><g data-move="starsA"><path d="M26 58h2v2h-2zM58 56h2v2h-2z" fill="#FFF4DC"></path></g><g data-move="starsB"><path d="M42 66h2v2h-2zM34 76h2v2h-2z" fill="#FFF4DC"></path></g><g data-move="cityA"><path d="M35 88h2v2h-2zM63 86h2v2h-2zM24 98h2v2h-2z" fill="#F2B705"></path></g><g data-move="cityB"><path d="M41 94h2v2h-2zM63 96h2v2h-2zM75 96h2v2h-2zM52 100h2v2h-2z" fill="#F2B705"></path></g><g data-move="ladle2"><path d="M102 66V88" fill="none" stroke="#8A8A84" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="102" cy="90" r="5" fill="#C9C9C2"></circle></g></g><g data-part="cat"><g data-move="cTail"><path d="M33 110q-10 -2 -8 -12" fill="none" stroke="#1A0409" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M33 110q-10 -2 -8 -12" fill="none" stroke="#F28C28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></g><path d="M32 111q-2 -16 10 -16q12 0 10 16Z" fill="#F28C28" stroke="#1A0409" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><g data-move="cHead"><path d="M34 90l0 -11l6 5h6l6 -5l0 11q0 8 -9 8q-9 0 -9 -8Z" fill="#F28C28" stroke="#1A0409" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><g data-move="cEyes"><circle cx="39.5" cy="89" r="1" fill="#1A0409"></circle><circle cx="46.5" cy="89" r="1" fill="#1A0409"></circle></g><path d="M41 93.4l2 1.2l2 -1.2" fill="none" stroke="#1A0409" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g data-part="thali"><g data-move="thali"><circle cx="124" cy="88" r="16" fill="#C9C9C2" stroke="#1A0409" stroke-width="1.6"></circle><circle cx="124" cy="88" r="11.5" fill="#EDEDE6" stroke="#A8A8A0" stroke-width="1.2"></circle></g></g><g data-part="flames"><g data-move="flameA"><path d="M252 144L256 137L260 144ZM270 144L274 137L278 144ZM288 144L292 137L296 144Z" fill="#3FA7D6"></path><path d="M254 144L256 140.5L258 144ZM272 144L274 140.5L276 144ZM290 144L292 140.5L294 144Z" fill="#FFE9A8"></path></g><g data-move="flameB"><path d="M261 144L265 137L269 144ZM279 144L283 137L287 144ZM297 144L301 137L305 144Z" fill="#3FA7D6"></path><path d="M263 144L265 140.5L267 144ZM281 144L283 140.5L285 144ZM299 144L301 140.5L303 144Z" fill="#FFE9A8"></path></g></g><g data-part="steam"><g data-move="steamA"><path d="M288.2 66h3.6v1.2h1.2v3.6h-1.2v1.2h-3.6v-1.2h-1.2v-3.6h1.2z" fill="#FFF4DC" opacity="0.6"></path></g><g data-move="steamB"><path d="M286.6 56h4.8v1.6h1.6v4.8h-1.6v1.6h-4.8v-1.6h-1.6v-4.8h1.6z" fill="#FFF4DC" opacity="0.6"></path></g></g><g data-part="cooker"><g data-move="cooker"><g transform="translate(279 137) rotate(0 -33 0)"><path d="M-36 -40Q-36 -20 -33 0H33Q36 -20 36 -40Z" fill="#C9C9C2" stroke="#1A0409" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-28 -34Q-28 -20 -26 -7" fill="none" stroke="#EDEDE6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-33 -5H33" fill="none" stroke="#8A8A84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M36 -36H66" fill="none" stroke="#1A0409" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path><path d="M37 -36H65" fill="none" stroke="#3A3A3A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><g data-move="lid"><g transform="rotate(0 34 -41)"><path d="M-38 -41Q-34 -50 0 -51Q34 -50 38 -41Z" fill="#EDEDE6" stroke="#1A0409" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-38 -41H38" fill="none" stroke="#2A2A2A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M36 -44H58" fill="none" stroke="#1A0409" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M37 -44H57" fill="none" stroke="#3A3A3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><rect x="-4" y="-55.5" width="8" height="5.5" fill="#8A8A84" stroke="#1A0409" stroke-width="1.2"></rect><g data-move="weight"><rect x="-6" y="-62.5" width="12" height="8" fill="#2A2A2A" stroke="#1A0409" stroke-width="1.2"></rect><circle cx="0" cy="-63" r="3.2" fill="#E2402F" stroke="#1A0409" stroke-width="1"></circle></g></g></g></g></g></g><g data-part="hero"><g data-move="hero"><g data-move="legs"><path d="M166 146L161 165L160 184M166 146L171 165L173 184" fill="none" stroke="#1A0409" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M166 146L161 165L160 184M166 146L171 165L173 184" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g><g data-move="upper"><g data-move="scarf"><path d="M0 0 Q 10 3 20 12 Q 14 13 10 16 Q 6 9 0 5 Z" fill="#E0343F" stroke="#1A0409" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(166 111) scale(-1 1)"></path></g><path d="M166 114L166 146" fill="none" stroke="#1A0409" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path><path d="M166 114L166 146" fill="none" stroke="#E2402F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><path d="M160 137L158 159H175L172 137Z" fill="#E2402F" stroke="#1A0409" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><rect x="163" y="143" width="7" height="6" fill="#F2B705"></rect><g data-move="head"><circle cx="166" cy="100" r="10.5" fill="#1A0409"></circle><circle cx="166" cy="100" r="9" fill="#FFF4DC"></circle><g data-move="eyes"><circle cx="164" cy="99" r="1.3" fill="#1A0409"></circle><circle cx="170" cy="99" r="1.3" fill="#1A0409"></circle></g><path d="M163 104 q4 3 8 0" fill="none" stroke="#1A0409" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></g><path d="M166 114L152 128L163 140" fill="none" stroke="#1A0409" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M166 114L152 128L163 140" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="163" cy="140" r="5.5" fill="#1A0409"></circle><circle cx="163" cy="140" r="4" fill="#FFF4DC"></circle><g data-move="ladle"><g transform="translate(195 112) rotate(14)"><path d="M0 6V-20" fill="none" stroke="#1A0409" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M0 6V-20" fill="none" stroke="#C9C9C2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-6 -20H6Q6 -28 0 -28Q-6 -28 -6 -20Z" fill="#C9C9C2" stroke="#1A0409" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path></g><path d="M166 114L180 126L195 114" fill="none" stroke="#1A0409" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M166 114L180 126L195 114" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="195" cy="114" r="5.5" fill="#1A0409"></circle><circle cx="195" cy="114" r="4" fill="#FFF4DC"></circle></g></g></g></g></svg>
+<div class="sign" style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 8px; background: #2B1606; border: 1.5px solid #F2B705; white-space: nowrap">
+<span style="margin-right: 4px; font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; color: #F2B705">SEETI</span>
+<sc-for list="{{lives}}" as="l" hint-placeholder-count="7">
+<sc-if value="{{l.used}}" hint-placeholder-val="{{false}}">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: #E2402F"></span>
+</sc-if>
+<sc-if value="{{l.left}}" hint-placeholder-val="{{true}}">
+<span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 5px; border: 2px solid #FFF4DC"></span>
+</sc-if>
+</sc-for>
+<span style="margin-left: 6px; font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: 0.06em">6 LEFT</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<sc-for list="{{lines}}" as="line" hint-placeholder-count="2">
+<div style="display: flex; gap: 18px">
+<sc-for list="{{line.words}}" as="w" hint-placeholder-count="1">
+<div style="display: flex; gap: 6px">
+<sc-for list="{{w.tiles}}" as="t" hint-placeholder-count="5">
+<sc-if value="{{t.shown}}" hint-placeholder-val="{{false}}">
+<span style="width: 38px; height: 48px; border-radius: 8px; background: #FFF4DC; color: #2B1606; display: flex; align-items: center; justify-content: center; font-family: 'Yatra One', serif; font-size: 26px">{{t.ch}}</span>
+</sc-if>
+<sc-if value="{{t.hidden}}" hint-placeholder-val="{{true}}">
+<span style="width: 38px; height: 48px; box-sizing: border-box; border-radius: 8px; background: #3D200B; border-bottom: 3px solid #F2B705"></span>
+</sc-if>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="background: #3D200B; border: 1px solid #6B3A16; color: #FFF4DC; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #F2B705; margin-right: auto">CLUES</span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.35">Mumbai mein ek naam, Kolkata mein doosra. Bhaiya, ek aur dena!</p>
+</div>
+
+<div class="bottom" style="margin-top: auto; display: flex; gap: 8px">
+<button type="button" aria-label="Chakh Lo: reveal one letter, 2 left" style="position: relative; flex: 1 1 0; height: 54px; border-radius: 12px; border: 1px solid #6B3A16; background: #3D200B; color: #FFF4DC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="3.5" ry="4.5"></ellipse><path d="M12 11.5V21"></path></svg>
+<span>Chakh Lo</span>
+<span style="position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #F2B705; color: #2B1606; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">2</span>
+</button>
+<button type="button" aria-label="Maa se Pucho: get an extra clue, 1 left" style="position: relative; flex: 1 1 0; height: 54px; border-radius: 12px; border: 1px solid #6B3A16; background: #3D200B; color: #FFF4DC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path><path d="M12 13.5s-3-1.7-3-3.5a1.5 1.5 0 0 1 3-.6 1.5 1.5 0 0 1 3 .6c0 1.8-3 3.5-3 3.5z"></path></svg>
+<span>Maa se Pucho</span>
+<span style="position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #F2B705; color: #2B1606; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">1</span>
+</button>
+<button type="button" aria-label="Aloo Daalo: undo a wrong guess, 1 left" style="position: relative; flex: 1 1 0; height: 54px; border-radius: 12px; border: 1px solid #6B3A16; background: #3D200B; color: #FFF4DC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10c1-4 6-6 10-4.5s5.5 4.5 4.5 8-4.5 5.5-8.5 4.5S4 14 5 10z"></path><path d="M10 9.5h.01M14.5 11h.01M11.5 14.5h.01"></path></svg>
+<span>Aloo Daalo</span>
+<span style="position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #F2B705; color: #2B1606; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">1</span>
+</button>
+<button type="button" aria-label="Chhaan Lo: remove 3 letters not in the answer, 1 left" style="position: relative; flex: 1 1 0; height: 54px; border-radius: 12px; border: 1px solid #6B3A16; background: #3D200B; color: #FFF4DC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14a7 7 0 0 1-14 0z"></path><path d="M17 9l4-3"></path><path d="M7 12h.01M10 13.5h.01M13 12h.01"></path></svg>
+<span>Chhaan Lo</span>
+<span style="position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #F2B705; color: #2B1606; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">1</span>
+</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+<div style="display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{row.keys}}" as="k" hint-placeholder-count="9">
+<sc-if value="{{k.open}}" hint-placeholder-val="{{true}}">
+<button type="button" style="width: 32px; height: 46px; border: 0; border-radius: 7px; background: #FFF4DC; color: #2B1606; font-family: inherit; font-size: 18px; font-weight: 800; padding: 0; cursor: pointer">{{k.l}}</button>
+</sc-if>
+<sc-if value="{{k.right}}" hint-placeholder-val="{{false}}">
+<button type="button" disabled="{{yes}}" aria-label="{{k.l}}, in the answer" style="width: 32px; height: 46px; border: 0; border-radius: 7px; background: #F2B705; color: #2B1606; font-family: inherit; font-size: 18px; font-weight: 800; padding: 0; cursor: pointer">{{k.l}}</button>
+</sc-if>
+<sc-if value="{{k.wrong}}" hint-placeholder-val="{{false}}">
+<button type="button" disabled="{{yes}}" aria-label="{{k.l}}, not in the answer" style="width: 32px; height: 46px; border: 0; border-radius: 7px; background: #3A1E0A; color: #C49A6C; font-family: inherit; font-size: 18px; font-weight: 800; padding: 0; text-decoration: line-through; text-decoration-thickness: 2px">{{k.l}}</button>
+</sc-if>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var guessed = ['P'];
+    var wrong = ['E'];
+    var lives = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var locked = 0;
+      return { locked: i < locked, used: i >= locked && i < locked + wrong.length, left: i >= locked + wrong.length };
+    });
+    var toWord = function (s) {
+      return { tiles: s.split('').map(function (ch) {
+        var shown = guessed.indexOf(ch) > -1;
+        return { ch: ch, shown: shown, hidden: !shown };
+      }) };
+    };
+    var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map(function (r) {
+      return { keys: r.split('').map(function (l) {
+        var right = guessed.indexOf(l) > -1;
+        var bad = wrong.indexOf(l) > -1;
+        return { l: l, right: right, wrong: bad, open: !right && !bad };
+      }) };
+    });
+    var segs = [];
+    for (var n = 0; n < 15; n++) { segs.push({ on: n < 4, off: n >= 4 }); }
+    return { lives: lives, segs: segs, lines: [{ words: [toWord('PANI'), toWord('PURI')] }], rows: rows, yes: true };
+  }
+}
+</script>
+</body>
+</html>

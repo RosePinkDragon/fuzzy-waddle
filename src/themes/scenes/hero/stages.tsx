@@ -72,10 +72,15 @@ export interface StagedScene<Slot extends string> {
   /** Each stage's still, by slot. The `hero` slot is the recurring hero's. */
   stills: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>>>;
   /**
-   * Slots that are one piece of art in every stage. A change never fades them: their one layer keeps the old
-   * stage's loops while those die down, and takes the new ones as the new round starts.
+   * Slots whose art some or all stages share. A change between two stages with the same picture never fades it:
+   * its one layer keeps the old stage's loops while those die down, and takes the new ones as the new round
+   * starts. Between two pictures it crossfades like any other slot.
    */
   held?: readonly Slot[];
+  /** Slots whose art fades over the whole of a change, in a step to a worse stage too. `tint` if not given. */
+  slowFades?: readonly Slot[];
+  /** A step to a safer stage only fades: nothing sets off, and what was travelling stops where it had got to. */
+  backFades?: boolean;
   /**
    * Each stage's steady loop: the round its clock takes, and what moves by how much. The keys are the art's
    * `data-move` names, except `body`, which moves the whole hero layer.
@@ -157,24 +162,29 @@ interface LayerProps {
   arrives?: string;
   clock: StageClock;
   reduced: boolean;
+  /** This change is a step back that only fades. */
+  backFade: boolean;
   children: ReactNode;
 }
 
 /** One stage's part. */
-function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run, arrives, clock, reduced, children }: LayerProps) {
+function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run, arrives, clock, reduced, backFade, children }: LayerProps) {
   const fading = other !== null;
   const start = visible && fading ? 0 : 1;
   const presence = useSharedValue(start);
   const paint = useSharedValue(start);
   const ran = useSharedValue(0);
+  // In a step back that only fades, the art leaving stays where it is, so a swing cut short doesn't jump.
+  const stays = backFade && !visible;
   useEffect(() => {
     const to = visible ? 1 : 0;
-    presence.set(fading ? withTiming(to, timing(ms)) : to);
+    if (stays) cancelAnimation(presence);
+    else presence.set(fading ? withTiming(to, timing(ms)) : to);
     if (!fading) return paint.set(to);
     if (swapMs === null) return paint.set(withTiming(to, timing(ms)));
     const swap = withTiming(to, { ...timing(swapMs), easing: Easing.linear });
     paint.set(waitMs ? withDelay(waitMs, swap, ReduceMotion.Never) : swap);
-  }, [visible, fading, ms, swapMs, waitMs, presence, paint]);
+  }, [visible, fading, stays, ms, swapMs, waitMs, presence, paint]);
   useEffect(() => {
     if (!run) return;
     ran.set(0);
@@ -182,8 +192,8 @@ function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run
     ran.set(withTiming(1, { ...timing(run.ms + run.arriveMs), easing: Easing.linear }));
     return () => cancelAnimation(ran);
   }, [run, ran]);
-  // Under reduce motion a change is a plain fade: nothing travels.
-  const towards = reduced ? null : other;
+  // Under reduce motion nothing travels, nor does the art coming back in a step back that only fades.
+  const towards = reduced || (backFade && visible) ? null : other;
 
   return (
     <Moving
@@ -225,35 +235,34 @@ export function useStages<Slot extends string>(
   const run = from === null ? undefined : runOf(from, shown);
   /** A run that this change cut off: its runner fades out from where he had got to. */
   const broken = from === null || over === null || over === shown ? undefined : runOf(over, from);
-  const fast = from !== null && !!scene.unhurried && !reduced && !saferThan(shown, from);
+  const back = from !== null && saferThan(shown, from);
+  const fast = from !== null && !!scene.unhurried && !reduced && !back;
+  const backFade = back && !!scene.backFades;
+  const slowFades: readonly string[] = scene.slowFades ?? ['tint'];
 
-  // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one.
+  // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one. A held slot is
+  // keyed by its picture instead (the calmest stage that has it), so one that stages share is never remounted.
   return function drawSlot(name: Slot) {
-    if (scene.held?.includes(name)) {
-      const stage = from ?? shown;
-      const Part: ComponentType<MoveProps> = scene.stills[stage][name]!;
-      return (
-        <Layer key="held" scene={scene} stage={stage} slot={name} visible other={null} ms={ms} swapMs={null} clock={clock} reduced={reduced}>
-          <Part Move={StageMove} />
-        </Layer>
-      );
-    }
-    const changes = from !== null && scene.stills[from][name] !== scene.stills[shown][name];
-    const layers = changes ? [from, shown] : [shown];
+    const held = !!scene.held?.includes(name);
+    const picture = (s: Drawn) => scene.stills[s][name];
+    const differs = from !== null && picture(from) !== picture(shown);
+    // A held picture that the change keeps: one layer, still on the old stage until the change ends.
+    const kept = held && from !== null && !differs;
+    const layers = kept ? [from!] : differs ? [from!, shown] : [shown];
     if (broken?.slots.includes(name)) layers.unshift(over!);
     const waits = !!run?.slots.includes(name);
-    // The sky's tint fades over the whole change; all else swaps at its start, or as a runner arrives.
-    const swapMs = waits ? run!.arriveMs : fast && name !== 'tint' ? MOTION.stageCrossfadeMs : null;
+    // Slow slots (the sky's tint) fade over the whole change; all else swaps at its start, or as a runner arrives.
+    const swapMs = waits ? run!.arriveMs : fast && !slowFades.includes(name) ? MOTION.stageCrossfadeMs : null;
     return layers.map((s) => {
       const Part: ComponentType<MoveProps> | undefined = scene.stills[s][name];
       return Part ? (
         <Layer
-          key={s}
+          key={held ? ORDER.find((o) => picture(o) === picture(s)) : s}
           scene={scene}
           stage={s}
           slot={name}
-          visible={s === shown}
-          other={!changes ? null : s === shown ? from : shown}
+          visible={kept || s === shown}
+          other={!differs ? null : s === shown ? from : shown}
           ms={ms}
           swapMs={swapMs}
           waitMs={waits ? run!.ms : 0}
@@ -261,6 +270,7 @@ export function useStages<Slot extends string>(
           arrives={s === shown && waits ? run!.part : undefined}
           clock={clock}
           reduced={reduced}
+          backFade={backFade}
         >
           <Part Move={StageMove} />
         </Layer>
