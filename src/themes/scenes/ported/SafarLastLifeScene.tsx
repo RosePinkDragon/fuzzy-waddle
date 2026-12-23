@@ -3,7 +3,7 @@ import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Still, type MoveProps } from '../move';
 
-/** The planks have given way and the backpacker hangs over the deep gorge from the last thread of rope, which the goat is chewing */
+/** The bridge floor has given way and the backpacker hangs over the deep gorge from the rope, which the goat is now pulling */
 export function SafarLastLifeTintScene() {
   return (
     <>
@@ -71,14 +71,48 @@ export function SafarLastLifeRailScene({ Move = Still }: MoveProps) {
   return (
     <>
       <Move name="rail">
-        <Path d="M45 106L64 118" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M45 106L64 118" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M64 118L90 118" fill="none" stroke="#1A0409" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M64 118L90 118" fill="none" stroke="#FFF4DC" strokeWidth="1.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M90 118L211 118L329 106" fill="none" stroke="#1A0409" strokeWidth="4.0" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M90 118L211 118L329 106" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M90.0 118.0l5 -6M90.0 118.0l1 -7M90.0 118.0l-4 -5M90.0 118.0l4 6M90.0 118.0l-2 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M45 106L62 117M84 118L211 118L329 106" fill="none" stroke="#1A0409" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M62 117L84 118" fill="none" stroke="#1A0409" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M45 106L62 117M84 118L211 118L329 106" fill="none" stroke="#EBC07A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M62 117L84 118" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M84 118l-6 -5M84 118l-3 -7M84 118l-7 4M84 118l-3 7" fill="none" stroke="#EBC07A" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </Move>
+    </>
+  );
+}
+
+export function SafarLastLifeGoatHeadScene({ Move = Still }: MoveProps) {
+  return (
+    <>
+      <G transform="translate(24 146) scale(1.12 1.12)">
+        <Move name="gHead">
+          <Path d="M10 -19Q15 -22 16.6 -28" fill="none" stroke="#1A0409" strokeWidth="12.8" strokeLinecap="round" strokeLinejoin="round" />
+        </Move>
+        <Path d="M3.6 -26.2H7.5A7.7 7.7 0 0 1 15.2 -18.5V-18A7.7 7.7 0 0 1 7.5 -10.3H3.6z" fill="#D9A066" />
+        <Move name="gHead">
+          <Path d="M10 -19Q15 -22 16.6 -28" fill="none" stroke="#D9A066" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+          <G transform="translate(18 -30) rotate(6)">
+            <Path d="M1 -6Q0 -12 -6 -13" fill="none" stroke="#1A0409" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M1 -6Q0 -12 -6 -13" fill="none" stroke="#CDB88F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <Move name="jaw">
+              <Path d="M4 7.5q1 5 -1 7.5q-4 -2 -4 -7z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.2" strokeLinejoin="round" />
+            </Move>
+            <Path d="M-8 0a8.5 8.2 0 0 1 14.5 -5.5q2.5 2.3 6 3a5 5 0 0 1 1 9.6q-5 2.4 -10.5 1.4a8.6 8.6 0 0 1 -11 -8.5z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.4" strokeLinejoin="round" />
+            <Path d="M7.2 .2q3 -2 6 -1.5a3.9 3.9 0 0 1 .2 7.3q-4 1.7 -7.5 .8q-1.8 -4 1.3 -6.6z" fill="#FFF0D2" />
+            <Path d="M-2 -6.5Q-4 -12.5 -10 -12.5" fill="none" stroke="#1A0409" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M-2 -6.5Q-4 -12.5 -10 -12.5" fill="none" stroke="#F1E3C0" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M-4 -3.5q-6.5 -1.5 -9 5q-.5 3.5 2.5 3.5q5.5 -1.5 7.5 -6z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.3" strokeLinejoin="round" />
+            <Ellipse cx="1.5" cy="4.2" rx="2.2" ry="1.4" fill="#F08A6A" opacity=".75" />
+            <Path d="M5 5L18 3.6" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M5 5L18 3.6" fill="none" stroke="#EBC07A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M7.2 .8q3 -2 6 -1.5q3.5 1.3 2.8 4.6q-4.5 .3 -9.6 1.6q-1.5 -2.5 .8 -4.7z" fill="#FFF0D2" />
+            <Path d="M.8 -1.2q2.2 -3 4.4 0M5.8 5.2q5 -1.2 10.3 -1.3" fill="none" stroke="#1A0409" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            <Circle cx="13.5" cy="1.3" r=".9" fill="#1A0409" />
+          </G>
+        </Move>
+      </G>
+      <Path d="M44 150q-0.7 -1.8 -2 -3M47 150q0.0 -1.8 0 -3M51 150q0.3 -1.8 1 -3M55 150q0.7 -1.8 2 -3" fill="none" stroke="#2E7D3E" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M44 150q-0.7 -1.8 -2 -3M47 150q0.0 -1.8 0 -3M51 150q0.3 -1.8 1 -3M55 150q0.7 -1.8 2 -3" fill="none" stroke="#8EDB5A" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </>
   );
 }
@@ -146,4 +180,4 @@ export function SafarLastLifeEffectsScene({ Move = Still }: MoveProps) {
 }
 
 export const SafarLastLifeSceneHeight = 200;
-export const SafarLastLifeSceneLabel = "The planks have given way and the backpacker hangs over the deep gorge from the last thread of rope, which the goat is chewing";
+export const SafarLastLifeSceneLabel = "The bridge floor has given way and the backpacker hangs over the deep gorge from the rope, which the goat is now pulling";

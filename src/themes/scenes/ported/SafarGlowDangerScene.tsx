@@ -5,8 +5,8 @@ import { Path } from 'react-native-svg';
 export function SafarGlowDangerGlowScene() {
   return (
     <>
-      <Path d="M45 106L64 118Q190 150 329 106M76 149Q187 181 298 149" fill="none" strokeLinecap="round" strokeLinejoin="round" stroke="#8FD3FF" strokeWidth="8" opacity="0.4" />
-      <Path d="M45 106L64 118Q190 150 329 106M76 149Q187 181 298 149" fill="none" strokeLinecap="round" strokeLinejoin="round" stroke="#F2FBFF" strokeWidth="2.4" />
+      <Path d="M45 106L64 118Q190 144 329 106M76 149Q128.2 164 180.3 164.9q7 2 8 11M237.5 172q-1 -8 5 -11Q270.2 157 298 149" fill="none" stroke="#8FD3FF" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" opacity="0.4" />
+      <Path d="M45 106L64 118Q190 144 329 106M76 149Q128.2 164 180.3 164.9q7 2 8 11M237.5 172q-1 -8 5 -11Q270.2 157 298 149" fill="none" stroke="#F2FBFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </>
   );
 }

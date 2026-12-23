@@ -1,7 +1,7 @@
 /**
  * Safar's win (#217): he gets home over `safarWinBeatMs`, inside the solved pause, on the frame player. From the
- * stage he was in he runs, leaps and knee-slides onto land; from the last life the bridge mends first. The
- * goat stays on his cliff, the friends hop along and fireworks burst. The numbers are those of
+ * stage he was in he runs, leaps and knee-slides onto land; from danger and the last life the bridge mends first,
+ * so he never runs across the gap (#245). The goat stays on his cliff, the friends hop along and fireworks burst. The numbers are those of
  * design/source/SafarUndoWin.tracks.js, which a test holds them to, moved to the longer beat by
  * `SAFAR_WIN_TIMES` (#236); the fireworks have times of their own. Nothing is scaled. A word that was
  * already solved shows the end, still, and reduce motion fades to it.
@@ -12,7 +12,7 @@ import { MOTION, SAFAR_WIN_BEAT, SAFAR_WIN_LAST_LIFE_BEAT, SAFAR_WIN_TIMES } fro
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
 import type { Drawn } from '../hero/stages';
-import { inTrack, poseOf, warpTracks, type Key, type Track } from '../hero/tracks';
+import { inTrack, poseOf, Tracked, warpTracks, type Key, type Track } from '../hero/tracks';
 import { Still, type MoveProps, type SceneMove } from '../move';
 import * as P from '../ported';
 import { CHIN, GLOW, HIPS, NECK, onBridge, PLANKS, risingPlanks, RUMP, spit, wreck, type Stills } from './SafarUndo';
@@ -100,6 +100,9 @@ function firework({ at, pictures }: (typeof FIREWORKS)[number], i: number): Reco
 }
 const FIREWORK_TRACKS: Record<string, Track> = Object.assign({}, ...FIREWORKS.map(firework));
 
+/** The floor is broken in these two, so a win mends it before he runs. */
+const isBroken = (from: Drawn) => from === 'danger' || from === 'lastLife';
+
 const petal = (at: number, x: number): Track => ({
   keys: [[at, { y: -34, o: 0 }], [at + 80, { x, y: -26 }], [at + 200, { x: -x, y: -14 }], [1100, {}]],
 });
@@ -110,19 +113,20 @@ export const winTracks = (from: Drawn): Record<string, Track> => ({ ...warpTrack
 /** All but the fireworks, on the tracks file's 1100ms clock. */
 function drawnTracks(from: Drawn): Record<string, Track> {
   const last = from === 'lastLife';
+  const mends = isBroken(from);
   const [hx, hy] = HIPS[from];
-  // He is pulled free in danger, and crouches to push off in calm and uneasy.
-  const ready = from === 'danger' ? { x: 0, y: -6 } : { x: -2, y: 3 };
-  const off: Key[] = last
+  // He crouches to push off in calm and uneasy.
+  const ready = { x: -2, y: 3 };
+  const off: Key[] = mends
     ? [[30, { y: -4 }, 'in'], [30, { x: hx - HOP[0], y: hy - 4 - HOP[1] }], [110, { y: -14 }, 'out'], [190, { y: 2 }, 'in']]
-    : [[60, from === 'danger' ? { y: ready.y } : ready, 'out']];
+    : [[60, ready, 'out']];
   /** When the stage picture goes. */
-  const gone = last ? 30 : 60;
-  const steps = last ? [190, 285, 380] : [60, 140, 220, 300, 380];
-  const feet = last
+  const gone = mends ? 30 : 60;
+  const steps = mends ? [190, 285, 380] : [60, 140, 220, 300, 380];
+  const feet = mends
     ? ([[190, -1, 1], [285, 28, 0], [380, 58, -1]] as const)
     : ([[60, hx + ready.x - RUN[0], hy + ready.y - RUN[1]], [140, 9, 1], [220, 24, 0], [300, 41, -2], [380, 58, -1]] as const);
-  const shake: Key[] = last
+  const shake: Key[] = mends
     ? [[0, {}], [80, { y: -3 }, 'out'], [150, { y: 1 }, 'in'], [190, { y: 2 }], [235, { y: -0.5 }], [285, { y: 1.5 }], [330, { y: -0.5 }]]
     : [
         [0, {}],
@@ -171,14 +175,14 @@ function drawnTracks(from: Drawn): Record<string, Track> {
     // Fists up, then two pumps.
     cheerR: { pivot: [320, 111], keys: [[680, { r: 40 }], [780, { r: -4 }, 'out'], [870, { r: 14 }], [960, { r: -10 }], [1040, { r: 8 }], [1100, { r: -6 }]] },
     cheerL: { pivot: [320, 111], keys: [[680, { r: -40 }], [780, { r: 4 }, 'out'], [870, { r: -14 }], [960, { r: 10 }], [1040, { r: -8 }], [1100, { r: 6 }]] },
-    // The goat spits the rope out and gapes after him, then nods along to the party. His feet stay put.
+    // The goat looks up and gapes after him (on the last life he spits the rope out), then nods along to the
+    // party. His feet stay put.
     gHead: {
       pivot: NECK,
-      keys: [[gone, {}], [gone + 45, { r: -26 }, 'out'], [380, { r: -16 }], [530, { r: -24 }], [720, { r: -16 }], [790, { r: -32 }, 'out'], [870, { r: -12 }, 'in'], [950, { r: -30 }, 'out'], [1030, { r: -12 }, 'in'], [1100, { r: -20 }, 'out']],
+      keys: [[gone, {}], [gone, { r: 24 }], [gone + 45, { r: -8 }, 'out'], [380, {}], [530, { r: -6 }], [720, {}], [790, { r: -10 }, 'out'], [870, { r: 8 }, 'in'], [950, { r: -8 }, 'out'], [1030, { r: 8 }, 'in'], [1100, {}, 'out']],
     },
     jaw: { pivot: CHIN, keys: [[gone, {}], [gone + 25, { r: 16 }, 'out'], [530, { r: 12 }], [720, { r: 4 }], [790, { r: 16 }], [870, { r: 2 }], [950, { r: 16 }], [1030, { r: 2 }], [1100, { r: 10 }]] },
     tail: { pivot: RUMP, keys: [[gone, {}], [gone + 50, { r: 22 }, 'out'], [gone + 120, {}], [700, {}], [770, { r: 20 }], [840, { r: -10 }], [910, { r: 20 }], [980, { r: -10 }], [1050, { r: 20 }], [1100, { r: 6 }]] },
-    spit: spit(gone + 10),
     palA: cheer(0, 28, -6),
     palB: cheer(35, 15, -3),
     palC: cheer(70, 8, -8),
@@ -187,7 +191,20 @@ function drawnTracks(from: Drawn): Record<string, Track> {
     petals3: petal(720, 3),
     petals4: petal(760, -3),
   };
-  if (!last) {
+  if (last) {
+    Object.assign(tracks, {
+      tint: { keys: [[0, {}], [190, { o: 0 }]] },
+      wreckL: wreck([76, 149], -1, 60, 110),
+      wreckR: wreck([298, 149], 1, 60, 110),
+      spit: spit(gone + 10),
+    } satisfies Record<string, Track>);
+  }
+  if (from === 'danger') {
+    // The loose planks drop away as the new ones come, and the torn ends fade as they land, before the old deck goes.
+    const drop: Track = { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] };
+    Object.assign(tracks, { dangle: drop, dangle2: drop, torn: { keys: [[96, {}], [170, { o: 0 }]] } satisfies Track });
+  }
+  if (!mends) {
     // Loose planks fly up behind his heels.
     Object.assign(tracks, {
       kick1: kick(gone + 70, 184, 158, -260),
@@ -198,10 +215,7 @@ function drawnTracks(from: Drawn): Record<string, Track> {
   }
   // The bridge is mended first. No planks are kicked off it.
   Object.assign(tracks, risingPlanks(Object.keys(PLANKS), 'calm', 30, 8, 66, 30), {
-    tint: { keys: [[0, {}], [190, { o: 0 }]] },
     glow: { keys: [[0, { o: 0 }], [30, {}, 'out'], [100, {}], [200, { o: 0 }]] },
-    wreckL: wreck([76, 149], -1, 60, 110),
-    wreckR: wreck([298, 149], 1, 60, 110),
     sparksA: { keys: [[40, { y: 4, o: 0 }], [80, {}, 'out'], [120, { y: -2 }], [180, { y: -5, o: 0 }]] },
     sparksB: { keys: [[90, { y: 4, o: 0 }], [130, {}, 'out'], [170, { y: -2 }], [240, { y: -5, o: 0 }]] },
   } satisfies Record<string, Track>);
@@ -249,6 +263,7 @@ type Slot =
   | 'fireworks'
   | 'petals'
   | 'deck'
+  | 'oldDeck'
   | 'newDeck'
   | 'wreckL'
   | 'wreckR'
@@ -258,12 +273,12 @@ type Slot =
   | 'planks'
   | 'oldFriends'
   | 'friends'
-  | 'oldGoat'
   | 'goat'
+  | 'oldHead'
+  | 'goatHead'
   | 'spit'
   | 'kicks'
   | 'hero'
-  | 'hole'
   | 'sparks'
   | 'effects';
 
@@ -272,23 +287,27 @@ const after = (Art: Parameters<typeof inTrack>[1]) => inTrack('after', Art);
 const AFTER = {
   fireworks: after(Fireworks),
   friends: after(P.SafarRepairFriendsScene),
-  goat: after(P.SafarRepairGoatScene),
+  goatHead: after(P.SafarRepairGoatHeadScene),
 };
-/** From the last life: calm's rail comes with the mend, and calm's deck once the planks are home. */
+/** From danger and the last life: calm's rail comes with the mend, and calm's deck once the planks are home. */
 const MENDED_RAIL = after(onBridge(P.SafarCalmRailScene)!);
 const MENDED_DECK = inTrack('landed', onBridge(P.SafarCalmDeckScene)!);
 
 function winBeat(stills: Stills, from: Drawn): FrameBeat<Frame, Slot> {
   const last = from === 'lastLife';
-  const gone = last ? 30 : 60;
-  const { tint, friends, deck, wreckL, wreckR, rail, goat, hero, hole, effects } = stills[from];
-  const frames = last ? SAFAR_WIN_LAST_LIFE_BEAT : SAFAR_WIN_BEAT;
+  const mends = isBroken(from);
+  const { tint, friends, deck, wreckL, wreckR, rail, goat, goatHead, hero, effects } = stills[from];
+  const frames = mends ? SAFAR_WIN_LAST_LIFE_BEAT : SAFAR_WIN_BEAT;
   return {
     id: 'safar-win',
     frames: framesOf<Frame>(frames),
     art: {
-      from: { oldFriends: friends, oldGoat: goat, hero, effects, rail: last ? onBridge(rail) : undefined },
-      mend: { deck: onBridge(P.SafarRepairRopeScene), planks: onBridge(P.SafarRepairPlanksScene), hero: P.SafarRepairHeroScene },
+      from: { oldFriends: friends, oldHead: goatHead, hero, effects, rail: mends ? onBridge(rail) : undefined },
+      mend: {
+        deck: onBridge(P.SafarRepairRopeScene),
+        planks: onBridge(P.SafarRepairPlanksScene),
+        hero: P.SafarRepairHeroScene,
+      },
       run: { hero: P.SafarRunHeroScene },
       leap: { hero: P.SafarLeapHeroScene },
       kneel: { hero: P.SafarPartyHeroScene },
@@ -296,24 +315,25 @@ function winBeat(stills: Stills, from: Drawn): FrameBeat<Frame, Slot> {
     // On through the beat, shown and hidden by their tracks alone.
     cast: {
       ...AFTER,
+      goat,
       petals: P.SafarPartyPetalsScene,
-      spit: P.SafarRepairSpitScene,
-      newDeck: last ? MENDED_DECK : onBridge(deck),
-      newRail: last ? MENDED_RAIL : onBridge(rail),
-      ...(last
-        ? {
-            tint: tint && inTrack('tint', tint),
-            wreckL,
-            wreckR,
-            glow: onBridge(inTrack('glow', GLOW.calm!)),
-            sparks: P.SafarRepairSparksScene,
-          }
-        : { hole: onBridge(hole), kicks: P.SafarRunKicksScene }),
+      // Danger's floor stays on top of the whole rope until calm's takes over.
+      oldDeck: mends && deck ? inTrack('leaving', onBridge(deck)!) : undefined,
+      newDeck: mends ? MENDED_DECK : onBridge(deck),
+      newRail: mends ? MENDED_RAIL : onBridge(rail),
+      ...(last ? { tint: tint && inTrack('tint', tint), wreckL, wreckR, spit: P.SafarRepairSpitScene } : {}),
+      ...(mends
+        ? { glow: onBridge(inTrack('glow', GLOW.calm!)), sparks: P.SafarRepairSparksScene }
+        : { kicks: P.SafarRunKicksScene }),
     },
     tracks: {
       ...winTracks(from),
       ...warpTracks<Track>(
-        { after: { keys: [[0, { o: 0 }], [gone, {}, 'step']] }, landed: { keys: [[0, { o: 0 }], [190, {}, 'step']] } },
+        {
+          after: { keys: [[0, { o: 0 }], [mends ? 30 : 60, {}, 'step']] },
+          landed: { keys: [[0, { o: 0 }], [190, {}, 'step']] },
+          leaving: { keys: [[0, {}], [190, { o: 0 }, 'step']] },
+        },
         SAFAR_WIN_TIMES,
       ),
     },
@@ -338,10 +358,10 @@ export function SafarWin({ stills, from, animate, reduced, flags }: SafarWinProp
   const [beat] = useState(() => winBeat(stills, from));
   const slot = useFrames(beat, animate, reduced);
   const moving = animate && !reduced;
-  const { deck: Deck, rail: Rail, hole: Hole } = stills[from];
-  // Off the last life the bridge ends as it began. With nothing moving it is drawn plain: faded into itself it
+  const { deck: Deck, rail: Rail, goat: Goat } = stills[from];
+  // Off a broken floor the bridge ends as it began. With nothing moving it is drawn plain: faded into itself it
   // would look see-through.
-  const plain = !moving && from !== 'lastLife';
+  const plain = !moving && !isBroken(from);
   return (
     <Playing.Provider value={moving}>
       {slot('tint')}
@@ -349,6 +369,7 @@ export function SafarWin({ stills, from, animate, reduced, flags }: SafarWinProp
       {slot('petals')}
       {flags}
       {slot('deck')}
+      {slot('oldDeck')}
       {plain ? Deck && <Deck /> : slot('newDeck')}
       {slot('wreckL')}
       {slot('wreckR')}
@@ -359,12 +380,15 @@ export function SafarWin({ stills, from, animate, reduced, flags }: SafarWinProp
       <P.SafarCalmPostsScene />
       {slot('oldFriends')}
       {slot('friends')}
-      {slot('oldGoat')}
-      {slot('goat')}
+      {/* His body is one picture: with nothing moving it is drawn as the beat leaves it, never faded into itself. */}
+      {moving
+        ? slot('goat')
+        : Goat && <Tracked Art={Goat} tracks={beat.tracks!} time={MOTION.safarWinBeatMs} ms={MOTION.safarWinBeatMs} from={0} to={2} Still={Still} />}
+      {slot('oldHead')}
+      {slot('goatHead')}
       {slot('spit')}
       {slot('kicks')}
       {slot('hero')}
-      {plain ? Hole && <Hole /> : slot('hole')}
       {slot('sparks')}
       {slot('effects')}
     </Playing.Provider>

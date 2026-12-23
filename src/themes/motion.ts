@@ -182,7 +182,7 @@ export const SAFAR_UNDO_BEAT = Object.freeze([
 
 /**
  * Safar's win (#217, design/source/SafarUndoWin.tracks.js), on `safarWinBeatMs`: the stage, the run, the leap
- * and the knee slide. From the last life the bridge mends before the run.
+ * and the knee slide. From danger and the last life (`SAFAR_WIN_LAST_LIFE_BEAT`) the bridge mends before the run.
  */
 export const SAFAR_WIN_BEAT = Object.freeze([
   { frame: 'from', share: 150 / 2400 },

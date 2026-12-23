@@ -45,6 +45,8 @@ const FROM: Record<Drawn, RunState> = {
   lastLife: type(begun, 'BCDEFG'),
 };
 const STAGES = Object.keys(FROM) as Drawn[];
+/** The floor is broken in these, so a win mends the bridge before he runs (#245). */
+const BROKEN: readonly Drawn[] = ['danger', 'lastLife'];
 const solve = (run: RunState) => type(run, 'HAWML');
 
 const view = (run: RunState) => (
@@ -93,7 +95,7 @@ function onOldClock(from: Drawn) {
   jest.replaceProperty(motion, 'SAFAR_WIN_TIMES', [[0, 0], [end, end]]);
   jest.replaceProperty(
     motion,
-    from === 'lastLife' ? 'SAFAR_WIN_LAST_LIFE_BEAT' : 'SAFAR_WIN_BEAT',
+    BROKEN.includes(from) ? 'SAFAR_WIN_LAST_LIFE_BEAT' : 'SAFAR_WIN_BEAT',
     frames.map((f) => ({ frame: f.frame, share: (f.to - f.from) / end })) as never,
   );
 }
@@ -107,9 +109,11 @@ describe("Safar's win", () => {
     await hook.rerender(view(solve(run)));
     // The stages make way: only one hero and one goat.
     expect(stages()).toEqual([]);
-    expect(win()).toEqual(expect.arrayContaining(['hero-from', 'hero-run', 'hero-leap', 'hero-kneel', 'goat-cast']));
-    expect(win().includes('planks-mend')).toBe(from === 'lastLife');
-    expect(win().includes('kicks-cast')).toBe(from !== 'lastLife');
+    expect(win()).toEqual(expect.arrayContaining(['hero-from', 'hero-run', 'hero-leap', 'hero-kneel', 'goat-cast', 'goatHead-cast']));
+    expect(win().includes('planks-mend')).toBe(BROKEN.includes(from));
+    expect(win().includes('kicks-cast')).toBe(!BROKEN.includes(from));
+    // Only on the last life had the goat a rope to spit out.
+    expect(win().includes('spit-cast')).toBe(from === 'lastLife');
     expect(timings()).toEqual([MOTION.safarWinBeatMs]);
     expect(screen.getByLabelText(crossing.homePicture)).toBeTruthy();
 
@@ -168,8 +172,9 @@ describe("Safar's win", () => {
     expect(timings()).toEqual([MOTION.reducedFadeMs]);
     expect(win().filter((id) => id.startsWith('hero-'))).toEqual(['hero-from', 'hero-kneel']);
     expect(win()).not.toContain('planks-mend');
-    // Off the last life the bridge ends as it began, so it is not faded into itself.
-    expect(win().includes('newDeck-cast')).toBe(from === 'lastLife');
+    // Off a broken floor the bridge ends as it began, so it is not faded into itself. Nor is the goat's body.
+    expect(win().includes('newDeck-cast')).toBe(BROKEN.includes(from));
+    expect(win()).not.toContain('goat-cast');
     // No firework flips: what is mounted stays mounted past the bursts.
     const mounted = shapes();
     await wait(MOTION.safarWinBeatMs);
@@ -242,7 +247,9 @@ describe('the win as designed', () => {
   });
 
   it.each([
-    ['danger', SAFAR_WIN_BEAT],
+    ['calm', SAFAR_WIN_BEAT],
+    ['uneasy', SAFAR_WIN_BEAT],
+    ['danger', SAFAR_WIN_LAST_LIFE_BEAT],
     ['lastLife', SAFAR_WIN_LAST_LIFE_BEAT],
   ])('switches its pictures from %s when the tracks file does', (from, beat) => {
     const got = framesOf<string>(beat).map(({ frame, from: start }) => [frame, Math.round(start * MOTION.safarWinBeatMs)]);
@@ -253,9 +260,12 @@ describe('the win as designed', () => {
 
   // On the real clock (#236): what comes in as the stage picture goes, and calm's deck once the planks are home.
   it.each([
-    ['danger', 'goat', 150],
-    ['danger', 'friends', 150],
-    ['lastLife', 'goat', 75],
+    ['calm', 'goatHead', 150],
+    ['calm', 'friends', 150],
+    ['danger', 'goatHead', 75],
+    ['danger', 'newRail', 75],
+    ['danger', 'newDeck', 475],
+    ['lastLife', 'goatHead', 75],
     ['lastLife', 'newRail', 75],
     ['lastLife', 'newDeck', 475],
   ] as const)('from %s brings the %s in at %i ms', async (from, slot, ms) => {
@@ -270,14 +280,75 @@ describe('the win as designed', () => {
     expect(await shown(ms)).toBeGreaterThan(0);
   });
 
+  // He never runs across the gap (#245): from danger the floor is mended first, and it ends as calm's.
+  describe('from danger', () => {
+    const deckOf = (stage: string) => {
+      const svg = new RegExp('<svg[^>]*viewBox="0 0 366 200"[^>]*>([\\s\\S]*?)</svg>').exec(source(`Safar${stage}.dc.html`))![1];
+      return shapesOf((splitParts(svg).parts as Record<string, string>).deck).map((s) => s.what);
+    };
+    const calm = deckOf('Calm');
+    // What only danger's floor has: its broken ends.
+    const snapped = deckOf('Danger').filter((what) => !calm.includes(what));
+    const onShow = () => visible(screen.toJSON()).map((s) => s.what);
+    const expectCalm = () => {
+      expect(onShow()).toEqual(expect.arrayContaining(calm));
+      expect(onShow().filter((what) => snapped.includes(what))).toEqual([]);
+    };
+
+    it('has a calm deck under him from the first stride to the end', async () => {
+      expect(snapped.length).toBeGreaterThan(3);
+      const run = W(190);
+      for (const ms of [run, run + 200, W(380), W(680), MOTION.safarWinBeatMs]) {
+        const hook = await at('danger', ms);
+        expectCalm();
+        await hook.unmount();
+        jest.clearAllTimers();
+      }
+    });
+
+    // They would otherwise hang under the new planks and vanish in one frame as the deck is swapped.
+    it('has faded the torn ends and loose planks before the old deck goes', async () => {
+      const broken = /^(180\.3 164\.9 7 2|188\.3 175\.9|-6\.7 -2\.6 )/;
+      const oldDeck = async (ms: number) => {
+        const hook = await at('danger', ms);
+        const shown = visible(screen.getByTestId('safar-win-oldDeck-cast').toJSON()).map((s) => s.what);
+        await hook.unmount();
+        jest.clearAllTimers();
+        return shown;
+      };
+      expect((await oldDeck(W(30))).filter((what) => broken.test(what)).length).toBeGreaterThan(3);
+      const swapping = await oldDeck(W(190) - 1);
+      expect(swapping.length).toBeGreaterThan(3);
+      expect(swapping.filter((what) => broken.test(what))).toEqual([]);
+    });
+
+    it('ends on calm\'s bridge when reopened', async () => {
+      await render(view(solve(FROM.danger)));
+      expectCalm();
+    });
+
+    it('fades to calm\'s bridge under reduce motion', async () => {
+      mockReduced = true;
+      mockClock.at = 0;
+      // Nothing holds in the win, so the held clock needs no delay.
+      jest.spyOn(jest.requireMock('react-native-reanimated'), 'withDelay').mockImplementation((...args: unknown[]) => args[1]);
+      const hook = await render(scene('danger', false));
+      // The fade is over.
+      mockClock.at = 1;
+      await hook.rerender(scene('danger', true));
+      await hook.rerender(scene('danger', true, 1));
+      expectCalm();
+    });
+  });
+
   // The storyboard frames: the layers, their order and where each one is. The goat's feet and the bridge included.
   it.each([
-    ['danger', '', 220],
-    ['danger', '', 380],
-    ['danger', '', 530],
-    ['danger', '', 740],
-    ['danger', '', 860],
-    ['danger', '', 1100],
+    ['uneasy', '', 220],
+    ['uneasy', '', 380],
+    ['uneasy', '', 530],
+    ['uneasy', '', 740],
+    ['uneasy', '', 860],
+    ['uneasy', '', 1100],
     ['lastLife', 'last-life ', 0],
     ['lastLife', 'last-life ', 95],
     ['lastLife', 'last-life ', 285],

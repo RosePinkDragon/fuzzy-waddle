@@ -89,7 +89,9 @@ describe("Safar's Undo repair", () => {
     await hook.rerender(view(undo(before)));
     // The stages make way: only one bridge is mounted.
     expect(stages()).toEqual([]);
-    expect(repair()).toEqual(expect.arrayContaining(['hero-from', 'hero-mend', 'hero-to', 'planks-mend', 'glow-cast', 'spit-cast']));
+    expect(repair()).toEqual(expect.arrayContaining(['hero-from', 'hero-mend', 'hero-to', 'planks-mend', 'glow-cast', 'goat-cast', 'goatHead-mend']));
+    // Only from the last life has the goat a rope to spit out.
+    expect(repair().includes('spit-cast')).toBe(from === 'lastLife');
     await wait(MOTION.reliefMs - 1);
     expect(repair()).not.toEqual([]);
     await wait(1);
@@ -170,6 +172,9 @@ describe("Safar's Undo repair", () => {
   });
 });
 
+/** A torn end of danger's floor, or one of its loose planks, by its geometry. */
+const isBroken = (what: string) => /^(180\.3 164\.9 7 2|188\.3 175\.9|-6\.7 -2\.6 )/.test(what);
+
 /** The game art from the last life, as an Undo takes it to danger. `tick` draws posed parts again. */
 const scene = (moment: SceneMoment, tick = 0) => (
   <Tick.Provider value={tick}>
@@ -203,6 +208,76 @@ describe('the repair as designed', () => {
     const hook = await render(scene(UNTOUCHED));
     await hook.rerender(scene(UNDONE));
     expect(JSON.stringify(screen.toJSON()).match(/"type":"RNSVG(Path|Rect|Circle|Ellipse|Line)"/g)!.length).toBeLessThanOrEqual(320);
+  });
+
+  it.each(changes)('jerks and spits only from the last life, %s to %s', (from, to) => {
+    const tracks = undoTracks(from, to);
+    expect('spit' in tracks).toBe(from === 'lastLife');
+    expect('jaw' in tracks).toBe(from === 'lastLife');
+    // From danger the head also goes back down to the grass.
+    expect('gHead' in tracks).toBe(from === 'lastLife' || (from === 'danger' && to !== 'danger'));
+  });
+
+  // The old stage's loose planks drop away; the new stage's own must still be there.
+  it("shows uneasy's loose plank in its picture after danger's have dropped", async () => {
+    const deck = (stage: string) => {
+      const svg = /<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(source(`Safar${stage}.dc.html`))![1];
+      return shapesOf((splitParts(svg).parts as Record<string, string>).deck).map((s) => s.what);
+    };
+    const game = (stage: 'danger' | 'uneasy', tick = 0) => (
+      <Tick.Provider value={tick}>
+        <Svg>
+          <SafarGame
+            marks={lifeMarks('medium', 0)}
+            stage={stage}
+            animate={stage === 'uneasy'}
+            moment={stage === 'uneasy' ? UNDONE : UNTOUCHED}
+          />
+        </Svg>
+      </Tick.Provider>
+    );
+    mockClock.at = 0;
+    const hook = await render(game('danger'));
+    mockClock.at = 300 / MOTION.reliefMs;
+    await hook.rerender(game('uneasy'));
+    await hook.rerender(game('uneasy', 1));
+    const to = visible(screen.getByTestId('safar-undo-deck-to').toJSON());
+    expect(to.map((s) => s.what)).toEqual(deck('Uneasy'));
+  });
+
+  /** The game art as an Undo takes it from danger to `to`, `ms` into the repair. */
+  async function mending(to: 'danger' | 'uneasy' | 'calm', ms: number) {
+    const game = (stage: Drawn, moment: SceneMoment, tick = 0) => (
+      <Tick.Provider value={tick}>
+        <Svg>
+          <SafarGame marks={lifeMarks('medium', 0)} stage={stage} animate={moment.undone} moment={moment} />
+        </Svg>
+      </Tick.Provider>
+    );
+    mockClock.at = 0;
+    const hook = await render(game('danger', UNTOUCHED));
+    mockClock.at = ms / MOTION.reliefMs;
+    await hook.rerender(game(to, UNDONE));
+    await hook.rerender(game(to, UNDONE, 1));
+    return visible(screen.getByTestId('safar-undo-deck-mend').toJSON()).map((s) => s.what);
+  }
+  const ropeSvg = /<svg[^>]*aria-label="Safar beat art: repair"[^>]*>([\s\S]*?)<\/svg>/.exec(source('SafarUndoWinArt.dc.html'))![1];
+  const rope = shapesOf((splitParts(ropeSvg).parts as Record<string, string>).rope).map((s) => s.what);
+
+  it.each(['uneasy', 'calm'] as const)('draws the whole rope under the old deck from danger to %s', async (to) => {
+    const got = await mending(to, 100);
+    expect(rope.length).toBeGreaterThan(0);
+    expect(got.slice(0, rope.length)).toEqual(rope);
+    expect(got.length).toBeGreaterThan(rope.length);
+  });
+
+  // They would otherwise hang under the new planks and vanish in one frame as the deck is swapped.
+  it.each(['uneasy', 'calm'] as const)('has faded the torn ends and loose planks before the deck is swapped, to %s', async (to) => {
+    const before = await mending(to, 60);
+    const swapping = await mending(to, 249);
+    expect(before.filter(isBroken).length).toBeGreaterThan(3);
+    expect(swapping.filter(isBroken)).toEqual([]);
+    expect(swapping.length).toBeGreaterThan(rope.length);
   });
 
   // The storyboard frames, from the last life to danger: the layers, their order and where each one is.

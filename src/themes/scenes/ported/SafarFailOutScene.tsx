@@ -3,7 +3,7 @@ import { Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Still, type MoveProps } from '../move';
 
-/** Safar fail frame at 1200 ms: The bridge is broken and he is gone: his ghost floats over the gorge, his bag hangs on the rope and the goat stares from the cliff, the bitten rope in its teeth. */
+/** Safar fail frame at 1200 ms: The bridge is broken and he is gone: his ghost floats over the gorge, his bag hangs on the rope and the goat stares from the cliff, the chewed rope end hanging from its mouth. */
 export function SafarFailOutWreckLScene({ Move = Still }: MoveProps) {
   return (
     <>
@@ -80,4 +80,4 @@ export function SafarFailOutGhostScene({ Move = Still }: MoveProps) {
 }
 
 export const SafarFailOutSceneHeight = 200;
-export const SafarFailOutSceneLabel = "Safar fail frame at 1200 ms: The bridge is broken and he is gone: his ghost floats over the gorge, his bag hangs on the rope and the goat stares from the cliff, the bitten rope in its teeth.";
+export const SafarFailOutSceneLabel = "Safar fail frame at 1200 ms: The bridge is broken and he is gone: his ghost floats over the gorge, his bag hangs on the rope and the goat stares from the cliff, the chewed rope end hanging from its mouth.";
