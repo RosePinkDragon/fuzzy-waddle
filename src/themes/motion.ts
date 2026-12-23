@@ -47,10 +47,10 @@ export const MOTION = Object.freeze({
   stageChangeMs: 400,
   /** The step into the last life, which changes more. */
   lastLifeChangeMs: 450,
-  /** The same two steps in Safar and Tyohar, about half as fast (#236). */
+  /** The same two steps in Safar and Tyohar, about half as fast (#236), and in Khana (#248). */
   unhurriedStageChangeMs: 800,
   unhurriedLastLifeChangeMs: 900,
-  /** In those two, a step to a worse stage swaps its art this fast, from its start; what travels takes the whole. */
+  /** In those three, a step to a worse stage swaps its art this fast, from its start; what travels takes the whole. */
   stageCrossfadeMs: 200,
   /** Tyohar's monkey running to the fuse as it is lit (#236), and then swapping to the next stage's art on the spot. */
   tyoharRunMs: 1400,
@@ -70,6 +70,15 @@ export const MOTION = Object.freeze({
   cricketUneasyLoopMs: 3600,
   cricketDangerLoopMs: 2800,
   cricketLastLifeLoopMs: 2000,
+  /**
+   * Khana's stage clocks (#248, design/source/KhanaStageMotion), and the one for its kitchen: the stars, city
+   * windows and hanging ladle under every stage, which a stage change never restarts.
+   */
+  khanaCalmLoopMs: 9600,
+  khanaUneasyLoopMs: 4000,
+  khanaDangerLoopMs: 3200,
+  khanaLastLifeLoopMs: 2400,
+  kitchenLoopMs: 24000,
   /**
    * Safar's stage clocks (#213, design/source/SafarStageMotion), and the one for its valley: the sky, clouds,
    * flags, far lights, mist and birds under every stage, which a stage change never restarts.

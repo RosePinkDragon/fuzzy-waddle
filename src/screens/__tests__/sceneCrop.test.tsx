@@ -1,4 +1,4 @@
-/** #188: on a short screen, a living scene keeps its rows (the hero's head and hands); other themes are as before. */
+/** #188: on a short screen, a living scene keeps its rows (the hero's head and hands); art without rows to keep is as before. */
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
@@ -6,7 +6,7 @@ import * as ScreenModule from '@/components/Screen';
 import { word } from '@/game/__tests__/helpers';
 import { beginWord, startRun } from '@/game/run';
 import { GameView } from '@/screens/GameView';
-import { THEMES, THEME_ORDER } from '@/themes/themes';
+import { THEMES } from '@/themes/themes';
 import type { ThemeId } from '@/game/types';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -57,19 +57,21 @@ afterEach(() => {
 });
 
 describe('the game scene on a short screen', () => {
-  // Filmy's 3px border leaves 360px of art for 366 units and Tyohar's 1px leaves 364; Safar and Cricket have none.
+  // Filmy's 3px border leaves 360px of art for 366 units and Tyohar's 1px leaves 364; the others have none.
   it.each([
-    ['filmy', 360],
-    ['safar', 366],
-    ['cricket', 366],
-    ['tyohar', 364],
-  ] as const)('draws %s art tall enough to hold everything from row 74 down', async (id, width) => {
+    ['filmy', 360, 74],
+    ['khana', 366, 62],
+    ['safar', 366, 74],
+    ['cricket', 366, 74],
+    ['tyohar', 364, 74],
+  ] as const)('draws %s art (%i px wide) tall enough to hold everything from row %i down', async (id, width, row) => {
     await show(id);
-    expect(keptHeights()).toEqual([expect.closeTo((126 * width) / 366, 5)]);
+    expect(keptHeights()).toEqual([expect.closeTo(((200 - row) * width) / 366, 5)]);
   });
 
-  it.each(THEME_ORDER.filter((id) => !['filmy', 'safar', 'cricket', 'tyohar'].includes(id)))('leaves %s cropping as before', async (id) => {
-    await show(id);
+  it('leaves art with no rows to keep cropping as before', async () => {
+    jest.replaceProperty(THEMES.khana.scenes, 'gameKeepTop', undefined);
+    await show('khana');
     expect(keptHeights()).toEqual([]);
   });
 
@@ -82,6 +84,8 @@ describe('the game scene on a short screen', () => {
     };
     expect(await columnGap('filmy')).toBe(6);
     expect(await columnGap('cricket')).toBe(6);
+    expect(await columnGap('khana')).toBe(6);
+    jest.replaceProperty(THEMES.khana.scenes, 'gameKeepTop', undefined);
     expect(await columnGap('khana')).toBe(8);
   });
 });

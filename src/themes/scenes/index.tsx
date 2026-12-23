@@ -1,6 +1,6 @@
 /**
  * Scene components per theme. Static art is ported from the mockups (see
- * ./ported); the live parts (Filmy's, Safar's, Cricket's and Tyohar's danger stages, Cricket's scoreboard,
+ * ./ported); the live parts (every theme's danger stages, Cricket's scoreboard,
  * Tyohar's diyas, fuse and fireworks) are layered on.
  */
 import type { ThemeScenes } from '../types';
@@ -9,6 +9,7 @@ import { CricketFlop } from './cricket/CricketFail';
 import { CricketGame, cricketGameLabel, cricketLoseLabel, cricketStatus } from './cricket/CricketGame';
 import { CricketStadium } from './cricket/CricketGround';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
+import { KhanaBackdrop, KhanaGame, khanaGameLabel } from './khana/KhanaGame';
 import * as P from './ported';
 import { SafarFlop } from './safar/SafarFail';
 import { SafarGame, safarGameLabel } from './safar/SafarGame';
@@ -31,10 +32,14 @@ export const filmyScenes: ThemeScenes = {
 };
 
 export const khanaScenes: ThemeScenes = {
-  Game: P.KhanaScene,
+  Game: KhanaGame,
+  Backdrop: KhanaBackdrop,
   Win: P.KhanaWinScene,
   Lose: P.KhanaLoseScene,
-  labels: labels(P.KhanaSceneLabel, P.KhanaWinSceneLabel, P.KhanaLoseSceneLabel),
+  labels: labels(khanaGameLabel('calm'), P.KhanaWinSceneLabel, P.KhanaLoseSceneLabel),
+  gameLabelFor: khanaGameLabel,
+  // Above the steam, the thali on its hook and the whistle at every stage (the crop line of KhanaStages700).
+  gameKeepTop: 62,
 };
 
 export const safarScenes: ThemeScenes = {
