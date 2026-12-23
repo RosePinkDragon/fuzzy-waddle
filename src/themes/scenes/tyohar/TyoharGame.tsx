@@ -6,7 +6,7 @@
  * stages' place (`TyoharFail`), an Undo relights a diya (`TyoharUndo`, #226), and a solved word frees him
  * (`TyoharWin`, #227).
  */
-import { createContext, memo, useContext, useState, type ComponentType } from 'react';
+import { createContext, memo, useContext, useEffect, useState, type ComponentType } from 'react';
 
 import { rescue } from '@/copy/strings';
 import type { SceneFacts } from '@/game/chase';
@@ -19,7 +19,8 @@ import { MOTION } from '@/themes/motion';
 import type { SceneProps } from '../../types';
 import { DiyaRow } from '../DiyaRow';
 import { useStageChange, type Loop, type Offset } from '../hero/motion';
-import { drawn, useStages, type Drawn, type StagedScene } from '../hero/stages';
+import { drawn, useStages, type Drawn, type Run, type StagedScene } from '../hero/stages';
+import type { Stop } from '../hero/tracks';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { Fuse, FuseContext, Spark, sparkPlace, UNLIT } from './Fuse';
@@ -164,12 +165,41 @@ const MONKEY: Record<Drawn, Point> = { calm: [288, 165], uneasy: [42, 165], dang
 
 const run = (own: Drawn, other: Drawn): Offset => ({ dx: MONKEY[other][0] - MONKEY[own][0], dy: MONKEY[other][1] - MONKEY[own][1] });
 
+/** Five small hops on the way, each up and back (#236). */
+const HOPS: Stop[] = Array.from({ length: 5 }, (_, i): Stop[] => {
+  const at = (i * MOTION.tyoharRunMs) / 5;
+  const half = MOTION.tyoharRunMs / 10;
+  return [
+    [at + half, -6, 'out'],
+    [at + 2 * half, 0, 'in'],
+  ];
+}).flat();
+
+/**
+ * The monkey's run from the bomb to the fuse (design/source/SlowerScenes.md): solid, at a steady pace after he
+ * sets off. The spark and the uneasy monkey come only as he gets there.
+ */
+export const MONKEY_RUN: Run<Slot> = {
+  part: 'monkey',
+  track: {
+    channels: {
+      x: [[0, 0], [200, -21, 'in'], [1100, -214], [MOTION.tyoharRunMs, MONKEY.uneasy[0] - MONKEY.calm[0], 'out']],
+      y: [[0, 0], ...HOPS],
+    },
+  },
+  ms: MOTION.tyoharRunMs,
+  slots: ['monkey', 'spark'],
+  arriveMs: MOTION.tyoharRunArriveMs,
+};
+
 const TYOHAR: StagedScene<Slot> = {
   id: 'tyohar',
   stills: STILLS,
   loops: TYOHAR_LOOPS,
   partTravel: { monkey: run },
   Move: Still,
+  unhurried: true,
+  runs: (from, to) => (from === 'calm' && to === 'uneasy' ? MONKEY_RUN : undefined),
 };
 
 /** What the scene is called to screen readers. */
@@ -205,8 +235,11 @@ interface StepBack {
   from: Drawn;
 }
 
+/** How many Undos the word has had: each ends a run at once. */
+const UndoContext = createContext(0);
+
 function TyoharStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
-  const slot = useStages(TYOHAR, shown, animate, reduced);
+  const slot = useStages(TYOHAR, shown, animate, reduced, useContext(UndoContext));
   return (
     <>
       {slot('tint')}
@@ -284,6 +317,28 @@ function useUndo(stage: DangerStage, marks: LifeMark[], moment: SceneMoment | un
   return n && moment?.undone && !reduced ? { n, from: seen.from, unlit, unburnt } : null;
 }
 
+/**
+ * Whether the monkey is on his way to light the fuse. It stays whole and the spark hidden until he is there,
+ * whatever the lives do meanwhile. `broke` is true as the next stage cuts him off: the spark, never yet seen,
+ * is then lit where it belongs with no run. An Undo, a solve or the last wrong guess ends it too.
+ */
+function useLighting(stage: DangerStage, animate: boolean, undos: number) {
+  const [seen, setSeen] = useState({ stage, undos, on: false });
+  let next = seen;
+  if (seen.stage !== stage || seen.undos !== undos) {
+    next = { stage, undos, on: animate && seen.undos === undos && seen.stage === 'calm' && stage === 'uneasy' };
+  } else if (seen.on && !animate) {
+    next = { ...seen, on: false };
+  }
+  if (next !== seen) setSeen(next);
+  useEffect(() => {
+    if (!seen.on) return;
+    const there = setTimeout(() => setSeen((s) => ({ ...s, on: false })), MOTION.tyoharRunMs);
+    return () => clearTimeout(there);
+  }, [seen.on]);
+  return { lighting: next.on, broke: seen.on && !next.on && seen.undos === undos };
+}
+
 export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps) {
   const reduced = useReduceMotion();
   // Lives won back by solving the word (a boss refill) are no Undo: nothing plays.
@@ -293,15 +348,18 @@ export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps)
   const ms = (was: number, now: number) => {
     if (reduced) return MOTION.reducedFadeMs;
     // Only an Undo takes the spark back.
-    return now > was ? MOTION.undoSparkMs : MOTION.stageChangeMs;
+    return now > was ? MOTION.undoSparkMs : MOTION.unhurriedStageChangeMs;
   };
-  const change = useStageChange(place, live, ms);
+  const undos = moment?.undos ?? 0;
+  const { lighting, broke } = useLighting(stage, live && !reduced, undos);
+  const change = useStageChange(place, live && !lighting && !broke, ms);
   // Once the fuse is out again, the spark fades where it was.
   const [lit, setLit] = useState(place === UNLIT ? 5 : place);
   if (place !== UNLIT && place !== lit) setLit(place);
   // While it runs on, the fuse ahead of it is not yet burnt. Running back, it is whole behind it at once, or on
   // an Undo a moment later.
-  const burntTo = undo?.unburnt ? sparkPlace(undo.from.stage, livesIn(undo.from.marks)) : Math.max(place, change.from ?? place);
+  const burnt = undo?.unburnt ? sparkPlace(undo.from.stage, livesIn(undo.from.marks)) : Math.max(place, change.from ?? place);
+  const burntTo = lighting ? UNLIT : burnt;
   const from = place === UNLIT || change.from === UNLIT ? null : change.from;
   const relit = undo ? marks.flatMap((m, i) => (m === 'live' && undo.from.marks[i] !== 'live' ? [i] : [])) : [];
   const diyas: DiyaState = {
@@ -315,7 +373,9 @@ export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps)
   return (
     <DiyaContext.Provider value={diyas}>
       <FuseContext.Provider value={{ burntTo, lit, from, ms: change.ms, reduced }}>
-        <TyoharArt stage={stage} animate={live} back={back} solved={!!facts?.solved} won={!!moment?.solvedFrom} />
+        <UndoContext.Provider value={undos}>
+          <TyoharArt stage={stage} animate={live} back={back} solved={!!facts?.solved} won={!!moment?.solvedFrom} />
+        </UndoContext.Provider>
       </FuseContext.Provider>
     </DiyaContext.Provider>
   );

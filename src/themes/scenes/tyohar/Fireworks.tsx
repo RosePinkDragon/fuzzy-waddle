@@ -8,7 +8,7 @@
  * The bomb's bang ends the show (#225): nothing more goes up, a climbing rocket goes out, and bursts already in
  * the sky are cut short. A run that was already lost has no fireworks at all.
  *
- * A solved word (#227) ends the show the same way and sends up five bursts of its own, once each. A word that
+ * A solved word (#227) ends the show the same way and sends up three bursts of its own, once each. A word that
  * was already solved shows them still, as they stand at the end, and reduce motion fades to that picture.
  */
 import { memo, useEffect, useState, type ReactNode } from 'react';
@@ -212,7 +212,7 @@ const Stills = () => STILL_BURSTS.map((burst) => <Burst key={burst.kind} {...bur
 /** The win's bursts as they stand when its beat ends. */
 const WonStills = () =>
   WIN_BURSTS.map(({ atMs, ...burst }) => (
-    <Burst key={atMs} {...burst} frame={Math.floor((MOTION.winBeatMs - atMs) / FRAME_MS)} />
+    <Burst key={atMs} {...burst} frame={Math.floor((MOTION.tyoharWinBeatMs - atMs) / FRAME_MS)} />
   ));
 
 /** Still art that fades once, from one opacity to another, under reduce motion. */

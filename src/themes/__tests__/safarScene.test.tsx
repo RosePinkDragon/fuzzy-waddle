@@ -283,7 +283,7 @@ describe('the Safar loops', () => {
     clear();
     for (const stage of ['uneasy', 'danger', 'lastLife', 'danger', 'lastLife', 'out'] as const) {
       await hook.rerender(scene(stage, true));
-      await act(async () => void jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
+      await act(async () => void jest.advanceTimersByTime(MOTION.unhurriedLastLifeChangeMs));
     }
     expect(clocks()).not.toContain(MOTION.valleyLoopMs);
     expect(clocks().length).toBeGreaterThan(0);
@@ -314,21 +314,22 @@ describe('the Safar loops', () => {
 
 describe('a Safar stage change', () => {
   const CHANGES: [Still, Still, number][] = [
-    ['calm', 'uneasy', MOTION.stageChangeMs],
-    ['uneasy', 'danger', MOTION.stageChangeMs],
-    ['danger', 'lastLife', MOTION.lastLifeChangeMs],
+    ['calm', 'uneasy', MOTION.unhurriedStageChangeMs],
+    ['uneasy', 'danger', MOTION.unhurriedStageChangeMs],
+    ['danger', 'lastLife', MOTION.unhurriedLastLifeChangeMs],
     ['lastLife', 'danger', MOTION.reliefMs],
     ['uneasy', 'calm', MOTION.reliefMs],
   ];
 
-  it.each(CHANGES)('goes from %s to %s in %i ms, within half a second', async (from, to, ms) => {
+  it.each(CHANGES)('goes from %s to %s in %i ms (#236)', async (from, to, ms) => {
     jest.useFakeTimers();
     const hook = await render(scene(from));
     clear();
     await hook.rerender(scene(to, true));
-    expect(ms).toBeLessThanOrEqual(500);
+    expect(ms).toBeLessThanOrEqual(900);
     expect(mounted('hero')).toEqual([from, to]);
-    expect(new Set(fades())).toEqual(new Set([ms]));
+    // A step to a worse stage swaps its art in 200 ms and travels for the whole change (#236).
+    expect(new Set(fades())).toEqual(new Set(ms > MOTION.reliefMs ? [ms, MOTION.stageCrossfadeMs] : [ms]));
     await act(async () => void jest.advanceTimersByTime(ms));
     expect(mounted('hero')).toEqual([to]);
     for (const slot of ['friends', 'rail', 'goat']) expect(mounted(slot)).toEqual([to]);
@@ -348,7 +349,7 @@ describe('a Safar stage change', () => {
     jest.useFakeTimers();
     const hook = await render(scene('danger'));
     await hook.rerender(scene('lastLife', true));
-    await act(async () => void jest.advanceTimersByTime(MOTION.lastLifeChangeMs));
+    await act(async () => void jest.advanceTimersByTime(MOTION.unhurriedLastLifeChangeMs));
     for (const slot of ['deck', 'hole']) expect(mounted(slot)).toEqual([]);
     for (const slot of ['tint', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
   });

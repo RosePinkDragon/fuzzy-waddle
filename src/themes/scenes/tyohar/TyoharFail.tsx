@@ -9,11 +9,11 @@ import { createContext, useContext, type ComponentType } from 'react';
 import { G } from 'react-native-svg';
 
 import type { LifeMark } from '@/game/difficulty';
-import { MOTION } from '@/themes/motion';
+import { MOTION, TYOHAR_BLAST_TIMES } from '@/themes/motion';
 
 import { DiyaRow } from '../DiyaRow';
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import { inTrack, type ChannelTrack, type Stop, type Track } from '../hero/tracks';
+import { inTrack, warpAt, warpLayers, type ChannelTrack, type Stop, type Track } from '../hero/tracks';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 
@@ -21,7 +21,7 @@ type Tracks = Readonly<Record<string, Track>>;
 
 export interface Layer {
   Art: ComponentType<MoveProps>;
-  /** Keyed by the art's `data-move` names, on the beat's 1200ms. */
+  /** Keyed by the art's `data-move` names, on the beat's clock. */
   tracks: Tracks;
 }
 
@@ -58,11 +58,12 @@ const SHELLS = {
   shellR: { pivot: [244, 154], channels: shell([600, 66], [[340, -54, 'out'], [600, 22, 'in'], [650, 17, 'out'], [700, 22, 'in']], [600, 248]) },
 } as const;
 /** From here both halves lie still, and the art drawn at rest takes over, so nothing settles moved on show. */
-export const SHELLS_REST_MS = 700;
+const REST = 700;
+export const SHELLS_REST_MS = warpAt(TYOHAR_BLAST_TIMES, REST);
 
 const flying = ({ pivot, channels }: (typeof SHELLS)['shellL' | 'shellR']): ChannelTrack => ({
   pivot,
-  channels: { ...channels, o: during(130, SHELLS_REST_MS) },
+  channels: { ...channels, o: during(130, REST) },
 });
 
 /** Which diyas the row shows, for the two layers of the beat. */
@@ -84,7 +85,7 @@ function LitDiyas() {
  * What changes in the blast, in drawing order. The lamps and bulbs are drawn without their loops here: a part
  * with a paint of its own ignores the fade around it, so the lights would not go out.
  */
-export const BLAST_LAYERS = {
+const DRAWN_LAYERS = {
   lamps: {
     Art: P.TyoharFailStartLampsScene,
     tracks: { lamps: fade([[0, 1], [180, 1], [240, 0.3], [300, 0.8], [420, 0]]) },
@@ -123,7 +124,7 @@ export const BLAST_LAYERS = {
     },
   },
   shellsFly: { Art: P.TyoharFailBangShellScene, tracks: { shellL: flying(SHELLS.shellL), shellR: flying(SHELLS.shellR) } },
-  shellsRest: { Art: P.TyoharFailOutShellScene, tracks: { shellL: fade(from(SHELLS_REST_MS)), shellR: fade(from(SHELLS_REST_MS)) } },
+  shellsRest: { Art: P.TyoharFailOutShellScene, tracks: { shellL: fade(from(REST)), shellR: fade(from(REST)) } },
   heroUp: {
     Art: P.TyoharFailBangHeroScene,
     tracks: {
@@ -152,7 +153,10 @@ export const BLAST_LAYERS = {
   },
 } satisfies Record<string, Layer>;
 
-type Slot = keyof typeof BLAST_LAYERS;
+type Slot = keyof typeof DRAWN_LAYERS;
+
+/** The times above are the mockups' 1200ms. These are as played (#236). */
+export const BLAST_LAYERS = warpLayers<Slot, Layer>(DRAWN_LAYERS, TYOHAR_BLAST_TIMES);
 
 const layers = Object.entries(BLAST_LAYERS) as [Slot, Layer][];
 const bySlot = <T,>(of: (layer: Layer) => T) => Object.fromEntries(layers.map(([slot, layer]) => [slot, of(layer)])) as Record<Slot, T>;

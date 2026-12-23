@@ -163,14 +163,15 @@ interface MovingProps {
   away?: Offset;
   /** 1 when the part's stage is fully shown, 0 when it is gone. */
   presence?: SharedValue<number>;
-  /** Also fade with `presence`. */
+  /** Also fade with `presence`, or with `paint` where the fade has a time of its own. */
   fade?: boolean;
+  paint?: SharedValue<number>;
   testID?: string;
   children: ReactNode;
 }
 
 /** A group that moves with its loop and its stage change. */
-export function Moving({ loop, clock, away, presence, fade, testID, children }: MovingProps) {
+export function Moving({ loop, clock, away, presence, fade, paint, testID, children }: MovingProps) {
   // A part with no loop must not capture the clock: Reanimated would update it on every frame.
   const phase = loop ? clock.phase : undefined;
   const amplitude = loop ? clock.amplitude : undefined;
@@ -179,7 +180,8 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
     const gone = 1 - here;
     const s = loop && phase && amplitude ? loopAt(loop.shape, phaseOf(loop, phase.get())) * amplitude.get() : 0;
     const matrix = movedBy(loop, s, away, gone);
-    return groupProps(matrix, fade ? here : 1, loop?.opacity === undefined ? undefined : 1 + loop.opacity * s);
+    const shown = paint ? paint.get() : here;
+    return groupProps(matrix, fade ? shown : 1, loop?.opacity === undefined ? undefined : 1 + loop.opacity * s);
   });
 
   return (
@@ -191,10 +193,10 @@ export function Moving({ loop, clock, away, presence, fade, testID, children }: 
 
 /**
  * A repeating clock, `periodMs` a round. When `stage` changes, the old round runs on while its amplitude
- * fades out over `delayMs`, then the new one starts from rest, so no part jumps. While `running` is false
- * the amplitude is 0, from the first render, so every part is its still, offset ones too.
+ * fades out over `dieMs`, and after `delayMs` the new one starts from rest, so no part jumps. While `running`
+ * is false the amplitude is 0, from the first render, so every part is its still, offset ones too.
  */
-export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number): StageClock {
+export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number, dieMs = delayMs): StageClock {
   const phase = useSharedValue(0);
   const amplitude = useSharedValue(0);
 
@@ -224,10 +226,10 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
       start();
       return;
     }
-    amplitude.set(withTiming(0, timing(delayMs)));
+    amplitude.set(withTiming(0, timing(dieMs)));
     const wait = setTimeout(start, delayMs);
     return () => clearTimeout(wait);
-  }, [stage, periodMs, running, delayMs, phase, amplitude]);
+  }, [stage, periodMs, running, delayMs, dieMs, phase, amplitude]);
 
   return { phase, amplitude };
 }
@@ -267,20 +269,37 @@ export interface StageChange<S> {
   from: S | null;
   /** How long the change to `shown` takes: 0 after a snap. It stays set once the change has ended. */
   ms: number;
+  /** The stage that change left. It stays set, as `ms` does. */
+  was: S | null;
+  /** The stage that was still on its way out as that change cut in, or null. */
+  over: S | null;
+  cut: number;
 }
 
-/** Follows the stage on screen. With `animate`, the stage it left stays on for `msFor` the change. */
-export function useStageChange<S>(shown: S, animate: boolean, msFor: (from: S, to: S) => number): StageChange<S> {
-  const [change, setChange] = useState<StageChange<S>>({ shown, from: null, ms: 0 });
+/**
+ * Follows the stage on screen. With `animate`, the stage it left stays on for `msFor` the change. As `cut`
+ * changes, a change under way that `cuts` picks ends at once.
+ */
+export function useStageChange<S>(
+  shown: S,
+  animate: boolean,
+  msFor: (from: S, to: S) => number,
+  cut = 0,
+  cuts?: (from: S, to: S) => boolean,
+): StageChange<S> {
+  const snapped: StageChange<S> = { shown, from: null, ms: 0, was: null, over: null, cut };
+  const [change, setChange] = useState<StageChange<S>>(snapped);
   if (change.shown !== shown) {
-    setChange(animate ? { shown, from: change.shown, ms: msFor(change.shown, shown) } : { shown, from: null, ms: 0 });
+    setChange(animate ? { ...snapped, from: change.shown, ms: msFor(change.shown, shown), was: change.shown, over: change.from } : snapped);
+  } else if (change.cut !== cut) {
+    setChange(change.from !== null && cuts?.(change.from, shown) ? snapped : { ...change, cut });
   }
 
   useEffect(() => {
     if (change.from === null) return;
     const done = setTimeout(() => setChange((c) => ({ ...c, from: null })), change.ms);
     return () => clearTimeout(done);
-  }, [change]);
+  }, [change.shown, change.from, change.ms]);
 
   return change;
 }

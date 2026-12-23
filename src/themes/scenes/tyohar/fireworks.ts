@@ -45,13 +45,11 @@ export const STILL_BURSTS = [
   { kind: PEONY, x: 326, y: 60, frame: 8 },
 ] as const;
 
-/** The five bursts of a solved word (#227), and when each bursts, in ms from the solve. */
+/** The three bursts of a solved word (#227, #236), and when each bursts, in ms from the solve. */
 export const WIN_BURSTS = [
-  { kind: CRACKLE, x: 152, y: 74, atMs: 300 },
-  { kind: PEONY, x: 326, y: 60, atMs: 420 },
-  { kind: WILLOW, x: 46, y: 62, atMs: 540 },
-  { kind: PEONY, x: 196, y: 72, atMs: 680 },
-  { kind: CRACKLE, x: 284, y: 66, atMs: 800 },
+  { kind: CRACKLE, x: 152, y: 74, atMs: 400 },
+  { kind: WILLOW, x: 46, y: 62, atMs: 850 },
+  { kind: PEONY, x: 326, y: 60, atMs: 1300 },
 ] as const;
 
 type Rect = readonly [x: number, y: number, w: number, h: number];

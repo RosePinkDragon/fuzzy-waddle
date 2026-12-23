@@ -22,7 +22,7 @@
  *
  * Challenges never come here (see `hooks/useChallenge`).
  */
-import { SOLVED_PAUSE_MS } from '@/game/config';
+import { solvedPauseMs } from '@/game/config';
 import { livesBeat, type LivesBeat } from '@/game/danger';
 import type { PowerUpEffect, PowerUpSlot } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
@@ -30,6 +30,7 @@ import { CATEGORIES, type BestScore, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type MigrationInfo, type SessionAction } from '@/game/runSession';
 import type { RunMode, RunScope } from '@/game/types';
 
+import { reducedMotion } from './reducedMotion';
 import { runStore, type ActResult, type OpenOutcome, type RecoveryReason, type RunStore, type SlotView, type UnsavedCause } from './runStore';
 
 // ---------- recovery registry ----------
@@ -116,6 +117,7 @@ export interface PowerOutcome {
 
 export interface RunControllerOptions {
   store?: RunStore;
+  /** Overrides the word category's solved pause (`solvedPauseMs`), for tests. */
   pauseMs?: number;
 }
 
@@ -146,7 +148,7 @@ const INITIAL: RunSnapshot = { phase: 'loading', doc: null, saved: true, notice:
 export function createRunController(
   scope: RunScope,
   mode: RunMode,
-  { store = runStore, pauseMs = SOLVED_PAUSE_MS }: RunControllerOptions = {},
+  { store = runStore, pauseMs }: RunControllerOptions = {},
 ): RunController {
   let snapshot: RunSnapshot = INITIAL;
   const listeners = new Set<() => void>();
@@ -195,7 +197,7 @@ export function createRunController(
     timer = setTimeout(() => {
       timer = null;
       void act({ type: 'continue' }, (d) => d.run.status === 'solved' && `${d.runId}:${d.revision}` === key);
-    }, pauseMs);
+    }, pauseMs ?? solvedPauseMs(doc.run.current!.word.category, reducedMotion.get()));
   }
 
   function adopt(out: OpenOutcome): void {

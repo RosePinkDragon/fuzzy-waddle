@@ -99,3 +99,70 @@ export function shapesOf(body: string): Shape[] {
   }
   return out;
 }
+
+interface Animation {
+  kind: 'timing' | 'delay';
+  to: number;
+  duration: number;
+  easing?: (t: number) => number;
+  ms: number;
+  animation: Animation;
+}
+
+/** A timing that names no easing eases in and out, as Reanimated's does. */
+const eased = (u: number) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u));
+
+/**
+ * A Reanimated stand-in on Jest's fake clock (#236): a shared value set to a timing, delayed or not, is wherever
+ * that timing has got to when it is read. Loops stay at rest. `Tick` draws the animated groups again.
+ */
+export function timelineReanimated() {
+  const React = jest.requireActual('react');
+  const base = jest.requireActual('../../../__mocks__/react-native-reanimated');
+  const Tick = React.createContext(0);
+  /** Every value set on a shared value, oldest first. */
+  const sets: unknown[] = [];
+  const useSharedValue = (initial: number) =>
+    React.useState(() => {
+      let from = initial;
+      let running: { anim: Animation; start: number } | null = null;
+      const get = () => {
+        if (!running) return from;
+        const { anim, start } = running;
+        const timing = anim.kind === 'delay' ? anim.animation : anim;
+        const elapsed = Date.now() - start - (anim.kind === 'delay' ? anim.ms : 0);
+        if (elapsed <= 0) return from;
+        return from + (timing.to - from) * (timing.easing ?? eased)(Math.min(1, elapsed / timing.duration));
+      };
+      return {
+        get,
+        set(next: number | Animation | { kind: 'repeat' }) {
+          sets.push(next);
+          const now = get();
+          running = null;
+          if (typeof next === 'number') from = next;
+          else if (next.kind === 'repeat') from = 0;
+          else {
+            from = now;
+            running = { anim: next, start: Date.now() };
+          }
+        },
+      };
+    })[0];
+  const createAnimatedComponent = (Component: unknown) =>
+    function Posed({ animatedProps, ...props }: { animatedProps: { update: () => { matrix?: number[] } } }) {
+      React.useContext(Tick);
+      const { matrix, ...paint } = animatedProps.update();
+      return React.createElement(Component, { ...props, ...paint, ...(matrix && { transform: `matrix(${matrix.join(' ')})` }) });
+    };
+  return {
+    ...base,
+    __esModule: true,
+    Tick,
+    sets,
+    default: { ...base.default, createAnimatedComponent },
+    useSharedValue,
+    useAnimatedProps: (update: () => unknown) => ({ update }),
+    cancelAnimation: (shared: { get: () => number; set: (value: number) => void }) => shared.set(shared.get()),
+  };
+}

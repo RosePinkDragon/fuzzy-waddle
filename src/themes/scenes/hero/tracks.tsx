@@ -8,6 +8,7 @@ import { G } from 'react-native-svg';
 
 import { Still, type MoveProps, type SceneMove } from '../move';
 import { AnimatedG, groupProps, INHERITED, matrixOf } from './motion';
+import type { TimeTable } from '@/themes/motion';
 
 /** A move from the art as drawn: a shift, a turn (degrees) about the track's pivot, and an opacity. */
 export interface Pose {
@@ -39,6 +40,38 @@ export interface ChannelTrack {
 }
 
 export type Track = KeyTrack | ChannelTrack;
+
+/** Where the old time `t` falls after `table`, to 1 ms. Past its last point the last line carries on. */
+export function warpAt(table: TimeTable, t: number): number {
+  let i = 1;
+  while (i < table.length - 1 && table[i][0] < t) i++;
+  const [[a, from], [b, to]] = [table[i - 1], table[i]];
+  return Math.round(from + ((t - a) * (to - from)) / (b - a));
+}
+
+/** `tracks` with every key moved to its new time (#236). Poses and eases stay as they are. */
+export function warpTracks<T extends Track>(tracks: Readonly<Record<string, T>>, table: TimeTable): Record<string, T> {
+  const moved = <K extends Key | Stop>(keys: readonly K[]) => keys.map(([at, ...rest]) => [warpAt(table, at), ...rest] as unknown as K);
+  return Object.fromEntries(
+    Object.entries(tracks).map(([name, track]: [string, Track]) => {
+      const next: Track =
+        'keys' in track
+          ? { ...track, keys: moved(track.keys) }
+          : { ...track, channels: Object.fromEntries(Object.entries(track.channels).map(([c, stops]) => [c, moved<Stop>(stops)])) };
+      return [name, next as T];
+    }),
+  );
+}
+
+/** The same for every layer of a beat that keys its layers apart. */
+export function warpLayers<K extends string, L extends { tracks: Readonly<Record<string, Track>> }>(
+  layers: Readonly<Record<K, L>>,
+  table: TimeTable,
+): Record<K, L> {
+  return Object.fromEntries(
+    (Object.entries(layers) as [K, L][]).map(([slot, layer]) => [slot, { ...layer, tracks: warpTracks(layer.tracks, table) }]),
+  ) as Record<K, L>;
+}
 
 /** How far along a segment is at `u` (0 to 1) of its time. */
 function eased(u: number, ease: Key[2]): number {

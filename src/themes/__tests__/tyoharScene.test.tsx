@@ -207,18 +207,18 @@ describe('the fuse and spark', () => {
     expect(fusePoint(4.5)).toEqual([0.25 * 190 + 0.5 * 188 + 0.25 * 200, 0.25 * 154 + 0.5 * 128 + 0.25 * 124]);
   });
 
-  it('on a lost life that keeps the stage, fades one flame and runs the spark on in 400 ms, the art left alone', async () => {
+  it('on a lost life that keeps the stage, fades one flame and runs the spark on in 800 ms, the art left alone', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('uneasy', run(5)));
     const all = moves().length;
     clear();
     await hook.rerender(scene('uneasy', run(4), true));
-    expect(MOTION.stageChangeMs).toBeLessThanOrEqual(400);
+    expect(MOTION.unhurriedStageChangeMs).toBe(800);
     // The flame fades and the spark runs to its next place; nothing else animates.
     expect(timings().map((t) => [t.to, t.duration])).toEqual(
       expect.arrayContaining([
-        [0, MOTION.stageChangeMs],
-        [UNLIT - 4, MOTION.stageChangeMs],
+        [0, MOTION.unhurriedStageChangeMs],
+        [UNLIT - 4, MOTION.unhurriedStageChangeMs],
       ]),
     );
     expect(timings()).toHaveLength(2);
@@ -231,7 +231,7 @@ describe('the fuse and spark', () => {
     expect(moves().length).toBeLessThan(all / 2);
     // The fuse ahead of the spark burns as it gets there.
     expect(d('fuse-unburnt')).toBe(fuseSplit(5).unburnt);
-    await wait(MOTION.stageChangeMs);
+    await wait(MOTION.unhurriedStageChangeMs);
     expect(d('fuse-unburnt')).toBe(fuseSplit(4).unburnt);
     expect(flames()).toEqual([3, 4, 5, 6]);
   });
@@ -318,24 +318,27 @@ describe('the Tyohar loops', () => {
     clear();
     for (const stage of ['uneasy', 'danger', 'lastLife', 'danger', 'calm'] as const) {
       await hook.rerender(scene(stage, run(stage === 'calm' ? 7 : LIVES[stage]), true));
-      await wait(MOTION.lastLifeChangeMs);
+      // The longest change is the monkey's run.
+      await wait(MOTION.tyoharRunMs + MOTION.tyoharRunArriveMs);
       expect(mounted('hero')).toEqual([stage]);
     }
     expect(clocks().length).toBeGreaterThan(0);
     expect(clocks()).not.toContain(MOTION.mohallaLoopMs);
   });
 
-  it('send the monkey running to the fuse as it is lit', async () => {
+  it.each([
+    ['calm', 'uneasy', 1520],
+    ['uneasy', 'danger', 800],
+    ['danger', 'lastLife', 900],
+    ['danger', 'uneasy', 360],
+  ] as const)('change from %s to %s in %i ms (#236)', async (from, to, ms) => {
     jest.useFakeTimers();
-    holdAt(0);
-    const hook = await render(scene('calm', run(6)));
-    clear();
-    await hook.rerender(scene('uneasy', run(5), true));
-    expect(mounted('monkey')).toEqual(['calm', 'uneasy']);
-    // Arriving from beside the bomb.
-    expect(hasShift(288 - 42, 0)).toBe(true);
-    await wait(MOTION.stageChangeMs);
-    expect(mounted('monkey')).toEqual(['uneasy']);
+    const hook = await render(scene(from, run(LIVES[from])));
+    await hook.rerender(scene(to, run(LIVES[to]), true));
+    await wait(ms - 1);
+    expect(mounted('hero')).toEqual(expect.arrayContaining([from, to]));
+    await wait(1);
+    expect(mounted('hero')).toEqual([to]);
   });
 
   it('are stills under reduce motion, and every change a 150 ms fade', async () => {

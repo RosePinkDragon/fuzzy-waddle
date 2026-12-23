@@ -1,6 +1,6 @@
 /**
  * #211: the run and challenge screens hold a lost word for its own category's time, and take no guess while
- * they do. Safar is listed as 1200 ms (#215), apart from the 900 ms of every other category.
+ * they do. Safar is listed as 2000 ms (#215, #236), apart from the 900 ms of every other category.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -96,7 +96,7 @@ describe('the hold before the result screen', () => {
     await wait(0);
     expect((await stored()).revision).toBe(lost.revision);
 
-    await wait(1199);
+    await wait(1999);
     expect(screen.getByTestId('game-screen')).toBeTruthy();
     expect(screen.queryByTestId('flop-screen')).toBeNull();
     await wait(1);
@@ -104,7 +104,7 @@ describe('the hold before the result screen', () => {
   });
 
   it.each([
-    ['safar', 1200],
+    ['safar', 2000],
     ['filmy', 900],
   ] as const)('holds a lost %s challenge for %i ms', async (category, ms) => {
     const word = ALL_WORDS.find((w) => w.category === category && w.difficulty === 'easy')!;

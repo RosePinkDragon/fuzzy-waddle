@@ -1,4 +1,5 @@
 /** #225: what the lost-word screens hand to Tyohar's picture and line. */
+import { flopDelayMs } from '@/game/config';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import ChallengeRoute from '@/app/c/[wordId]';
@@ -54,7 +55,7 @@ describe('a lost Tyohar challenge', () => {
     for (const l of wrong.slice(0, 4)) await fireEvent.press(screen.getByTestId(`key-${l}`));
     jest.useFakeTimers();
     await fireEvent.press(screen.getByTestId(`key-${wrong[4]}`));
-    await act(async () => void jest.advanceTimersByTime(1200));
+    await act(async () => void jest.advanceTimersByTime(flopDelayMs('tyohar')));
     expect(screen.getByTestId('challenge-result')).toBeTruthy();
     expect([bowls('diya-used'), bowls('diya-locked')]).toEqual([5, 4]);
   });

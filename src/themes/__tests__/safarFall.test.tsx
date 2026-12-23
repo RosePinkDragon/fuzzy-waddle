@@ -16,8 +16,8 @@ import { GameView } from '@/screens/GameView';
 import * as reanimated from '../../../__mocks__/react-native-reanimated';
 import { animatedPropsResults, animatedPropsUpdaters, cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 
-import { MOTION } from '../motion';
-import { poseOf, Tracked } from '../scenes/hero/tracks';
+import { MOTION, SAFAR_FALL_TIMES } from '../motion';
+import { poseOf, Tracked, warpAt, warpTracks } from '../scenes/hero/tracks';
 import { Still } from '../scenes/move';
 import * as P from '../scenes/ported';
 import { FALL_LAYERS, SafarFail, type Layer } from '../scenes/safar/SafarFail';
@@ -153,16 +153,30 @@ function expectSame(got: Shape[], want: Shape[]) {
 const layers = Object.entries(FALL_LAYERS) as [Slot, Layer][];
 const tracksOf = (slot: Slot): Layer['tracks'] => FALL_LAYERS[slot].tracks;
 
-/** The fall as it stands `t` ms in: every layer at its tracks' poses, in drawing order. */
+/**
+ * The fall as the storyboard has it `t` ms in: every layer at its tracks' poses, in drawing order, with the keys
+ * moved back to the storyboard's clock (#236). The sheet's table stretches every part of it, so none is lost.
+ */
 const layersAt = (t: number) => (
   <Svg>
     {layers.map(([slot, { Art, tracks }]) => (
-      <Tracked key={slot} Art={Art} tracks={tracks} time={t} from={0} to={2} ms={FALL_MS} Still={Still} />
+      <Tracked
+        key={slot}
+        Art={Art}
+        tracks={warpTracks(tracks, SAFAR_FALL_TIMES.map(([old, now]) => [now, old] as const))}
+        time={t}
+        from={0}
+        to={2}
+        ms={FALL_MS}
+        Still={Still}
+      />
     ))}
   </Svg>
 );
 
+/** The storyboard's times. Each is shown at its new time, `W(t)` (#236). */
 const FRAMES = [0, 130, 320, 620, 990, 1200];
+const W = (t: number) => warpAt(SAFAR_FALL_TIMES, t);
 /** Parts of a storyboard frame that the stages' valley and clouds draw, not the fall. */
 const BEHIND = ['backdrop', 'valley', 'lowcloud'];
 /** The flags and posts are the stages' own, drawn between the fall's layers. */
@@ -175,7 +189,7 @@ describe('the fall, frame by frame', () => {
 
   it('is as long as the storyboard', () => {
     expect(FRAMES.map((_, i) => frames[i].label.startsWith(`Safar fail frame at ${FRAMES[i]} ms:`))).toEqual(FRAMES.map(() => true));
-    expect(FRAMES[FRAMES.length - 1]).toBe(FALL_MS);
+    expect(W(FRAMES[FRAMES.length - 1])).toBe(FALL_MS);
     for (const [, { tracks }] of layers) {
       for (const track of Object.values(tracks)) {
         const stops = 'keys' in track ? [track.keys.map(([at]) => at)] : Object.values(track.channels).map((c) => c.map(([at]) => at));
@@ -221,6 +235,15 @@ interface Recorded {
 const animations = () => sharedValueSets.filter((v): v is Recorded => typeof v === 'object');
 
 describe('the fall as it plays', () => {
+  // design/source/SlowerScenes.md (#236): its moments, at their new times.
+  it('keeps the sheet\'s moments: eyes shut at 802, the bag caught at 1172, dust from 1380 and the ghost from 1480', () => {
+    const on = (slot: Slot, name: string, t: number) => poseOf(tracksOf(slot)[name], t).o;
+    expect([on('heroRun', 'hero', 801), on('heroDrop', 'hero', 801), on('heroRun', 'hero', 802), on('heroDrop', 'hero', 802)]).toEqual([1, 0, 0, 1]);
+    expect([on('bagFly', 'bag', 1171), on('bagCaught', 'bag', 1172)]).toEqual([1, 1]);
+    expect([on('dust', 'dust', 1380), on('dust', 'dust', 1500) > 0, on('dust', 'dust', 1673)]).toEqual([0, true, 0]);
+    expect([on('ghost', 'ghost', 1479), on('ghost', 'ghost', 1480), poseOf(tracksOf('ghost').ghost, 2000).y]).toEqual([0, 1, 0]);
+  });
+
   it('runs once, over the whole Safar hold, on the same valley and train', async () => {
     const hook = await render(scene('lastLife'));
     clear();
@@ -279,7 +302,7 @@ describe('the fall as it plays', () => {
       expect([t, shown(['railHeld', 'railSnapped', 'railHanging'], t)]).toEqual([t, 1]);
       expect([t, shown(['heroHang', 'bagFly', 'bagCaught'], t)]).toEqual([t, 1]);
       const hero = (['heroHang', 'heroRun', 'heroDrop'] as const).filter((slot) => poseOf(tracksOf(slot).hero, t).o === 1);
-      expect([t, hero.length]).toEqual([t, t < 770 ? 1 : 0]);
+      expect([t, hero.length]).toEqual([t, t < W(770) ? 1 : 0]);
     }
   });
 
@@ -299,7 +322,7 @@ describe('the fall as it plays', () => {
   it('drops him straight: once he is falling only his height changes, and only downwards', () => {
     const { hero } = tracksOf('heroDrop');
     let y = -Infinity;
-    for (let t = 420; t < 770; t += 10) {
+    for (let t = W(420); t < W(770); t += 10) {
       const pose = poseOf(hero, t);
       expect(pose.x).toBe(0);
       expect(Math.abs(pose.r)).toBeLessThanOrEqual(3);
@@ -307,7 +330,7 @@ describe('the fall as it plays', () => {
       y = pose.y;
     }
     // His raised hands, at 114, end below the scene's 200.
-    expect(114 + poseOf(hero, 770).y).toBeGreaterThan(200);
+    expect(114 + poseOf(hero, W(770)).y).toBeGreaterThan(200);
   });
 
   it('under reduce motion holds the first frame, then fades to the last, following no track', async () => {

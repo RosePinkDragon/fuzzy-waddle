@@ -1,17 +1,18 @@
 /**
- * Safar's win (#217): he gets home over `winBeatMs`, inside the solved pause, on the frame player. From the
+ * Safar's win (#217): he gets home over `safarWinBeatMs`, inside the solved pause, on the frame player. From the
  * stage he was in he runs, leaps and knee-slides onto land; from the last life the bridge mends first. The
  * goat stays on his cliff, the friends hop along and fireworks burst. The numbers are those of
- * design/source/SafarUndoWin.tracks.js, which a test holds them to. Nothing is scaled. A word that was
+ * design/source/SafarUndoWin.tracks.js, which a test holds them to, moved to the longer beat by
+ * `SAFAR_WIN_TIMES` (#236); the fireworks have times of their own. Nothing is scaled. A word that was
  * already solved shows the end, still, and reduce motion fades to it.
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { MOTION, SAFAR_WIN_BEAT, SAFAR_WIN_LAST_LIFE_BEAT } from '@/themes/motion';
+import { MOTION, SAFAR_WIN_BEAT, SAFAR_WIN_LAST_LIFE_BEAT, SAFAR_WIN_TIMES } from '@/themes/motion';
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
 import type { Drawn } from '../hero/stages';
-import { inTrack, poseOf, type Key, type Track } from '../hero/tracks';
+import { inTrack, poseOf, warpTracks, type Key, type Track } from '../hero/tracks';
 import { Still, type MoveProps, type SceneMove } from '../move';
 import * as P from '../ported';
 import { CHIN, GLOW, HIPS, NECK, onBridge, PLANKS, risingPlanks, RUMP, spit, wreck, type Stills } from './SafarUndo';
@@ -73,19 +74,21 @@ const kick = (at: number, x: number, y: number, r: number): Track => ({
 });
 
 /** How long each picture of a firework shows. */
-const FLIP_MS = 80;
+const FLIP_MS = 130;
 /** When each firework bursts, and how many pictures it has. The last picture of the second and third stays. */
 const FIREWORKS = [
-  { at: 400, pictures: 8 },
-  { at: 540, pictures: 7 },
-  { at: 680, pictures: 5 },
+  { at: 1000, pictures: 8 },
+  { at: 1400, pictures: 7 },
+  { at: 1800, pictures: 5 },
 ];
+/** How long a rocket climbs before its burst. */
+const CLIMB_MS = 400;
 
 /** A rocket climbs, and its burst is a flipbook: one picture after another. */
 function firework({ at, pictures }: (typeof FIREWORKS)[number], i: number): Record<string, Track> {
   const n = i + 1;
   const tracks: Record<string, Track> = {
-    [`rocket${n}`]: { keys: [[at - 200, { y: 70, o: 0 }], [at - 200, { y: 70 }], [at, {}, 'out'], [at, { o: 0 }]] },
+    [`rocket${n}`]: { keys: [[at - CLIMB_MS, { y: 70, o: 0 }], [at - CLIMB_MS, { y: 70 }], [at, {}, 'out'], [at, { o: 0 }]] },
   };
   for (let p = 0; p < pictures; p++) {
     const from = at + p * FLIP_MS;
@@ -101,8 +104,11 @@ const petal = (at: number, x: number): Track => ({
   keys: [[at, { y: -34, o: 0 }], [at + 80, { x, y: -26 }], [at + 200, { x: -x, y: -14 }], [1100, {}]],
 });
 
-/** Keyed by the art's `data-move` names, and `bridge`, `tint` and `glow` for whole slots. */
-export function winTracks(from: Drawn): Record<string, Track> {
+/** Keyed by the art's `data-move` names, and `bridge`, `tint` and `glow` for whole slots. As played. */
+export const winTracks = (from: Drawn): Record<string, Track> => ({ ...warpTracks(drawnTracks(from), SAFAR_WIN_TIMES), ...FIREWORK_TRACKS });
+
+/** All but the fireworks, on the tracks file's 1100ms clock. */
+function drawnTracks(from: Drawn): Record<string, Track> {
   const last = from === 'lastLife';
   const [hx, hy] = HIPS[from];
   // He is pulled free in danger, and crouches to push off in calm and uneasy.
@@ -176,7 +182,6 @@ export function winTracks(from: Drawn): Record<string, Track> {
     palA: cheer(0, 28, -6),
     palB: cheer(35, 15, -3),
     palC: cheer(70, 8, -8),
-    ...FIREWORK_TRACKS,
     petals1: petal(640, 3),
     petals2: petal(680, -3),
     petals3: petal(720, 3),
@@ -232,7 +237,7 @@ function Fireworks({ Move = Still }: MoveProps) {
     return () => flips.forEach(clearTimeout);
   }, [playing]);
   return (
-    <OnShow.Provider value={{ names: onShowAt(playing ? ms : MOTION.winBeatMs), Move }}>
+    <OnShow.Provider value={{ names: onShowAt(playing ? ms : MOTION.safarWinBeatMs), Move }}>
       <P.SafarPartyFireworksScene Move={Picture} />
     </OnShow.Provider>
   );
@@ -307,10 +312,12 @@ function winBeat(stills: Stills, from: Drawn): FrameBeat<Frame, Slot> {
     },
     tracks: {
       ...winTracks(from),
-      after: { keys: [[0, { o: 0 }], [gone, {}, 'step']] },
-      landed: { keys: [[0, { o: 0 }], [190, {}, 'step']] },
+      ...warpTracks<Track>(
+        { after: { keys: [[0, { o: 0 }], [gone, {}, 'step']] }, landed: { keys: [[0, { o: 0 }], [190, {}, 'step']] } },
+        SAFAR_WIN_TIMES,
+      ),
     },
-    ms: MOTION.winBeatMs,
+    ms: MOTION.safarWinBeatMs,
     // Under reduce motion nothing holds: the stage fades straight to the last frame.
     holdMs: 0,
     Move: Still,
