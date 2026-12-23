@@ -12,7 +12,7 @@ import { lifeMarks } from '@/game/difficulty';
 import { applyPowerUp, REVEAL } from '@/game/powerUps';
 import { beginWord, continueRun, guess, startRun, type RunState } from '@/game/run';
 import { GameView } from '@/screens/GameView';
-import { cancelled, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
+import { cancelled, derivedUpdaters, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 import { splitParts } from '../../../scripts/lib/portScenes';
 
 import { MOTION } from '../motion';
@@ -95,6 +95,7 @@ beforeEach(() => {
   mockClock.at = undefined;
   sharedValueSets.length = 0;
   cancelled.length = 0;
+  derivedUpdaters.length = 0;
   jest.useFakeTimers();
 });
 afterEach(() => {
@@ -131,6 +132,19 @@ describe("Tyohar's win on the game screen", () => {
     // The launchers start afresh.
     expect(launchers()).toEqual(['0', '1']);
     expect((sharedValueSets as Set[]).filter((v) => typeof v === 'object' && 'callback' in v!)).toHaveLength(2);
+  });
+
+  it('stops both launchers as the word is solved, so only the five bursts go up', async () => {
+    const hook = await render(view(FROM.uneasy));
+    type Clock = { get: () => unknown; set: (frame: number) => void };
+    const clocks = (derivedUpdaters as { __closure: object }[]).flatMap((update) =>
+      (Object.values(update.__closure) as Clock[]).filter((v) => (v?.get?.() as Set | undefined)?.kind === 'timing'),
+    );
+    expect(clocks).toHaveLength(2);
+    // Both waiting for their next rocket.
+    clocks.forEach((at) => at.set(-20));
+    await hook.rerender(view(solve(FROM.uneasy)));
+    expect(clocks.map((at) => at.get())).toEqual([-13, -13]);
   });
 
   it('plays for Phuljhadi solving a word with no wrong guess', async () => {
@@ -215,7 +229,10 @@ describe("Tyohar's win on the game screen", () => {
     expect(win()).not.toContain('ropes');
     expect([launchers(), bursts()]).toEqual([[], []]);
     expect(tree()).toContain('firework-won');
+    // The start is kept a moment past the fade, for a clock that runs behind.
     await play(MOTION.reducedFadeMs);
+    expect(win()).toContain('heroTied');
+    await play(MOTION.winUnmountLagMs);
     expect(win()).toEqual(ENDS);
     const mounted = shapes();
     await play();
@@ -223,7 +240,7 @@ describe("Tyohar's win on the game screen", () => {
   });
 
   // Android draws every mounted shape each frame, the hidden ones too.
-  it.each(STAGES)('from %s redraws no more than 130 shapes, and 95 as it ends', async (from) => {
+  it.each(STAGES)('from %s redraws no more than 135 shapes, and 95 as it ends', async (from) => {
     const hook = await render(view(FROM[from]));
     await hook.rerender(view(solve(FROM[from])));
     // The game art alone: the backdrop and the fireworks have their own layers.
@@ -233,7 +250,7 @@ describe("Tyohar's win on the game screen", () => {
       await wait(10);
       most = Math.max(most, scene());
     }
-    expect(most).toBeLessThanOrEqual(130);
+    expect(most).toBeLessThanOrEqual(135);
     expect(scene()).toBeGreaterThan(70);
     expect(scene()).toBeLessThanOrEqual(95);
   });
@@ -275,6 +292,54 @@ const frameOf = (label: string) => {
   return splitParts(body).parts as Record<string, string>;
 };
 const LIVE = ['backdrop', 'sky', 'fireworks', 'lamps', 'street', 'string', 'diyas'];
+
+/** Draws `from` solved with the timers at `timer` ms and the animation clock at `clock` ms. */
+async function at(from: Drawn, timer: number, clock = timer) {
+  mockClock.at = 0;
+  const hook = await render(art(from, false));
+  mockClock.at = clock / MOTION.winBeatMs;
+  await hook.rerender(art(from, true));
+  await play(timer);
+  await hook.rerender(art(from, true, 1));
+  return hook;
+}
+
+/** The win's pictures that show something, by name. */
+const onShow = () =>
+  casts(screen.toJSON())
+    .filter((cast) => visible(cast).length > 0)
+    .map((cast) => /^tyohar-win-(\w+)-cast$/.exec((cast as { props: { testID: string } }).props.testID)![1]);
+
+describe('the win with the clock behind the timers', () => {
+  // A timer fires on time, but the animation clock starts a frame or more late. Sampled around the snap and
+  // the landing.
+  it.each(STAGES)('always shows him from %s, as he snaps free and as he lands', async (from) => {
+    const late = from === 'lastLife' ? 60 : 0;
+    for (const change of [160, 520]) {
+      for (let ms = change + late; ms <= change + late + 60; ms += 10) {
+        const hook = await at(from, ms, ms - 50);
+        expect([ms, onShow().filter((name) => name.startsWith('hero'))]).toEqual([ms, [expect.any(String)]]);
+        await hook.unmount();
+        jest.clearAllTimers();
+      }
+    }
+  });
+
+  it.each([
+    ['uneasy', 380, false],
+    ['lastLife', 440, false],
+    ['uneasy', 40, true],
+  ] as const)('never draws the open bomb\'s shadow over the bomb, from %s at %i ms (reduce motion %s)', async (from, ms, reduced) => {
+    mockReduced = reduced;
+    await at(from, ms);
+    const drawnShapes = visible(casts(screen.toJSON())).map((s) => s.what);
+    const bomb = drawnShapes.indexOf('    232 154 25  ');
+    const shadows = drawnShapes.flatMap((what, i) => (what === '    232 179  31 3.6' ? [i] : []));
+    expect(bomb).toBeGreaterThan(-1);
+    expect(shadows.length).toBeGreaterThan(0);
+    expect(Math.max(...shadows)).toBeLessThan(bomb);
+  });
+});
 
 describe('the win as designed', () => {
   const approved = JSON.parse(/<!-- motion values\s*([\s\S]*?)-->/.exec(source('TyoharStageMotion'))![1]);
@@ -327,12 +392,7 @@ describe('the win as designed', () => {
     ['lastLife', 'Tyohar last-life win frame at 270 ms', 270],
     ['lastLife', 'Tyohar last-life win frame at 1000 ms', 1000],
   ] as const)('from %s is the "%s", shape for shape', async (from, label, ms) => {
-    mockClock.at = 0;
-    const hook = await render(art(from, false));
-    mockClock.at = ms / MOTION.winBeatMs;
-    await hook.rerender(art(from, true));
-    await play(ms);
-    await hook.rerender(art(from, true, 1));
+    await at(from, ms);
     const want = shapesOf(
       Object.entries(frameOf(label))
         .filter(([part]) => !LIVE.includes(part))

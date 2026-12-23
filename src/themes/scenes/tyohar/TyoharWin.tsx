@@ -134,8 +134,9 @@ const SLOTS = [
   'fuse',
   'monkeyBefore',
   'monkeyJump',
-  'bomb',
+  // Under the bomb: it comes on a moment before the bomb is gone, and must not cover it.
   'shadow',
+  'bomb',
   'anaar',
   'petals',
   'shell',
@@ -196,12 +197,11 @@ function winBeat(stills: UndoStills, from: Drawn) {
     const gone = picture.after ? windowOf(tracks[picture.after])[1] : 0;
     const start = windows.length ? Math.min(...windows.map(([a]) => a)) : gone;
     const end = windows.length ? Math.max(...windows.map(([, b]) => b)) : Infinity;
-    return [{ slot, Art: picture.Art, from: Math.max(0, start - MOTION.winMountLeadMs), to: end }];
+    return [{ slot, Art: picture.Art, from: Math.max(0, start - MOTION.winMountLeadMs), to: end + MOTION.winUnmountLagMs }];
   });
   /** When what is mounted changes, and the end of the beat. */
-  const cuts = [...new Set([...cast.flatMap((p) => [p.from, p.to]), MOTION.winBeatMs])].filter(
-    (ms) => ms > 0 && ms <= MOTION.winBeatMs,
-  );
+  const end = MOTION.winBeatMs + MOTION.winUnmountLagMs;
+  const cuts = [...new Set([...cast.flatMap((p) => [p.from, p.to]), end])].filter((ms) => ms > 0 && ms <= end);
   return { tracks, cast, cuts };
 }
 
@@ -219,15 +219,15 @@ interface TyoharWinProps {
 export function TyoharWin({ stills, from, animate, reduced }: TyoharWinProps) {
   const [{ tracks, cast, cuts }] = useState(() => winBeat(stills, from));
   const [ms, setMs] = useState(0);
-  const length = reduced ? MOTION.reducedFadeMs : MOTION.winBeatMs;
+  const length = (reduced ? MOTION.reducedFadeMs : MOTION.winBeatMs) + MOTION.winUnmountLagMs;
   /** After it the end is drawn plain, so no settled move is left to be dropped. */
   const playing = animate && ms < length;
 
   useEffect(() => {
     if (!animate) return;
-    const timers = (reduced ? [MOTION.reducedFadeMs] : cuts).map((at) => setTimeout(() => setMs(at), at));
+    const timers = (reduced ? [length] : cuts).map((at) => setTimeout(() => setMs(at), at));
     return () => timers.forEach(clearTimeout);
-  }, [animate, reduced, cuts]);
+  }, [animate, reduced, length, cuts]);
 
   // Still: what the beat ends on. Reduced: what it starts and ends on, to fade between.
   const mounted = cast.filter((p) => {
