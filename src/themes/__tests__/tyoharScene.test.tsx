@@ -236,17 +236,6 @@ describe('the fuse and spark', () => {
     expect(flames()).toEqual([3, 4, 5, 6]);
   });
 
-  it('runs back and relights on an Undo, the fuse whole behind it at once', async () => {
-    jest.useFakeTimers();
-    const hook = await render(scene('uneasy', run(4), true));
-    clear();
-    await hook.rerender(scene('uneasy', run(5), true));
-    expect(d('fuse-unburnt')).toBe(fuseSplit(5).unburnt);
-    expect(flames()).toEqual([2, 3, 4, 5, 6]);
-    expect(new Set(timings().map((t) => t.duration))).toEqual(new Set([MOTION.reliefMs]));
-    expect(timings().map((t) => t.to)).toEqual(expect.arrayContaining([1, UNLIT - 5]));
-  });
-
   it('is simply right on a new word or a resumed run, with nothing replayed', async () => {
     const hook = await render(scene('danger', run(2)));
     expect(timings()).toEqual([]);

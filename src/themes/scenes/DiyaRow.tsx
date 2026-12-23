@@ -1,7 +1,7 @@
 /**
  * The diyas in the Tyohar game scene, one per mark of the lives sign (#223): lit for lives left, smoking for
  * lives lost, and faint for pre-locked marks. A run has seven spots and a challenge nine. A lost life's flame
- * fades out. Shapes, colours and the seven spots come from design/source/TyoharCalm.dc.html; bowls and smoke
+ * fades out; an Undo relights one at once (`tyohar/TyoharUndo`). Shapes, colours and the seven spots come from design/source/TyoharCalm.dc.html; bowls and smoke
  * are each one path, as there. It runs on the mohalla's clock (`tyohar/Mohalla`), except when `still` (#225).
  */
 import { G, Path } from 'react-native-svg';
@@ -39,11 +39,7 @@ interface DiyaRowProps {
 }
 
 export function DiyaRow({ marks, animate = false, reduced = false, still = false, part }: DiyaRowProps) {
-  const lit = (all: string) => all.split(',').filter((m) => m === 'live').length;
-  const { from, ms } = useStageChange(marks.join(), animate, (was, now) => {
-    if (reduced) return MOTION.reducedFadeMs;
-    return lit(now) > lit(was) ? MOTION.reliefMs : MOTION.stageChangeMs;
-  });
+  const { from, ms } = useStageChange(marks.join(), animate, () => (reduced ? MOTION.reducedFadeMs : MOTION.stageChangeMs));
   const before = from?.split(',');
   const clock = mohalla.useClock();
   const xs = marks.map((_, i) => diyaX(i, marks.length));
