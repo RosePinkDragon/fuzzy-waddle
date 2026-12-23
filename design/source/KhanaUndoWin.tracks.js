@@ -129,34 +129,36 @@ function winTracks(from) {
       ],
     },
     armKnob: { pivot: [199, 117], keys: [[0, {}], [land, { r: -10 }], [540, {}, 'inOut'], [620, { r: 5 }, 'out'], [760, {}, 'inOut']] },
-    // He serves: off with the lid, in with the ladle, out over the katori.
-    heroServe: { keys: [[0, { o: 0 }], [1000, {}, 'step'], [1700, { o: 0 }, 'step']] },
+    // He serves, and takes his time: off with the lid, in with the ladle, out over the katori.
+    heroServe: { keys: [[0, { o: 0 }], [1000, {}, 'step'], [1920, { o: 0 }, 'step']] },
     armLid: { pivot: [196, 115], keys: [[0, {}], [1000, { r: -72 }, 'step'], [1130, { r: -36 }, 'in'], [1270, {}, 'out'], [1300, { o: 0 }, 'step']] },
     armKatori: { keys: [[0, { o: 0 }], [1300, { y: 8 }, 'step'], [1400, {}, 'out']] },
-    armDip: { pivot: [196, 115], keys: [[0, {}], [1000, { r: -8 }, 'step'], [1270, { r: -8 }], [1360, { r: 4 }, 'in'], [1440, { r: -6 }, 'out'], [1441, { o: 0 }, 'step']] },
-    armPour: { pivot: [196, 115], keys: [[0, { o: 0 }], [1441, { r: -14 }, 'step'], [1520, {}, 'out']] },
-    pour: fade([[0, 0], [1500, 0], [1530, 1], [1640, 1], [1680, 0]]),
-    katoriDal: isOn(1560),
-    // Back to the middle in two small steps, a katori to the cat on the way.
+    armDip: {
+      pivot: [196, 115],
+      keys: [[0, {}], [1000, { r: -8 }, 'step'], [1270, { r: -8 }], [1410, { r: 4 }, 'inOut'], [1470, { r: 4 }], [1590, { r: -6 }, 'inOut'], [1591, { o: 0 }, 'step']],
+    },
+    armPour: { pivot: [196, 115], keys: [[0, { o: 0 }], [1591, { r: -14 }, 'step'], [1680, {}, 'out']] },
+    pour: fade([[0, 0], [1630, 0], [1660, 1], [1880, 1], [1910, 0]]),
+    katoriDal: isOn(1720),
+    // Back to the middle in two small steps, a katori to the cat on the way, and a laugh.
     heroEat: {
       keys: [
         [0, { o: 0 }],
-        [1700, { x: 38 }, 'step'],
-        [1780, { x: 28, y: -4 }, 'out'],
-        [1860, { x: 18 }, 'in'],
-        [1940, { x: 8, y: -4 }, 'out'],
-        [2020, {}, 'in'],
+        [1920, { x: 38 }, 'step'],
+        [2002, { x: 28, y: -4 }, 'out'],
+        [2085, { x: 18 }, 'in'],
+        [2168, { x: 8, y: -4 }, 'out'],
+        [2250, {}, 'in'],
+        [2325, { y: -2 }, 'out'],
+        [2400, {}, 'in'],
       ],
     },
-    armSip: { keys: [[0, {}], [1700, { y: 6 }], [2020, { y: 6 }], [2110, {}, 'out'], [2260, {}], [2261, { o: 0 }, 'step']] },
-    armBelly: isOn(2261),
-    ladleRest: isOn(2261),
-    catKatori: { keys: [[0, { o: 0 }], [1740, { x: 122, y: 18 }, 'step'], [1880, { x: 58, y: -16 }, 'out'], [2020, {}, 'in']] },
+    catKatori: { keys: [[0, { o: 0 }], [1930, { x: 122, y: 18 }, 'step'], [2090, { x: 58, y: -16 }, 'out'], [2250, {}, 'in']] },
     catBefore: isOff(960),
-    // The hiss is over: it sits up, hops for its share, and licks.
-    catWait: { keys: [[0, { o: 0 }], [960, {}, 'step'], [1740, {}], [1850, { y: -6 }, 'out'], [1960, {}, 'in'], [2020, { o: 0 }, 'step']] },
-    catEat: isOn(2020),
-    catEatHead: { pivot: [42, 97], keys: [[0, {}], [2020, { r: 10 }], [2120, { r: 24 }, 'inOut'], [2220, { r: 10 }, 'inOut'], [2310, { r: 24 }, 'inOut'], [2400, {}, 'inOut']] },
+    // The hiss is over: it sits up, hops for its share, and licks once.
+    catWait: { keys: [[0, { o: 0 }], [960, {}, 'step'], [1930, {}], [2050, { y: -6 }, 'out'], [2170, {}, 'in'], [2250, { o: 0 }, 'step']] },
+    catEat: isOn(2250),
+    catEatHead: { pivot: [42, 97], keys: [[0, {}], [2250, { r: 6 }], [2320, { r: 24 }, 'inOut'], [2400, {}, 'inOut']] },
   };
 }
 
