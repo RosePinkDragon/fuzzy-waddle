@@ -23,6 +23,8 @@ export const MOTION = Object.freeze({
   safarFailBeatMs: 2000,
   /** Tyohar's blast (#225), which `flopDelayMs('tyohar')` must hold for. */
   tyoharFailBeatMs: 2000,
+  /** Khana's cooker blast (#249), which `flopDelayMs('khana')` must hold for. */
+  khanaFailBeatMs: 2000,
   /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
   tyoharFailBangMs: 320,
   /** By now the last sparks of a burst already in the sky are gone (#225). */

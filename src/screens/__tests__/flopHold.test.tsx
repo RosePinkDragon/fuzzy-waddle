@@ -1,6 +1,6 @@
 /**
  * #211: the run and challenge screens hold a lost word for its own category's time, and take no guess while
- * they do. Safar is listed as 2000 ms (#215, #236), and Cricket and Filmy as 1200 ms (#239).
+ * they do. Safar (#215, #236) and Khana (#249) are listed as 2000 ms, and Cricket and Filmy as 1200 ms (#239).
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -107,7 +107,7 @@ describe('the hold before the result screen', () => {
     ['safar', 2000],
     ['filmy', 1200],
     ['cricket', 1200],
-    ['khana', 900],
+    ['khana', 2000],
   ] as const)('holds a lost %s challenge for %i ms', async (category, ms) => {
     const word = ALL_WORDS.find((w) => w.category === category && w.difficulty === 'easy')!;
     mockParams = { wordId: word.id };
