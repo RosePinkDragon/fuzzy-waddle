@@ -71,8 +71,8 @@ export interface SceneProps {
 /** A lost word's scene gets the same counts as the game it ended, and its lives for art that shows them (#225). */
 export type LoseSceneProps = Pick<SceneProps, 'facts'> & Partial<Pick<SceneProps, 'marks'>>;
 
-/** What the sky is told, for a show that ends with the fail beat (#225). Absent off the game screen. */
-export type SkyProps = Partial<Pick<SceneProps, 'stage' | 'animate'>>;
+/** What the sky is told, for a show that ends with the fail beat (#225) or a solved word (#227). Absent off the game screen. */
+export type SkyProps = Partial<Pick<SceneProps, 'stage' | 'animate' | 'facts' | 'moment'>>;
 
 export interface ThemeScenes {
   /** Drawn at 366x200. */

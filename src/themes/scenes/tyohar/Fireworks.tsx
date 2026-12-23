@@ -7,8 +7,11 @@
  *
  * The bomb's bang ends the show (#225): nothing more goes up, a climbing rocket goes out, and bursts already in
  * the sky are cut short. A run that was already lost has no fireworks at all.
+ *
+ * A solved word (#227) ends the show the same way and sends up five bursts of its own, once each. A word that
+ * was already solved shows them still, as they stand at the end, and reduce motion fades to that picture.
  */
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -37,6 +40,7 @@ import {
   rocketY,
   SITES,
   STILL_BURSTS,
+  WIN_BURSTS,
 } from './fireworks';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -134,23 +138,8 @@ function putOut(at: SharedValue<number>, kind: number) {
   );
 }
 
-function Launcher({ id, sites, kind: first, waitMs, bang }: (typeof LAUNCHERS)[number] & { bang: boolean }) {
-  const at = useSharedValue(IDLE);
-  const kind = useSharedValue(first);
-  const site = useSharedValue(-1);
-
-  useEffect(() => {
-    launch({ at, kind, site }, waitMs);
-    return () => {
-      cancelAnimation(at);
-      at.set(IDLE);
-    };
-  }, [at, kind, site, waitMs]);
-
-  useEffect(() => {
-    if (bang) putOut(at, kind.get());
-  }, [bang, at, kind]);
-
+/** Draws what a show's frame number says, at its spot. */
+function Flipbook({ at, kind, site, sites, testID }: Show & { sites: readonly (readonly [number, number])[]; testID: string }) {
   // A whole number, so what reads it runs once a frame, and not at all through a gap.
   const frame = useDerivedValue(() => Math.max(Math.floor(at.get()), IDLE));
   const shot = useDerivedValue(() => FLIPBOOKS[kind.get()][frame.get() + ROCKET_FRAMES] ?? NOTHING);
@@ -166,7 +155,7 @@ function Launcher({ id, sites, kind: first, waitMs, bang }: (typeof LAUNCHERS)[n
   ];
 
   return (
-    <AnimatedG animatedProps={place} testID={`firework-${id}`}>
+    <AnimatedG animatedProps={place} testID={testID}>
       {paths.map((animatedProps, i) => (
         <AnimatedPath key={i} animatedProps={animatedProps} />
       ))}
@@ -174,39 +163,123 @@ function Launcher({ id, sites, kind: first, waitMs, bang }: (typeof LAUNCHERS)[n
   );
 }
 
-function Stills() {
-  return STILL_BURSTS.map(({ kind, x, y, frame }) => (
-    <G key={kind} transform={`translate(${x} ${y})`}>
-      {burstFrame(kind, frame).map((d, i) => d !== '' && <Path key={i} d={d} fill={KINDS[kind].colors[i]} />)}
-    </G>
-  ));
+function Launcher({ id, sites, kind: first, waitMs, out }: (typeof LAUNCHERS)[number] & { out: boolean }) {
+  const at = useSharedValue(IDLE);
+  const kind = useSharedValue(first);
+  const site = useSharedValue(-1);
+
+  useEffect(() => {
+    launch({ at, kind, site }, waitMs);
+    return () => {
+      cancelAnimation(at);
+      at.set(IDLE);
+    };
+  }, [at, kind, site, waitMs]);
+
+  useEffect(() => {
+    if (out) putOut(at, kind.get());
+  }, [out, at, kind]);
+
+  return <Flipbook at={at} kind={kind} site={site} sites={sites} testID={`firework-${id}`} />;
 }
 
-/** Under reduce motion the stills go as the blast's picture does: after its hold, in one short fade. */
-function GoingOut() {
-  const paint = useSharedValue(1);
+/** One of the win's bursts: its rocket is on the way up as the word is solved, and it bursts once. */
+function WinShot({ kind: which, x, y, atMs }: (typeof WIN_BURSTS)[number]) {
+  const at = useSharedValue(IDLE);
+  const kind = useSharedValue<number>(which);
+  const site = useSharedValue(0);
+
   useEffect(() => {
-    paint.set(
-      withDelay(MOTION.failHoldReducedMs, withTiming(0, { duration: MOTION.reducedFadeMs, ...LINEAR }), ReduceMotion.Never),
-    );
-  }, [paint]);
+    const end = KINDS[which].frames;
+    at.set(-atMs / FRAME_MS);
+    at.set(withTiming(end, { duration: atMs + end * FRAME_MS, ...LINEAR }));
+    return () => cancelAnimation(at);
+  }, [at, which, atMs]);
+
+  return <Flipbook at={at} kind={kind} site={site} sites={[[x, y]]} testID={`firework-win-${atMs}`} />;
+}
+
+function Burst({ kind, x, y, frame }: { kind: number; x: number; y: number; frame: number }) {
+  return (
+    <G transform={`translate(${x} ${y})`}>
+      {burstFrame(kind, frame).map((d, i) => d !== '' && <Path key={i} d={d} fill={KINDS[kind].colors[i]} />)}
+    </G>
+  );
+}
+
+const Stills = () => STILL_BURSTS.map((burst) => <Burst key={burst.kind} {...burst} />);
+
+/** The win's bursts as they stand when its beat ends. */
+const WonStills = () =>
+  WIN_BURSTS.map(({ atMs, ...burst }) => (
+    <Burst key={atMs} {...burst} frame={Math.floor((MOTION.winBeatMs - atMs) / FRAME_MS)} />
+  ));
+
+/** Still art that fades once, from one opacity to another, under reduce motion. */
+function Fade({ from, to, delayMs = 0, testID, children }: { from: number; to: number; delayMs?: number; testID: string; children: ReactNode }) {
+  const paint = useSharedValue(from);
+  useEffect(() => {
+    paint.set(withDelay(delayMs, withTiming(to, { duration: MOTION.reducedFadeMs, ...LINEAR }), ReduceMotion.Never));
+  }, [paint, to, delayMs]);
   const animatedProps = useAnimatedProps(() => groupProps(matrixOf(0, 0, 0, 1, [0, 0]), 1, paint.get()));
   return (
-    <AnimatedG {...INHERITED} animatedProps={animatedProps} testID="firework-stills">
-      <Stills />
+    <AnimatedG {...INHERITED} animatedProps={animatedProps} testID={testID}>
+      {children}
     </AnimatedG>
   );
 }
 
-/** The show takes nothing from the game but its end, so a guess, a stage change or an Undo leaves it running. */
+/** Counts the solved words that are over, so the launchers start afresh after each. */
+function useRound(solved: boolean): number {
+  const [seen, setSeen] = useState({ solved, round: 0 });
+  if (seen.solved !== solved) setSeen({ solved, round: seen.round + (solved ? 0 : 1) });
+  return seen.round;
+}
+
+/** The show takes nothing from the game but its ends, so a guess, a stage change or an Undo leaves it running. */
 export const TyoharSky = memo(
-  function TyoharSky({ stage, animate }: SkyProps) {
+  function TyoharSky({ stage, animate, facts, moment }: SkyProps) {
     const reduced = useReduceMotion();
     const bang = stage === 'out';
+    const solved = !!facts?.solved;
+    // It was solved while on screen, so the win plays.
+    const won = !!moment?.solvedFrom;
+    const round = useRound(solved);
     // A run that was already lost: the lights are out.
     if (bang && !animate) return null;
-    if (reduced) return bang ? <GoingOut /> : <Stills />;
-    return LAUNCHERS.map((launcher) => <Launcher key={launcher.id} {...launcher} bang={bang} />);
+    if (solved && !won) return <WonStills />;
+    if (reduced) {
+      // The blast's picture holds, then fades in, and the stills go as it does.
+      if (bang) {
+        return (
+          <Fade from={1} to={0} delayMs={MOTION.failHoldReducedMs} testID="firework-stills">
+            <Stills />
+          </Fade>
+        );
+      }
+      if (!solved) return <Stills />;
+      return (
+        <>
+          <Fade from={1} to={0} testID="firework-stills">
+            <Stills />
+          </Fade>
+          <Fade from={0} to={1} testID="firework-won">
+            <WonStills />
+          </Fade>
+        </>
+      );
+    }
+    return (
+      <>
+        {LAUNCHERS.map((launcher) => (
+          <Launcher key={`${round}-${launcher.id}`} {...launcher} out={bang || solved} />
+        ))}
+        {solved && WIN_BURSTS.map((burst) => <WinShot key={burst.atMs} {...burst} />)}
+      </>
+    );
   },
-  (was, next) => (was.stage === 'out') === (next.stage === 'out'),
+  (was, next) =>
+    (was.stage === 'out') === (next.stage === 'out') &&
+    !!was.facts?.solved === !!next.facts?.solved &&
+    !!was.moment?.solvedFrom === !!next.moment?.solvedFrom,
 );

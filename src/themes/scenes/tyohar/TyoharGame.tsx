@@ -3,10 +3,13 @@
  * stage's monkey and hero from the ported mockups. Each stage loops steadily and a stage change plays between
  * two of them (design/source/TyoharStageMotion). The shared stage player draws it, over the mohalla's own clock
  * (`Mohalla`). The diyas, fuse and spark follow every life, not only the stage. At `out` the blast plays in the
- * stages' place (`TyoharFail`), and an Undo relights a diya (`TyoharUndo`, #226).
+ * stages' place (`TyoharFail`), an Undo relights a diya (`TyoharUndo`, #226), and a solved word frees him
+ * (`TyoharWin`, #227).
  */
 import { createContext, memo, useContext, useState, type ComponentType } from 'react';
 
+import { rescue } from '@/copy/strings';
+import type { SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
 import type { LifeMark } from '@/game/difficulty';
 import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
@@ -23,6 +26,7 @@ import { Fuse, FuseContext, Spark, sparkPlace, UNLIT } from './Fuse';
 import { mohalla } from './Mohalla';
 import { TyoharFail } from './TyoharFail';
 import { Flare, TyoharUndo } from './TyoharUndo';
+import { TyoharWin } from './TyoharWin';
 
 type Slot = 'tint' | 'monkey' | 'bomb' | 'hero' | 'effects' | 'spark';
 type Point = readonly [number, number];
@@ -169,7 +173,8 @@ const TYOHAR: StagedScene<Slot> = {
 };
 
 /** What the scene is called to screen readers. */
-export function tyoharGameLabel(stage: DangerStage): string {
+export function tyoharGameLabel(stage: DangerStage, facts?: SceneFacts): string {
+  if (facts?.solved) return rescue.freePicture;
   return stage === 'out' ? P.TyoharFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
@@ -220,12 +225,19 @@ function Fallen({ animate, reduced }: { animate: boolean; reduced: boolean }) {
   return <TyoharFail marks={useContext(DiyaContext).marks} animate={animate} reduced={reduced} />;
 }
 
+interface ArtProps extends Pick<SceneProps, 'stage' | 'animate'> {
+  back: StepBack | null;
+  solved: boolean;
+  /** It was solved while on screen, so the win plays. */
+  won: boolean;
+}
+
 /**
- * Only the stage and an Undo that steps it back change the picture, and `animate` matters only as the stage
- * does, so a guess that keeps the stage doesn't re-render the art.
+ * Only the stage, an Undo that steps it back and a solve change the picture, and `animate` matters only as the
+ * stage does, so a guess that keeps the stage doesn't re-render the art.
  */
 const TyoharArt = memo(
-  function TyoharArt({ stage, animate, back }: Pick<SceneProps, 'stage' | 'animate'> & { back: StepBack | null }) {
+  function TyoharArt({ stage, animate, back, solved, won }: ArtProps) {
     const reduced = useReduceMotion();
     return (
       <mohalla.Clock running={!reduced}>
@@ -238,7 +250,9 @@ const TyoharArt = memo(
             <P.TyoharCalmStreetScene Move={mohalla.Move} />
             <P.TyoharCalmStringScene Move={mohalla.Move} />
             <Diyas />
-            {back ? (
+            {solved ? (
+              <TyoharWin stills={STILLS} from={drawn(stage)} animate={won} reduced={reduced} />
+            ) : back ? (
               <TyoharUndo key={back.n} stills={STILLS} from={back.from} to={drawn(stage)} />
             ) : (
               <TyoharStages shown={stage} animate={animate} reduced={reduced} />
@@ -248,7 +262,7 @@ const TyoharArt = memo(
       </mohalla.Clock>
     );
   },
-  (was, next) => was.stage === next.stage && was.back?.n === next.back?.n,
+  (was, next) => was.stage === next.stage && was.back?.n === next.back?.n && was.solved === next.solved && was.won === next.won,
 );
 
 const livesIn = (marks: LifeMark[]) => marks.filter((m) => m === 'live').length;
@@ -301,7 +315,7 @@ export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps)
   return (
     <DiyaContext.Provider value={diyas}>
       <FuseContext.Provider value={{ burntTo, lit, from, ms: change.ms, reduced }}>
-        <TyoharArt stage={stage} animate={live} back={back} />
+        <TyoharArt stage={stage} animate={live} back={back} solved={!!facts?.solved} won={!!moment?.solvedFrom} />
       </FuseContext.Provider>
     </DiyaContext.Provider>
   );

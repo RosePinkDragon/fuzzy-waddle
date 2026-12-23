@@ -121,6 +121,11 @@ function SparkAt({ k, from, ms, Move }: { k: number; from: number | null; ms: nu
   );
 }
 
+/** The spark at its place with nothing running or fading it, for a beat that fades it itself (#227). */
+export function RestingSpark({ Move = Still }: MoveProps) {
+  return <SparkAt k={UNLIT - useContext(FuseContext).lit} from={null} ms={0} Move={Move} />;
+}
+
 /** The spark as a part of the stage player, so it takes each stage's loops and fades in as the fuse is lit. */
 export function Spark({ Move = Still }: MoveProps) {
   const { lit, from, ms, reduced } = useContext(FuseContext);

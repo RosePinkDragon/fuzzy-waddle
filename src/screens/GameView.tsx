@@ -143,7 +143,7 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
           testID="game-scene"
           keepHeight={keepHeight}
           backdrop={Backdrop && <Backdrop />}
-          sky={Sky && <Sky stage={stage} animate={animate} />}
+          sky={Sky && <Sky stage={stage} animate={animate} facts={facts} moment={moment} />}
           overlay={signAbove ? null : <View style={styles.signInside}>{sign}</View>}
         >
           <Scene marks={marks} stage={stage} animate={animate} facts={facts} moment={moment} />

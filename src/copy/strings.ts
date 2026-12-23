@@ -185,6 +185,11 @@ export const crossing = {
   homePicture: 'The backpacker leaps off the bridge onto safe ground as his friends cheer and fireworks burst.',
 };
 
+/** Tyohar's mohalla, for screen readers: the picture of a solved word (#227). */
+export const rescue = {
+  freePicture: 'The bomb has opened into petals and a golden fountain, and the hero and the monkey jump.',
+};
+
 /**
  * The Cricket scoreboard (#127): the words on the board, then what a screen reader says for it. Waiting on a
  * review by real fans, like the themed lines.
