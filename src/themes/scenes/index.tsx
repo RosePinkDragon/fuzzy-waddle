@@ -15,6 +15,7 @@ import { SafarGame, safarGameLabel } from './safar/SafarGame';
 import { SafarBackdrop } from './safar/SafarValley';
 import { TyoharSky } from './tyohar/Fireworks';
 import { TyoharBackdrop } from './tyohar/Mohalla';
+import { TyoharFlop } from './tyohar/TyoharFail';
 import { TyoharGame, tyoharGameLabel } from './tyohar/TyoharGame';
 
 const labels = (game: string, win: string, lose: string) => ({ game, win, lose });
@@ -67,9 +68,11 @@ export const tyoharScenes: ThemeScenes = {
   Backdrop: TyoharBackdrop,
   Sky: TyoharSky,
   Win: P.TyoharWinScene,
-  Lose: P.TyoharLoseScene,
-  labels: labels(tyoharGameLabel('calm'), P.TyoharWinSceneLabel, P.TyoharLoseSceneLabel),
+  Lose: TyoharFlop,
+  labels: labels(tyoharGameLabel('calm'), P.TyoharWinSceneLabel, tyoharGameLabel('out')),
   gameLabelFor: tyoharGameLabel,
+  // Nothing may grow or shrink in the blast (#225).
+  failUnzoomed: true,
   // Above the hero's head at every stage (the crop line of TyoharStages700).
   gameKeepTop: 74,
 };

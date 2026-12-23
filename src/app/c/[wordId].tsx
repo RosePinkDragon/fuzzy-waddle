@@ -133,7 +133,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
           />
         }
       >
-        {won ? <Win /> : <Lose facts={facts} />}
+        {won ? <Win /> : <Lose facts={facts} marks={lifeMarks(run.difficulty, run.livesLost)} />}
       </SceneBox>
       <View style={styles.word}>
         <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />

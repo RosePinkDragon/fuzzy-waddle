@@ -199,7 +199,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       win: { bg: '#2A0E3A', border: { width: 1, color: '#4A1D63' } },
       lose: { bg: '#1A0826' },
     },
-    stamp: { winSize: 30, winRotate: -6, loseSize: 28 },
+    // The stamp sits in the sky, above the ghost (#225).
+    stamp: { winSize: 30, winRotate: -6, loseSize: 28, loseAtTop: true },
+    flopLineSize: 24,
     lives: {
       kind: 'marks',
       width: 10,

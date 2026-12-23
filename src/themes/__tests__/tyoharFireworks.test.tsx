@@ -34,6 +34,7 @@ import {
 } from '../scenes/tyohar/fireworks';
 import { painted } from '../scenes/tyohar/Fireworks';
 import { THEMES } from '../themes';
+import type { SkyProps } from '../types';
 
 let mockReduced = false;
 const mockListeners = new Set<() => void>();
@@ -127,11 +128,12 @@ describe('the firework recipe', () => {
 });
 
 const Sky = THEMES.tyohar.scenes.Sky!;
-const sky = () => (
+const sky = (props: SkyProps = {}) => (
   <Svg>
-    <Sky />
+    <Sky {...props} />
   </Svg>
 );
+const BANG = { stage: 'out', animate: true } as const;
 
 interface Node {
   type: string;
@@ -314,6 +316,73 @@ describe('the launchers', () => {
   });
 });
 
+describe('the bomb going off (#225)', () => {
+  interface Cut {
+    to: number;
+    duration: number;
+    callback: (finished?: boolean) => void;
+  }
+
+  it('takes a climbing rocket out at the bang, and never lets it burst', async () => {
+    const hook = await render(sky());
+    const [left, right] = clocks();
+    left.set(-12);
+    right.set(-0.5);
+    sharedValueSets.length = 0;
+    await hook.rerender(sky(BANG));
+    const [a, b] = sharedValueSets as Cut[];
+    expect([a.duration, b.duration]).toEqual([MOTION.tyoharFailBangMs, MOTION.tyoharFailBangMs]);
+    expect(a.to).toBeCloseTo(-12 + MOTION.tyoharFailBangMs / MOTION.fireworkFrameMs);
+    expect(b.to).toBeLessThan(0);
+    a.callback(true);
+    expect(left.get()).toBe(-13);
+  });
+
+  it('cuts a burst short so its last sparks are gone by 640 ms, and sends nothing up after', async () => {
+    const hook = await render(sky());
+    const running = launches();
+    const [left, right] = clocks();
+    left.set(3);
+    right.set(KINDS[running[1].kind].frames - 2);
+    sharedValueSets.length = 0;
+    await hook.rerender(sky(BANG));
+    const [a, b] = sharedValueSets as Cut[];
+    expect(a.duration).toBe(MOTION.tyoharFailSparksGoneMs);
+    expect(a.to).toBeCloseTo(3 + MOTION.tyoharFailSparksGoneMs / MOTION.fireworkFrameMs);
+    // One nearly over just ends.
+    expect(b.duration).toBeCloseTo(2 * MOTION.fireworkFrameMs);
+    for (const pass of running) pass.callback(false);
+    a.callback(true);
+    b.callback(true);
+    // Both only went idle: no rocket was sent after.
+    expect(sharedValueSets.slice(2)).toEqual([-13, -13]);
+    expect([left.get(), right.get()]).toEqual([-13, -13]);
+  });
+
+  it('puts out a launcher that was only waiting at once', async () => {
+    const hook = await render(sky());
+    const [left] = clocks();
+    left.set(-30);
+    await hook.rerender(sky(BANG));
+    expect(left.get()).toBe(-13);
+  });
+
+  it('shows no firework on a run that was already lost', async () => {
+    await render(sky({ stage: 'out', animate: false }));
+    expect(pathNodes()).toEqual([]);
+    expect(sharedValueSets).toEqual([]);
+  });
+
+  it('under reduce motion fades the stills after the hold', async () => {
+    mockReduced = true;
+    const hook = await render(sky());
+    await hook.rerender(sky(BANG));
+    expect(sharedValueSets[sharedValueSets.length - 1]).toEqual(
+      expect.objectContaining({ kind: 'delay', ms: MOTION.failHoldReducedMs, animation: expect.objectContaining({ to: 0, duration: MOTION.reducedFadeMs }) }),
+    );
+  });
+});
+
 describe('the game screen', () => {
   const view = (misses: string, undone = false) => {
     let run = beginWord(startRun('tyohar', 'medium'), { ...word('PATAKHA'), category: 'tyohar' }, false);
@@ -342,5 +411,18 @@ describe('the game screen', () => {
     for (const misses of ['BC', 'BCDEF', 'BCDEFG', 'BC']) await hook.rerender(view(misses, true));
     expect(launches()).toHaveLength(2);
     expect(cancelled).not.toContain(clocks()[0]);
+  });
+
+  it('ends the show as the run is lost, and has none on a run that was already lost', async () => {
+    const hook = await render(view('BCDEFG'));
+    const [left] = clocks();
+    left.set(-30);
+    await hook.rerender(view('BCDEFGI'));
+    // Still mounted, to cut what is in the sky short, but sent no further (#225).
+    expect(JSON.stringify(screen.toJSON())).toContain('"firework-0"');
+    expect(left.get()).toBe(-13);
+    await hook.unmount();
+    await render(view('BCDEFGI'));
+    expect(JSON.stringify(screen.toJSON())).not.toContain('"firework-0"');
   });
 });

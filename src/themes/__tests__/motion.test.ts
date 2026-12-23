@@ -38,8 +38,9 @@ describe('MOTION', () => {
 
   // Not beats that every hold must fit: the win plays in the solved pause, the Undo hold blocks nothing
   // (#205), Safar's train and its gaps are background that runs under play (#214), and Safar's fall has
-  // Safar's own, longer flop hold (#215). Tyohar's firework frame, first waits and gaps are background too (#224).
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs'];
+  // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
+  // gaps are background too (#224).
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
   const shortestHold = Math.min(...categories.map(flopDelayMs));
 
@@ -58,6 +59,10 @@ describe('MOTION', () => {
 
   it("plays Safar's fall through the whole of Safar's flop hold (#215)", () => {
     expect(MOTION.safarFailBeatMs).toBe(flopDelayMs('safar'));
+  });
+
+  it("plays Tyohar's blast through the whole of Tyohar's flop hold (#225)", () => {
+    expect(MOTION.tyoharFailBeatMs).toBe(flopDelayMs('tyohar'));
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.

@@ -68,8 +68,11 @@ export interface SceneProps {
   moment?: SceneMoment;
 }
 
-/** A lost word's scene gets the same counts as the game it ended. */
-export type LoseSceneProps = Pick<SceneProps, 'facts'>;
+/** A lost word's scene gets the same counts as the game it ended, and its lives for art that shows them (#225). */
+export type LoseSceneProps = Pick<SceneProps, 'facts'> & Partial<Pick<SceneProps, 'marks'>>;
+
+/** What the sky is told, for a show that ends with the fail beat (#225). Absent off the game screen. */
+export type SkyProps = Partial<Pick<SceneProps, 'stage' | 'animate'>>;
 
 export interface ThemeScenes {
   /** Drawn at 366x200. */
@@ -83,7 +86,7 @@ export interface ThemeScenes {
    * What moves in the game's sky on its own, behind `Game` and in front of `Backdrop`, on an `Svg` of its own so
    * that neither is redrawn with it.
    */
-  Sky?: ComponentType<object>;
+  Sky?: ComponentType<SkyProps>;
   /** Drawn at 366x200. */
   Win: ComponentType<object>;
   /** Drawn at 366x220. */
@@ -134,6 +137,8 @@ export interface Theme {
   /** `loseAtTop` puts the flop stamp in the sky, for art whose middle must stay clear. */
   stamp: { winSize: number; winRotate: number; loseSize: number; loseAtTop?: boolean };
   lives: LivesStyle;
+  /** The size of a long flop line that must stay on one line, on a 390px phone (#225). Without it, 26. */
+  flopLineSize?: number;
   powerUpIcons: [IconName, IconName, IconName, IconName];
   scenes: ThemeScenes;
   /** The category chip: how a category is shown on a challenge landing. */

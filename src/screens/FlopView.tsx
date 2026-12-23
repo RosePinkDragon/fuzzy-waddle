@@ -22,6 +22,11 @@ import type { Theme } from '@/themes/types';
 
 export const FLOP_STAMP = '#FF5A64';
 
+/** A theme with a long line sets its size at 390px, and it shrinks with a narrower phone to stay on one line (#225). */
+export function flopLineSize(theme: Theme, contentWidth: number): number {
+  return theme.flopLineSize ? Math.floor(theme.flopLineSize * Math.min(1, contentWidth / 366)) : 26;
+}
+
 /** "(1998)" for films with a year chip. */
 export function answerSuffix(word: Word): string {
   const year = word.chips.find((c) => /^\d{4}$/.test(c));
@@ -46,7 +51,7 @@ interface FlopViewProps {
 
 export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onBack, share, rules, runMode }: FlopViewProps) {
   const { colors, copy } = theme;
-  const { compact } = useScreenSize();
+  const { compact, contentWidth } = useScreenSize();
   const word = run.current!.word;
   const rungs = rules ? ladderOf(rules) : ladder;
   const reached = rungs.reached(run.hits);
@@ -56,6 +61,8 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
   const Scene = theme.scenes.Lose;
   const facts = sceneFacts(run, rules?.config);
   const category = themeCopy[word.category];
+  // Every life lost: the sign under the scene, and art that shows the lives (Tyohar's diyas).
+  const marks = lifeMarks(run.difficulty, 99, rules?.config.lives[run.difficulty]);
   // Adventure counts levels in its stats; Classic keeps hits (the owner's default).
   const showLevels = runMode === 'adventure';
 
@@ -78,13 +85,21 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
         testID="flop-scene"
         overlay={<Stamp text={copy.flopStamp} color={FLOP_STAMP} bg={colors.bg} size={theme.stamp.loseSize} rotate={6} placement={theme.stamp.loseAtTop ? 'sky' : 'center'} />}
       >
-        <Scene facts={facts} />
+        <Scene facts={facts} marks={marks} />
       </SceneBox>
 
-      <LivesSign marks={lifeMarks(run.difficulty, 99, rules?.config.lives[run.difficulty])} left={0} boxed={false} />
+      <LivesSign marks={marks} left={0} boxed={false} />
 
       <View style={styles.center}>
-        <Txt display size={26} lh={1.2} color={colors.text} align="center">
+        <Txt
+          display
+          size={flopLineSize(theme, contentWidth)}
+          lh={1.2}
+          color={colors.text}
+          align="center"
+          // A line sized to fill its one row has no room to grow with the phone's text setting.
+          maxFontSizeMultiplier={theme.flopLineSize ? 1 : undefined}
+        >
           {copy.flopLine}
         </Txt>
         <Txt size={14} lh={1.35} color={colors.muted} align="center">

@@ -103,7 +103,7 @@ Write in Hinglish, WhatsApp tone, in Roman script. Keep functional UI (buttons, 
 | Khana | Swaad Aa Gaya! | Dal Jal Gayi! | Mummy ko mat batana. | Phir se banao | Ek bhi dish nahi jali. Tera kya scene? |
 | Safar | Pahunch Gaye! | Pul Toot Gaya! | Agli baar bakri se door. | Phir se safar | Ek bhi train miss nahi hui. Tu bata? |
 | Cricket | Chhakka! | All Out! | Pitch hi kharab thi. | Phir se batting | Match jeeta, wo bhi last ball pe. Tu? |
-| Tyohar | Badhai Ho! | Light Chali Gayi! | Mehmaan aa gaye, ghar mein andhera. | Diye phir jalao | Saare diye jalte rahe. Tu bata? |
+| Tyohar | Badhai Ho! | Light Chali Gayi! | Bandar ne apni Diwali bana li. | Diye phir jalao | Saare diye jalte rahe. Tu bata? |
 
 The milestone heading is "{Club} mein entry!". Keep all copy in one strings file so it's easy to swap. The lines are waiting on a review by real fans.
 

@@ -117,7 +117,7 @@ The brief numbers the power-up slots **1–4**, but the code indexes them **0–
 5. Undo gives a life back but leaves the key struck through, because the letter is still known to be wrong. Removed keys are dimmed without a strike.
 6. The answer never appears in a URL, share text or scene art.
 7. Spaces, digits and punctuation are never guessable and never cost a life.
-8. The same rules apply in every theme. Themes change looks and names, never mechanics. **One owner-approved exception (#118, #211), pacing only:** the hold on a lost word before its result screen may differ by category (`FLOP_DELAY_BY_CATEGORY` in `config.ts`), so that a scene's fall can finish. It never changes lives, guesses, draws or scoring.
+8. The same rules apply in every theme. Themes change looks and names, never mechanics. **One owner-approved exception (#118, #211), pacing only:** the hold on a lost word before its result screen may differ by category (`FLOP_DELAY_BY_CATEGORY` in `config.ts`), so that a scene's fall or blast (Safar, Tyohar) can finish. It never changes lives, guesses, draws or scoring.
 
 ## Not built yet (open issues)
 

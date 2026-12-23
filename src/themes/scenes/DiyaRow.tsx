@@ -2,14 +2,15 @@
  * The diyas in the Tyohar game scene, one per mark of the lives sign (#223): lit for lives left, smoking for
  * lives lost, and faint for pre-locked marks. A run has seven spots and a challenge nine. A lost life's flame
  * fades out. Shapes, colours and the seven spots come from design/source/TyoharCalm.dc.html; bowls and smoke
- * are each one path, as there. It runs on the mohalla's clock (`tyohar/Mohalla`).
+ * are each one path, as there. It runs on the mohalla's clock (`tyohar/Mohalla`), except when `still` (#225).
  */
-import { Path } from 'react-native-svg';
+import { G, Path } from 'react-native-svg';
 
 import type { LifeMark } from '@/game/difficulty';
 import { MOTION } from '@/themes/motion';
 
 import { useStageChange } from './hero/motion';
+import { Still } from './move';
 import { Fading, FLAME_LOOPS, mohalla } from './tyohar/Mohalla';
 
 /** The foot of every flame and the rim of every bowl. */
@@ -31,9 +32,13 @@ interface DiyaRowProps {
   /** False on mount and on a new word: show the marks as they are. */
   animate?: boolean;
   reduced?: boolean;
+  /** Nothing moves and no clock is needed: the blast and the flop picture (#225). */
+  still?: boolean;
+  /** Only the locked bowls, or all but them: the blast draws them once, outside its fading layers. */
+  part?: 'locked' | 'open';
 }
 
-export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProps) {
+export function DiyaRow({ marks, animate = false, reduced = false, still = false, part }: DiyaRowProps) {
   const lit = (all: string) => all.split(',').filter((m) => m === 'live').length;
   const { from, ms } = useStageChange(marks.join(), animate, (was, now) => {
     if (reduced) return MOTION.reducedFadeMs;
@@ -42,11 +47,13 @@ export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProp
   const before = from?.split(',');
   const clock = mohalla.useClock();
   const xs = marks.map((_, i) => diyaX(i, marks.length));
-  const where = (mark: LifeMark) => xs.filter((_, i) => marks[i] === mark);
+  const drawn = (mark: LifeMark) => !part || (mark === 'locked') === (part === 'locked');
+  const where = (mark: LifeMark) => (drawn(mark) ? xs.filter((_, i) => marks[i] === mark) : []);
   const bowls = (mark: LifeMark) => where(mark).map(bowl).join('');
   const full = bowls('live');
   const used = bowls('used');
   const locked = bowls('locked');
+  const Move = still ? Still : mohalla.Move;
 
   return (
     <>
@@ -56,9 +63,9 @@ export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProp
         <Path testID="diya-locked" d={locked} fill="#85543A" stroke="#1A0409" strokeWidth="1.2" fillOpacity={0.35} strokeOpacity={0.35} {...ROUND} />
       )}
       {!!used && (
-        <mohalla.Move name="wisp">
+        <Move name="wisp">
           <Path testID="diya-smoke" d={where('used').map(smoke).join('')} fill="none" stroke="#D9C2E8" strokeWidth="1.6" opacity="0.75" {...ROUND} />
-        </mohalla.Move>
+        </Move>
       )}
       {marks.map((mark, i) => {
         const live = mark === 'live';
@@ -66,6 +73,13 @@ export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProp
         // A flame that has just gone out stays for as long as it fades.
         if (!live && !was) return null;
         const x = xs[i];
+        const flame = (
+          <>
+            <Path d={outerFlame(x)} fill="#FFB52E" stroke="#1A0409" strokeWidth="0.8" {...ROUND} />
+            <Path d={innerFlame(x)} fill="#FFF1B8" />
+          </>
+        );
+        if (still) return live && <G key={i}>{flame}</G>;
         return (
           <Fading
             key={i}
@@ -76,8 +90,7 @@ export function DiyaRow({ marks, animate = false, reduced = false }: DiyaRowProp
             loop={{ ...FLAME_LOOPS[i % FLAME_LOOPS.length], pivot: [x, DIYA_Y] }}
             testID={`diya-flame-${i}`}
           >
-            <Path d={outerFlame(x)} fill="#FFB52E" stroke="#1A0409" strokeWidth="0.8" {...ROUND} />
-            <Path d={innerFlame(x)} fill="#FFF1B8" />
+            {flame}
           </Fading>
         );
       })}

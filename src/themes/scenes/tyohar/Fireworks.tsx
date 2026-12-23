@@ -4,6 +4,9 @@
  * A launch is one linear run of a frame number on the UI thread, and the callback at its end starts the next, as
  * Safar's train does, so React renders nothing for it. Only the frame on show is drawn: its paths change once a
  * frame and not at all in a gap. Nothing fades or scales. Under reduce motion, two bursts stand still.
+ *
+ * The bomb's bang ends the show (#225): nothing more goes up, a climbing rocket goes out, and bursts already in
+ * the sky are cut short. A run that was already lost has no fireworks at all.
  */
 import { memo, useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -14,6 +17,7 @@ import Animated, {
   useAnimatedProps,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -22,7 +26,8 @@ import { G, Path } from 'react-native-svg';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
-import { AnimatedG, groupProps, matrixOf } from '../hero/motion';
+import type { SkyProps } from '../../types';
+import { AnimatedG, groupProps, INHERITED, matrixOf } from '../hero/motion';
 import {
   burstFrame,
   KINDS,
@@ -106,7 +111,30 @@ function launch(show: Show, waitMs: number) {
   );
 }
 
-function Launcher({ id, sites, kind: first, waitMs }: (typeof LAUNCHERS)[number]) {
+const LINEAR = { easing: Easing.linear, reduceMotion: ReduceMotion.Never };
+
+/**
+ * Ends a launcher's show at the bang. A rocket climbs until then and never bursts, and a burst plays on until
+ * its last sparks must be gone. Setting the clock cancels the launch, so nothing starts it again.
+ */
+function putOut(at: SharedValue<number>, kind: number) {
+  const frame = at.get();
+  if (frame < -ROCKET_FRAMES) {
+    at.set(IDLE);
+    return;
+  }
+  const rocket = frame < 0;
+  const ms = rocket ? MOTION.tyoharFailBangMs : Math.min(MOTION.tyoharFailSparksGoneMs, (KINDS[kind].frames - frame) * FRAME_MS);
+  const to = rocket ? Math.min(-0.01, frame + ms / FRAME_MS) : frame + ms / FRAME_MS;
+  at.set(
+    withTiming(to, { duration: ms, ...LINEAR }, (finished) => {
+      'worklet';
+      if (finished) at.set(IDLE);
+    }),
+  );
+}
+
+function Launcher({ id, sites, kind: first, waitMs, bang }: (typeof LAUNCHERS)[number] & { bang: boolean }) {
   const at = useSharedValue(IDLE);
   const kind = useSharedValue(first);
   const site = useSharedValue(-1);
@@ -118,6 +146,10 @@ function Launcher({ id, sites, kind: first, waitMs }: (typeof LAUNCHERS)[number]
       at.set(IDLE);
     };
   }, [at, kind, site, waitMs]);
+
+  useEffect(() => {
+    if (bang) putOut(at, kind.get());
+  }, [bang, at, kind]);
 
   // A whole number, so what reads it runs once a frame, and not at all through a gap.
   const frame = useDerivedValue(() => Math.max(Math.floor(at.get()), IDLE));
@@ -150,8 +182,31 @@ function Stills() {
   ));
 }
 
-/** The show takes nothing from the game, so a guess, a stage change or an Undo leaves it running. */
-export const TyoharSky = memo(function TyoharSky() {
-  const reduced = useReduceMotion();
-  return reduced ? <Stills /> : LAUNCHERS.map((launcher) => <Launcher key={launcher.id} {...launcher} />);
-});
+/** Under reduce motion the stills go as the blast's picture does: after its hold, in one short fade. */
+function GoingOut() {
+  const paint = useSharedValue(1);
+  useEffect(() => {
+    paint.set(
+      withDelay(MOTION.failHoldReducedMs, withTiming(0, { duration: MOTION.reducedFadeMs, ...LINEAR }), ReduceMotion.Never),
+    );
+  }, [paint]);
+  const animatedProps = useAnimatedProps(() => groupProps(matrixOf(0, 0, 0, 1, [0, 0]), 1, paint.get()));
+  return (
+    <AnimatedG {...INHERITED} animatedProps={animatedProps} testID="firework-stills">
+      <Stills />
+    </AnimatedG>
+  );
+}
+
+/** The show takes nothing from the game but its end, so a guess, a stage change or an Undo leaves it running. */
+export const TyoharSky = memo(
+  function TyoharSky({ stage, animate }: SkyProps) {
+    const reduced = useReduceMotion();
+    const bang = stage === 'out';
+    // A run that was already lost: the lights are out.
+    if (bang && !animate) return null;
+    if (reduced) return bang ? <GoingOut /> : <Stills />;
+    return LAUNCHERS.map((launcher) => <Launcher key={launcher.id} {...launcher} bang={bang} />);
+  },
+  (was, next) => (was.stage === 'out') === (next.stage === 'out'),
+);
