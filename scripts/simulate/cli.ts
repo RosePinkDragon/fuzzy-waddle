@@ -26,6 +26,9 @@ const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
 /** The simulator plays the difficulties, Classic and Adventure. */
 type SimMode = Difficulty | 'classic' | 'adventure';
+/** How Adventure picks tiers after its calibration levels; `both` compares the two on the same seeds. */
+const WORD_RULES = ['schedule', 'adaptive', 'both'] as const;
+type WordRule = (typeof WORD_RULES)[number];
 const MODES: readonly SimMode[] = [...DIFFICULTY_ORDER, 'classic', 'adventure'];
 
 export interface CliOptions {
@@ -36,6 +39,8 @@ export interface CliOptions {
   preset: PresetName;
   powerUps: Policy['name'];
   bags: BagMode;
+  /** Adventure only; null follows the live switch. */
+  words: WordRule | null;
   cap: number | null;
   config: string | null;
   compare: [string, string] | null;
@@ -59,6 +64,8 @@ Options:
   --preset <name>     ${PRESET_NAMES.join(' | ')} (default casual)
   --power-ups <name>  ${POLICY_NAMES.join(' | ')} (default greedy)
   --bags <mode>       ${BAG_MODES.join(' | ')} (default carry; not with adventure)
+  --words <rule>      ${WORD_RULES.join(' | ')} (adventure only; default ${ADVENTURE_RULES.adaptive.enabled ? 'adaptive' : 'schedule'}, as the game is set;
+                      both compares schedule with adaptive on the same seeds)
   --cap <n>           word cap per run, ${LIMITS.cap[0]} to ${LIMITS.cap[1]} (default: first rung past the ladder, plus 10)
   --config <file>     simulate a proposed config (JSON) instead of the live rules
   --compare <a> <b>   compare two configs, each "current" or a JSON file, on the same seeds
@@ -94,6 +101,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     preset: 'casual',
     powerUps: 'greedy',
     bags: 'carry',
+    words: null,
     cap: null,
     config: null,
     compare: null,
@@ -154,6 +162,10 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         o.bags = oneOf(flag, take(flag, i), BAG_MODES);
         i += 1;
         break;
+      case '--words':
+        o.words = oneOf(flag, take(flag, i), WORD_RULES);
+        i += 1;
+        break;
       case '--config':
         o.config = take(flag, i);
         i += 1;
@@ -167,6 +179,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     if (seen.has('--bags')) throw new UsageError('--bags cannot be used with --difficulty adventure (every Adventure run starts from a fresh bag)');
   }
   if (o.config !== null && o.compare !== null) throw new UsageError('--config and --compare cannot be used together');
+  if (o.words !== null && o.difficulty !== 'adventure') throw new UsageError('--words can only be used with --difficulty adventure');
+  if (o.words === 'both' && o.compare !== null) throw new UsageError('--words both and --compare cannot be used together');
   return o;
 }
 
@@ -204,11 +218,18 @@ export function runCli(argv: readonly string[], io: Io): number {
       return 0;
     }
     const sources = o.compare ?? [o.config ?? 'current'];
-    const sides = sources.map((s) => loadSide(s, io));
+    let sides = sources.map((s) => loadSide(s, io));
     // Classic plays Medium's lives and clues over every word tier, on the schedule. `--theme` already accepts categories only.
     // Adventure does the same over every category's words, as `startDoc` sets it up (its saved rules name the tiers and the draw).
-    const saved = o.difficulty === 'adventure' ? adventureRules() : null;
-    const adventure = saved && saved.draw.kind === 'adventure' ? saved.draw : null;
+    const rule = o.words ?? (ADVENTURE_RULES.adaptive.enabled ? 'adaptive' : 'schedule');
+    const rulesFor = (adaptive: boolean) => (o.difficulty === 'adventure' ? adventureRules(undefined, adaptive) : null);
+    const draws = (rule === 'both' ? [false, true] : [rule === 'adaptive']).map((adaptive) => {
+      const draw = rulesFor(adaptive)?.draw;
+      return draw?.kind === 'adventure' ? draw : null;
+    });
+    // `both` is one config played under each later rule; otherwise every side plays the same rule.
+    if (rule === 'both' && draws[0]) sides = [sides[0], sides[0]];
+    const saved = rulesFor(false);
     const difficulty: Difficulty = o.difficulty === 'adventure' ? ADVENTURE_RULES.rules : o.difficulty === 'classic' ? CLASSIC_RULES.rules : o.difficulty;
     const schedule = o.difficulty === 'classic' ? CLASSIC_RULES.schedule : null;
     const scope: RunScope = saved ? 'adventure' : o.theme;
@@ -220,13 +241,13 @@ export function runCli(argv: readonly string[], io: Io): number {
     const git = io.gitInfo();
     const gitSha = git ? `${git.sha}${git.dirty ? '+dirty' : ''}` : 'unknown';
 
-    const results = sides.map((side) =>
+    const results = sides.map((side, i) =>
       simulateBatch({
         rules: side.rules,
         theme: scope,
         difficulty,
         schedule,
-        adventure,
+        adventure: draws[i] ?? draws[0],
         runs: o.runs,
         seed: o.seed,
         cap,

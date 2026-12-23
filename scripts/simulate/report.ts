@@ -8,7 +8,7 @@ import { DIFFICULTY_ORDER, DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, P
 import { tierForLevel } from '@/game/difficulty';
 import { defaultGameConfig, type GameConfig } from '@/game/gameConfig';
 import { UNDO } from '@/game/powerUps';
-import type { AdventureDraw, CategoryWeights } from '@/game/adventure';
+import type { AdaptiveRule, AdventureDraw, CategoryWeights } from '@/game/adventure';
 import { CATEGORIES } from '@/game/runSnapshot';
 import type { CategoryId, Difficulty, TierStep } from '@/game/types';
 
@@ -42,8 +42,15 @@ export interface Header {
   difficulty: string;
   /** Classic only: the rules tier it plays and the level schedule it ran, so a saved report says what produced it. */
   classic?: { rules: Difficulty; schedule: readonly TierStep[] };
-  /** Adventure only: the rules tier it plays and the draw rule it ran (calibration, schedule), so a saved report says what produced it. */
-  adventure?: { rules: Difficulty; calibration: AdventureDraw['calibration']; categories?: CategoryWeights; schedule: readonly TierStep[]; keep: number };
+  /** Adventure only: the rules tier it plays and the draw rule it ran (calibration, then one of `schedule` or `adaptive`). */
+  adventure?: {
+    rules: Difficulty;
+    calibration: AdventureDraw['calibration'];
+    categories?: CategoryWeights;
+    schedule?: readonly TierStep[];
+    adaptive?: AdaptiveRule;
+    keep: number;
+  };
   bags: string;
   cap: number;
   capSource: string;
@@ -95,6 +102,8 @@ export interface BandRow {
   counts: Record<Difficulty, number>;
   /** Share of the band's draws per tier; null when nothing was drawn at those levels. */
   shares: Record<Difficulty, number | null>;
+  /** Adventure only: the average run score as the band's words were drawn. */
+  score?: number | null;
 }
 
 /** Classic only: the tier mix by level band and how often the early levels left the schedule. */
@@ -145,7 +154,14 @@ interface Band {
   to: number;
 }
 
-/** One level band per step of the schedule that ran; the first is also the window for off-schedule draws. */
+/** Adventure's report bands, the same under both later rules so the two compare: calibration, then each odds band. */
+const ADVENTURE_BANDS: readonly TierStep[] = [
+  { from: 1, tier: 'easy' },
+  { from: 11, tier: 'medium' },
+  { from: 21, tier: 'hard' },
+];
+
+/** One level band per step of the schedule given; the first is also the window for off-schedule draws. */
 function bandsOf(steps: readonly TierStep[]): Band[] {
   return steps.map(({ from }, i) => {
     const to = i + 1 < steps.length ? steps[i + 1].from - 1 : Infinity;
@@ -230,7 +246,7 @@ function buildHeader(result: BatchResult, ctx: ReportContext): Header {
             rules: o.difficulty,
             calibration: o.adventure.calibration,
             ...(o.adventure.categories ? { categories: o.adventure.categories } : {}),
-            schedule: o.adventure.after.steps,
+            ...(o.adventure.after.kind === 'adaptive' ? { adaptive: o.adventure.after } : { schedule: o.adventure.after.steps }),
             keep: o.adventure.keep,
           },
         }
@@ -312,13 +328,17 @@ function adventureSummary(result: BatchResult): AdventureSummary | undefined {
   const { adventure } = result.options;
   if (!adventure) return undefined;
   const { records } = result;
-  const bands = bandsOf(adventure.after.steps);
+  const bands = bandsOf(ADVENTURE_BANDS);
   const same = records.map((r) => r.categories.filter((c, i) => i > 0 && c === r.categories[i - 1]).length);
   const of = records.reduce((t, r) => t + Math.max(0, r.categories.length - 1), 0);
   const draws = same.reduce((t, n) => t + n, 0);
   const distinct = records.map((r) => new Set(r.categories).size);
   return {
-    bands: bandRows(records, bands),
+    bands: bandRows(records, bands).map((row, i) => {
+      const { from, to } = bands[i];
+      const scores = records.flatMap((r) => (r.scores ?? []).filter((_, w) => r.levels[w] >= from && r.levels[w] <= to));
+      return { ...row, score: mean(scores) };
+    }),
     categoryMix: categoryMix(records, bands[0]),
     backToBack: { draws, of, share: ratio(draws, of), runs: same.filter((n) => n > 0).length },
     categoriesPerRun: { mean: mean(distinct), median: spread(distinct).p50 },
@@ -440,6 +460,7 @@ export function metrics(s: Summary): Metric[] {
   }
   if (s.adventure) {
     for (const b of s.adventure.bands) for (const d of DIFFICULTY_ORDER) add(`adventure.${b.band}.${d}`, `levels ${b.band} drawn from ${d}`, 'pct', b.shares[d]);
+    for (const b of s.adventure.bands) add(`adventure.${b.band}.score`, `levels ${b.band} average run score`, 'num', b.score ?? null);
     for (const row of s.adventure.categoryMix) for (const c of CATEGORIES) add(`adventure.${row.band}.${c}`, `levels ${row.band} drawn from ${c}`, 'pct', row.shares[c]);
     add('adventure.backToBack', 'words in the same category as the one before', 'pct', s.adventure.backToBack.share);
     add('adventure.categories.mean', 'categories per run (mean)', 'num', s.adventure.categoriesPerRun.mean);
@@ -472,12 +493,23 @@ function table(rows: string[][]): string[] {
   return rows.map((r) => r.map((cell, c) => (c === 0 ? cell.padEnd(widths[c]) : cell.padStart(widths[c]))).join('  ').trimEnd());
 }
 
+function adaptiveText({ window, grading: g, bands }: AdaptiveRule, calibration: number): string {
+  const grades = `clean to ${g.cleanMaxWrong} wrong and no help, okay to ${g.okayMaxWrong} wrong and ${g.okayMaxHelps} help, struggled beyond or at ${g.struggledMaxLives} lives`;
+  const odds = bands.map((b) => {
+    const rows = b.rows.map((row) => `${row.score}: ${DIFFICULTY_ORDER.map((d) => row.weights[d]).join('/')}`);
+    return `from level ${Math.max(b.from, calibration + 1)} ${rows.join(', ')}`;
+  });
+  return `adaptive over ${window} words (${grades}), easy/medium/hard by score ${odds.join('; ')}`;
+}
+
 function adventureLine(a: NonNullable<Header['adventure']>): string {
   const weights = DIFFICULTY_ORDER.map((d) => `${d} ${a.calibration.weights[d]}`).join(', ');
-  const schedule = a.schedule.map((s) => `${s.tier} from level ${s.from}`).join(', ');
+  const later = a.adaptive
+    ? adaptiveText(a.adaptive, a.calibration.levels)
+    : `schedule ${a.schedule!.map((s) => `${s.tier} from level ${s.from}`).join(', ')}`;
   const c = a.categories;
   const categories = c ? `; categories ${CATEGORIES.map((id) => `${id} ${c[id]}`).join(', ')}` : '';
-  return `Adventure: plays ${a.rules} rules; levels 1-${a.calibration.levels} draw by weight (${weights}), then schedule ${schedule}; keeps ${a.keep} word records${categories}`;
+  return `Adventure: plays ${a.rules} rules; levels 1-${a.calibration.levels} draw by weight (${weights}), then ${later}; keeps ${a.keep} word records${categories}`;
 }
 
 function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
@@ -490,7 +522,7 @@ function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
     `Power-up policy: ${h.policy.name}`,
     ...h.policy.triggers.map((l) => `  ${l}`),
     `Theme: ${h.theme}   Difficulty: ${h.difficulty}`,
-    ...(h.adventure ? [adventureLine(h.adventure)] : []),
+    ...(h.adventure && !opts.sides ? [adventureLine(h.adventure)] : []),
     ...(h.classic ? [`Classic: plays ${h.classic.rules} rules; schedule ${h.classic.schedule.map((s) => `${s.tier} from level ${s.from}`).join(', ')}`] : []),
     `Pool: ${h.pool.size} words (${h.pool.drafts} draft; drafts ${h.pool.includeDrafts ? 'included' : 'excluded'})`,
     `Bags: ${h.bags}   Word cap: ${h.cap} (${h.capSource})   Runs: ${h.runs}   Seed: ${h.seed}`,
@@ -557,7 +589,10 @@ function adventureLines(a: AdventureSummary): string[] {
   return [
     '',
     'Adventure tier mix by level band (share of the words drawn at those levels)',
-    ...bandTable(a.bands),
+    ...table([
+      ['levels', 'draws', ...DIFFICULTY_ORDER, 'score'],
+      ...a.bands.map((x) => [x.band, String(x.draws), ...DIFFICULTY_ORDER.map((d) => fmt(x.shares[d], 'pct')), fmt(x.score ?? null, 'num')]),
+    ]).map((l) => `  ${l}`),
     'Adventure category mix (share of the words drawn at those levels)',
     ...table([['levels', 'draws', ...CATEGORIES], ...a.categoryMix.map((r) => [r.band, String(r.draws), ...CATEGORIES.map((c) => fmt(r.shares[c], 'pct'))])]).map((l) => `  ${l}`),
     `Back-to-back category draws: ${b.draws} of ${b.of} words (${fmt(b.share, 'pct')}), in ${b.runs} runs`,
@@ -610,7 +645,7 @@ export function compare(a: Summary, b: Summary): Comparison {
 
 export function renderCompare(c: Comparison): string {
   const lines = headerLines(c.a.header, { sides: true });
-  const side = (h: Header) => [`  Config: ${h.config}`, `  Config changes: ${h.configChanges.length ? h.configChanges.join(', ') : 'none'}`, ...h.flags.map((f) => `  FLAG: ${f}`)];
+  const side = (h: Header) => [...(h.adventure ? [`  ${adventureLine(h.adventure)}`] : []), `  Config: ${h.config}`, `  Config changes: ${h.configChanges.length ? h.configChanges.join(', ') : 'none'}`, ...h.flags.map((f) => `  FLAG: ${f}`)];
   lines.push('', 'Side A (baseline)', ...side(c.a.header));
   lines.push('Side B (proposed)', ...side(c.b.header));
   lines.push('', 'Same per-run game and player seeds on both sides. Word sequences match only while both sides follow the same selection rules and paths. With carry bags each side keeps its own bag, so --bags reset keeps the pairing tighter.');

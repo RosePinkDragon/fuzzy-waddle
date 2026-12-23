@@ -16,23 +16,30 @@ import { bindRules, loadConfig, makePool } from '../rules';
 import { mixSeed, simulateRun, STREAM } from '../simulate';
 
 const saved = adventureRules();
-if (saved.draw.kind !== 'adventure') throw new Error('not an Adventure rule');
-const draw = saved.draw;
+/** Both later rules (#31), whatever the live switch says. */
+const drawOf = (adaptive: boolean) => {
+  const rule = adventureRules(undefined, adaptive).draw;
+  if (rule.kind !== 'adventure') throw new Error('not an Adventure rule');
+  return rule;
+};
 const words = poolFor('adventure', 'medium', saved.pool);
 const pool = makePool(words);
 const loaded = loadConfig({});
 if (!loaded.ok) throw new Error(loaded.errors.join('; '));
 const rules = bindRules(loaded.config);
 
-const cases: [number, number, PresetName, 'greedy' | 'save-for-boss' | 'none'][] = [];
-for (const seed of [1, 7, 42]) {
-  for (const runIndex of [0, 3]) {
-    for (const preset of ['casual', 'skilled'] as const) for (const policy of ['greedy', 'save-for-boss', 'none'] as const) cases.push([seed, runIndex, preset, policy]);
+const cases: ['schedule' | 'adaptive', number, number, PresetName, 'greedy' | 'save-for-boss' | 'none'][] = [];
+for (const rule of ['schedule', 'adaptive'] as const) {
+  for (const seed of [1, 7, 42]) {
+    for (const runIndex of [0, 3]) {
+      for (const preset of ['casual', 'skilled'] as const) for (const policy of ['greedy', 'save-for-boss', 'none'] as const) cases.push([rule, seed, runIndex, preset, policy]);
+    }
   }
 }
 
 describe('the simulator\'s Adventure loop against the real reduce', () => {
-  it.each(cases)('seed %s, run %s, %s player, %s power-ups', (seed, runIndex, preset, policyName) => {
+  it.each(cases)('%s: seed %s, run %s, %s player, %s power-ups', (rule, seed, runIndex, preset, policyName) => {
+    const draw = drawOf(rule === 'adaptive');
     const actions: SessionAction[] = [];
     const base = presetPlayer(preset, letterOrder(words));
     const player: Player = {
@@ -71,7 +78,9 @@ describe('the simulator\'s Adventure loop against the real reduce', () => {
     const effectRng = seededRng(mixSeed(seed, runIndex, STREAM.effect));
     let current: Rng = drawRng;
     const env = { get rng() { return current; }, content: { pool: poolFor, byId: wordById }, newRunId: () => 'run' };
-    let doc = startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env)!;
+    const started = startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env)!;
+    // The first word is a calibration word under either rule, so swapping the rule after it changes nothing drawn.
+    let doc: typeof started = { ...started, rules: { ...started.rules, draw } };
     const ids = [doc.run.current!.word.id];
     const records: adventure.WordRecord[] = [];
     let last: adventure.WordRecord | undefined;

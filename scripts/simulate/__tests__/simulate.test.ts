@@ -8,7 +8,7 @@ import { lettersOf } from '@/game/answer';
 import { defaultGameConfig, mergeGameConfig, type GameConfigOverride } from '@/game/gameConfig';
 import { REVEAL } from '@/game/powerUps';
 import { seededRng } from '@/game/rng';
-import { noteCompleted, recordOf, type WordRecord } from '@/game/adventure';
+import { noteCompleted, recordOf, runScore, type WordRecord } from '@/game/adventure';
 import { beginWord, continueRun } from '@/game/run';
 import { reduce, startDoc } from '@/game/runSession';
 import { adventureRules } from '@/game/runSnapshot';
@@ -511,6 +511,17 @@ describe('an Adventure batch', () => {
     expect(sim).toMatch(/import \{[^}]*\bnoteCompleted\b[^}]*\} from '@\/game\/adventure'/);
     expect(rulesText).toMatch(/import \{[^}]*\brecordOf\b[^}]*\} from '@\/game\/adventure'/);
     for (const text of [sim, rulesText]) expect(text).not.toMatch(/function (recordOf|noteCompleted|previousCategory|tierWeights)/);
+  });
+
+  it('records the run score as each word is drawn, under either later rule', () => {
+    for (const adaptive of [false, true]) {
+      const rule = adventureRules(undefined, adaptive).draw;
+      if (rule.kind !== 'adventure') throw new Error('not an Adventure rule');
+      const { records } = adventure({ adventure: rule, player: scriptedPlayer('perfect'), policy: POLICIES.none, runs: 2, cap: 20 });
+      // A perfect solver: nothing finished is the middle, then each clean word adds a tenth, up to 1.
+      for (const r of records) expect(r.scores!.slice(0, 8)).toEqual([0.5, 0.6, 0.7, 0.8, 0.9, 1, 1, 1]);
+    }
+    expect(runScore([], ADVENTURE_RULES.adaptive)).toBe(0.5);
   });
 
   it('draws only easy words in the calibration levels', () => {

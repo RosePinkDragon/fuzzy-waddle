@@ -1,13 +1,17 @@
 import { ADVENTURE_RULES, CLASSIC_RULES } from '../config';
 import {
+  gradeOf,
   noteCompleted,
   pickCategory,
   pickTier,
   previousCategory,
   recordOf,
+  runScore,
   tierWeights,
+  type AdaptiveRule,
   type AdventureDraw,
   type CategoryWeights,
+  type Grade,
   type TierWeights,
   type WordRecord,
 } from '../adventure';
@@ -25,6 +29,14 @@ const rule: AdventureDraw = {
   after: { kind: 'schedule', steps: [...ADVENTURE_RULES.schedule] },
   keep: ADVENTURE_RULES.keep,
 };
+/** The rule with the live adaptive numbers (#31), whatever the live switch says. */
+const adaptive: AdaptiveRule = {
+  kind: 'adaptive',
+  window: ADVENTURE_RULES.adaptive.window,
+  grading: ADVENTURE_RULES.adaptive.grading,
+  bands: ADVENTURE_RULES.adaptive.bands,
+};
+const adaptiveDraw: AdventureDraw = { ...rule, after: adaptive };
 const only = (tier: Difficulty): TierWeights => ({ easy: 0, medium: 0, hard: 0, [tier]: 1 });
 const ladder = new Ladder([{ crore: 50, hits: 10 }, { crore: 100, hits: 20 }]);
 
@@ -34,6 +46,20 @@ describe('ADVENTURE_RULES', () => {
     expect(ADVENTURE_RULES.categories).toEqual({ filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 });
     expect(ADVENTURE_RULES.rules).toBe('medium');
     expect(ADVENTURE_RULES.keep).toBe(20);
+  });
+
+  it('has the adaptive numbers of the game design (#31), switched off', () => {
+    const odds = (easy: number, medium: number, hard: number) => ({ easy, medium, hard });
+    const rows = (...w: ReturnType<typeof odds>[]) => [0.2, 0.5, 0.85].map((score, i) => ({ score, weights: w[i] }));
+    expect(ADVENTURE_RULES.adaptive).toEqual({
+      enabled: false,
+      window: 5,
+      grading: { points: { clean: 1, okay: 0.5, struggled: 0 }, cleanMaxWrong: 1, okayMaxWrong: 3, okayMaxHelps: 1, struggledMaxLives: 2 },
+      bands: [
+        { from: 1, rows: rows(odds(70, 30, 0), odds(30, 70, 0), odds(0, 80, 20)) },
+        { from: 21, rows: rows(odds(70, 30, 0), odds(20, 60, 20), odds(0, 40, 60)) },
+      ],
+    });
   });
 
   it('turns medium at level 11 and hard at 21, later than Classic does', () => {
@@ -194,6 +220,128 @@ describe('levelOf', () => {
     for (const status of ['ready', 'playing', 'over'] as const) expect(levelOf(at(0, status))).toBe(1);
     expect(levelOf(at(1, 'solved'))).toBe(1);
     expect(levelOf(at(1, 'over'))).toBe(2);
+  });
+});
+
+describe('gradeOf', () => {
+  const grade = (over: Partial<WordRecord>) => gradeOf(record(over), adaptive.grading);
+
+  it.each<[string, Partial<WordRecord>, Grade]>([
+    ['no wrong guess and no help', {}, 'clean'],
+    ['one wrong guess', { wrong: 1, livesLeft: 6 }, 'clean'],
+    ['two wrong guesses', { wrong: 2, livesLeft: 5 }, 'okay'],
+    ['three wrong guesses', { wrong: 3, livesLeft: 4 }, 'okay'],
+    ['four wrong guesses', { wrong: 4 }, 'struggled'],
+    ['one reveal', { reveals: 1 }, 'okay'],
+    ['one extra clue', { clues: 1 }, 'okay'],
+    ['one remove', { removes: 1 }, 'okay'],
+    ['two helps of different kinds', { reveals: 1, clues: 1 }, 'struggled'],
+    ['an undo: one help, and its wrong guess still counts', { wrong: 1, undone: 1 }, 'okay'],
+    ['an undo and a remove', { wrong: 1, undone: 1, removes: 1 }, 'struggled'],
+    ['three lives left', { livesLeft: 3 }, 'clean'],
+    ['one wrong guess and no help, but two lives left', { wrong: 1, livesLeft: 2 }, 'struggled'],
+    ['a loss', { outcome: 'lost', wrong: 7, livesLeft: 0 }, 'struggled'],
+  ])('%s', (_name, over, expected) => {
+    expect(grade(over)).toBe(expected);
+  });
+});
+
+/** One record of each grade. */
+const CLEAN = () => record();
+const OKAY = () => record({ wrong: 2 });
+const BAD = () => record({ wrong: 5 });
+
+describe('runScore', () => {
+  it('averages the newest 5 words, boss words included', () => {
+    expect(runScore([CLEAN(), CLEAN(), OKAY(), BAD(), BAD()], adaptive)).toBe(0.5);
+    expect(runScore([...Array(5).fill(BAD()), ...Array(5).fill(CLEAN())], adaptive)).toBe(1);
+    expect(runScore([CLEAN(), CLEAN(), CLEAN(), CLEAN(), record({ wrong: 5, boss: true })], adaptive)).toBe(0.8);
+  });
+
+  it('counts a missing word as okay, so an empty or short history is near the middle', () => {
+    expect(runScore([], adaptive)).toBe(0.5);
+    expect(runScore([CLEAN()], adaptive)).toBe(0.6);
+    expect(runScore([BAD()], adaptive)).toBe(0.4);
+  });
+
+  it('moves by at most 0.2 when one word finishes, from any history', () => {
+    const rng = seededRng(3);
+    const pick = () => [CLEAN, OKAY, BAD][Math.floor(rng() * 3)]();
+    let history: WordRecord[] = [];
+    for (let i = 0; i < 500; i += 1) {
+      const before = runScore(history, adaptive);
+      history = [...history, pick()].slice(-20);
+      expect(Math.abs(runScore(history, adaptive) - before)).toBeLessThanOrEqual(0.2 + 1e-9);
+    }
+  });
+});
+
+describe('tierWeights with the adaptive rule (#31)', () => {
+  const at = (level: number, history: WordRecord[]) => tierWeights(adaptiveDraw, level, history);
+  const odds = (easy: number, medium: number, hard: number) => ({ easy, medium, hard });
+  const close = (actual: TierWeights, expected: TierWeights) =>
+    (['easy', 'medium', 'hard'] as const).forEach((tier) => expect(actual[tier]).toBeCloseTo(expected[tier], 9));
+  const five = (...records: (() => WordRecord)[]) => records.map((r) => r());
+
+  const struggling = five(BAD, BAD, BAD, BAD, BAD);
+  const steady = five(CLEAN, CLEAN, OKAY, BAD, BAD);
+  const flying = five(CLEAN, CLEAN, CLEAN, CLEAN, CLEAN);
+
+  it('keeps levels 1-10 easy whatever the grades', () => {
+    for (const history of [[], struggling, flying]) {
+      for (let level = 1; level <= 10; level += 1) expect(at(level, history)).toEqual(only('easy'));
+    }
+  });
+
+  it('gives each of the odds rows for levels 11-20 and from 21', () => {
+    for (const level of [11, 20]) {
+      expect(at(level, struggling)).toEqual(odds(70, 30, 0));
+      expect(at(level, steady)).toEqual(odds(30, 70, 0));
+      expect(at(level, flying)).toEqual(odds(0, 80, 20));
+    }
+    for (const level of [21, 500]) {
+      expect(at(level, struggling)).toEqual(odds(70, 30, 0));
+      expect(at(level, steady)).toEqual(odds(20, 60, 20));
+      expect(at(level, flying)).toEqual(odds(0, 40, 60));
+    }
+  });
+
+  it('blends in a straight line between rows, and holds the end rows beyond them', () => {
+    close(at(11, five(CLEAN, BAD, BAD, BAD, BAD)), odds(70, 30, 0)); // 0.2
+    close(at(11, five(CLEAN, OKAY, BAD, BAD, BAD)), odds(70 - 40 / 3, 30 + 40 / 3, 0)); // 0.3
+    close(at(11, five(CLEAN, CLEAN, CLEAN, BAD, BAD)), odds(30 - (30 * 2) / 7, 70 + (10 * 2) / 7, (20 * 2) / 7)); // 0.6
+    close(at(21, five(CLEAN, CLEAN, CLEAN, OKAY, BAD)), odds(20 - (20 * 4) / 7, 60 - (20 * 4) / 7, 20 + (40 * 4) / 7)); // 0.7
+    expect(at(11, five(CLEAN, CLEAN, CLEAN, CLEAN, OKAY))).toEqual(odds(0, 80, 20)); // 0.9
+    expect(at(11, five(OKAY, BAD, BAD, BAD, BAD))).toEqual(odds(70, 30, 0)); // 0.1
+  });
+
+  it('gives hard no weight in levels 11-20 at a score of 0.5 or below', () => {
+    for (let good = 0; good <= 2; good += 1) {
+      const history = Array.from({ length: 5 }, (_, i) => (i < good ? CLEAN() : i < good + 1 ? OKAY() : BAD()));
+      expect(at(15, history).hard).toBe(0);
+    }
+    expect(at(15, steady).hard).toBe(0);
+  });
+
+  it('shifts step by step from a strong stretch to a weak one', () => {
+    let history = flying;
+    const hard = [at(21, history).hard];
+    for (let i = 0; i < 5; i += 1) {
+      history = [...history, BAD()];
+      hard.push(at(21, history).hard);
+    }
+    expect(hard[0]).toBe(60);
+    expect(hard[5]).toBe(0);
+    hard.slice(1).forEach((h, i) => {
+      expect(h).toBeLessThan(hard[i] + 1e-9);
+      expect(hard[i] - h).toBeLessThan(25);
+    });
+  });
+
+  it('returns a copy of a row, and the same answer for the same history', () => {
+    const weights = at(11, flying);
+    expect(weights).not.toBe(adaptive.bands[0].rows[2].weights);
+    expect(at(11, flying)).toEqual(weights);
   });
 });
 
