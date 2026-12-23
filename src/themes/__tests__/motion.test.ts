@@ -41,8 +41,8 @@ describe('MOTION', () => {
   // (#205), Safar's train and its gaps are background that runs under play (#214), and Safar's fall has
   // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
   // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236), and a flop or
-  // solve cuts the monkey's run short.
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
+  // solve cuts the monkey's run short. Cricket's and Filmy's fail beat has their own hold too (#239).
+  const named: readonly string[] = ['failBeatMs', 'winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
   const shortestHold = Math.min(...categories.map((c) => flopDelayMs(c, true)));
 
@@ -56,8 +56,8 @@ describe('MOTION', () => {
     for (const c of categories) expect(MOTION.winBeatMs).toBeLessThanOrEqual(solvedPauseMs(c, false));
   });
 
-  it('plays the fail beat inside the flop hold (#116)', () => {
-    for (const c of categories.filter((c) => c !== 'safar')) expect(MOTION.failBeatMs).toBeLessThanOrEqual(flopDelayMs(c));
+  it("plays Cricket's and Filmy's fail beat through the whole of their flop hold (#116, #239)", () => {
+    expect([MOTION.failBeatMs, flopDelayMs('cricket'), flopDelayMs('filmy')]).toEqual([1200, 1200, 1200]);
   });
 
   it("plays Safar's fall through the whole of Safar's flop hold (#215)", () => {
@@ -110,10 +110,16 @@ describe('the slower Safar and Tyohar timings', () => {
     expect([flopDelayMs(category, true), solvedPauseMs(category, true)]).toEqual([1200, 1100]);
   });
 
-  it.each(['filmy', 'khana', 'cricket'] as const)('leave %s as it was', (category) => {
+  it('leave khana as it was', () => {
     for (const reduced of [false, true]) {
-      expect([flopDelayMs(category, reduced), solvedPauseMs(category, reduced)]).toEqual([900, 1100]);
+      expect([flopDelayMs('khana', reduced), solvedPauseMs('khana', reduced)]).toEqual([900, 1100]);
     }
+  });
+
+  // #239: only the loss is slower, and under reduce motion nothing waits longer.
+  it.each(['cricket', 'filmy'] as const)('hold a lost %s word for 1200 ms, and leave the rest as it was', (category) => {
+    expect([flopDelayMs(category), flopDelayMs(category, true)]).toEqual([1200, 900]);
+    expect([solvedPauseMs(category, false), solvedPauseMs(category, true)]).toEqual([1100, 1100]);
   });
 
   it('halve the speed of a stage change, and the number of fireworks', () => {

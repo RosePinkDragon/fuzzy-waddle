@@ -7,11 +7,11 @@
 import type { ReactNode } from 'react';
 import { G, Path, Rect } from 'react-native-svg';
 
-import { CRICKET_FAIL_BEAT, MOTION } from '@/themes/motion';
+import { CRICKET_BOUNCE_TIMES, CRICKET_BOWLED_TIMES, CRICKET_FAIL_BEAT, MOTION } from '@/themes/motion';
 
 import type { LoseSceneProps } from '../../types';
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import type { KeyTrack } from '../hero/tracks';
+import { warpTracks, type KeyTrack } from '../hero/tracks';
 import { Still } from '../move';
 import * as P from '../ported';
 import { Board } from './Board';
@@ -23,11 +23,11 @@ type Slot = 'under' | 'bowler' | 'stumps' | 'effects' | 'bat' | 'hero' | 'kit' |
 export const BOWLED_FRAMES = framesOf<Frame>(CRICKET_FAIL_BEAT);
 
 /**
- * Keyed by the mockup's `data-move` names, on the beat's 900ms. What stays on (the cast: stumps, bails, bat,
+ * Keyed by the mockup's `data-move` names, on the storyboard's 900ms. What stays on (the cast: stumps, bails, bat,
  * helmet, bowler) is drawn as the last frame has it, so its poses lead there; its in-between ones are those of
  * the other frames. The rest moves within its own frame.
  */
-export const BOWLED_TRACKS: Readonly<Record<string, KeyTrack>> = {
+const DRAWN_TRACKS: Readonly<Record<string, KeyTrack>> = {
   // The ball runs on from where the last life had it, into the stumps.
   ball: { keys: [[0, { x: 26 }], [110, {}, 'in']] },
 
@@ -92,6 +92,12 @@ export const BOWLED_TRACKS: Readonly<Record<string, KeyTrack>> = {
   puffB: { keys: [[420, {}], [600, { x: 20, y: -10, o: 0 }, 'out']] },
   puffC: { keys: [[420, {}], [600, { x: -18, y: 2, o: 0 }, 'out']] },
   stars: { pivot: [126, 116], keys: [[600, { r: -14 }], [750, { r: 14 }]] },
+};
+
+/** The times above are the storyboard's. These are as played (#239). */
+export const BOWLED_TRACKS: Readonly<Record<string, KeyTrack>> = {
+  ...warpTracks(DRAWN_TRACKS, CRICKET_BOWLED_TIMES),
+  ...warpTracks({ hero: DRAWN_TRACKS.hero }, CRICKET_BOUNCE_TIMES),
 };
 
 /** When the ball has hit: the board says so from the next frame. */

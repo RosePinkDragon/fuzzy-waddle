@@ -26,8 +26,9 @@ afterEach(() => {
 });
 
 describe('useFlopDelay', () => {
-  // Safar's fall (#215) and Tyohar's blast (#225) are longer.
-  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' || c === 'tyohar' ? 2000 : 900] as const))('holds %s for %i ms', async (category, ms) => {
+  // Safar's fall (#215) and Tyohar's blast (#225) are longer, and Cricket's and Filmy's losses (#239).
+  const HOLDS: Partial<Record<CategoryId, number>> = { safar: 2000, tyohar: 2000, cricket: 1200, filmy: 1200 };
+  it.each(CATEGORY_IDS.map((c) => [c, HOLDS[c] ?? 900] as const))('holds %s for %i ms', async (category, ms) => {
     const hook = await mount(category);
     await wait(ms - 1);
     expect(hook.result.current).toBe(false);
@@ -37,19 +38,24 @@ describe('useFlopDelay', () => {
 
   it('holds a listed category for its own time, and the others as before', async () => {
     const safar = await mount('safar');
-    const filmy = await mount('filmy');
+    const khana = await mount('khana');
     await wait(900);
-    expect(filmy.result.current).toBe(true);
+    expect(khana.result.current).toBe(true);
     await wait(1099);
     expect(safar.result.current).toBe(false);
     await wait(1);
     expect(safar.result.current).toBe(true);
   });
 
-  it.each(['safar', 'tyohar'] as const)('holds %s no longer than before under reduce motion (#236)', async (category) => {
+  it.each([
+    ['safar', 1200],
+    ['tyohar', 1200],
+    ['cricket', 900],
+    ['filmy', 900],
+  ] as const)('holds %s for %i ms under reduce motion, no longer than before it was slowed (#236, #239)', async (category, ms) => {
     mockReduced = true;
     const hook = await mount(category);
-    await wait(1199);
+    await wait(ms - 1);
     expect(hook.result.current).toBe(false);
     await wait(1);
     expect(hook.result.current).toBe(true);
@@ -67,10 +73,10 @@ describe('useFlopDelay', () => {
     const hook = await mount('filmy');
     await wait(500);
     await hook.rerender({ over: false, category: 'filmy' });
-    await wait(900);
+    await wait(1200);
     expect(hook.result.current).toBe(false);
     await hook.rerender({ over: true, category: 'filmy' });
-    await wait(899);
+    await wait(1199);
     expect(hook.result.current).toBe(false);
     await wait(1);
     expect(hook.result.current).toBe(true);
