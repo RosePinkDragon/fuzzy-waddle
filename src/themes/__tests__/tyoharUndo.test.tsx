@@ -283,6 +283,38 @@ describe('the Undo as designed', () => {
     expect(JSON.stringify(screen.toJSON()).match(/"type":"RNSVG(Path|Rect|Circle|Ellipse|Line)"/g)!.length).toBeLessThanOrEqual(180);
   });
 
+  it.each([
+    ['keeps the spark in sight as it runs back to danger', 'lastLife', 6, 'danger', 5, true],
+    ['lets the spark go on the way back to calm', 'uneasy', 2, 'calm', 1, false],
+  ] as const)('%s', async (_, from, lostBefore, to, lostAfter, shown) => {
+    const step = (moment: SceneMoment, tick = 0) => (
+      <Tick.Provider value={tick}>
+        <Svg>
+          <TyoharGame
+            marks={lifeMarks('medium', moment.undone ? lostAfter : lostBefore, 7)}
+            stage={moment.undone ? to : from}
+            animate={moment.undone}
+            moment={moment}
+          />
+        </Svg>
+      </Tick.Provider>
+    );
+    // The beat's clock is read as it mounts, so each moment is a run of its own.
+    const sparkShows = async (ms: number) => {
+      mockClock.at = 0;
+      const hook = await render(step(UNTOUCHED));
+      mockClock.at = ms / MOTION.reliefMs;
+      await hook.rerender(step(UNDONE));
+      await hook.rerender(step(UNDONE, 1));
+      const seen = visible(nodes(screen.toJSON()).filter((n) => n.props.testID === 'tyohar-undo-spark-cast')).length > 0;
+      await hook.unmount();
+      return seen;
+    };
+    expect(await sparkShows(0)).toBe(true);
+    expect(await sparkShows(MOTION.undoSparkMs)).toBe(true);
+    expect(await sparkShows(MOTION.reliefMs)).toBe(shown);
+  });
+
   it('flares the relit diya of a nine-mark row, where that row stands it', async () => {
     const nine = (moment: SceneMoment) => (
       <Svg>

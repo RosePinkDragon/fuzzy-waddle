@@ -93,9 +93,10 @@ function stagesBeat(stills: UndoStills, from: Drawn, to: Drawn) {
       // Only the new stage's lines, which come in with him.
       effects: moved('heroAfter', stills[to].effects),
       // Back to calm the fuse is out again: the spark goes as the monkey does.
-      spark: to === 'calm' ? inTrack('spark', Spark) : Spark,
+      // Its own track name: the art has a part called `spark`, which must stay while the spark runs back.
+      spark: to === 'calm' ? inTrack('sparkOut', Spark) : Spark,
     },
-    { ...UNDO_TRACKS, spark: out },
+    { ...UNDO_TRACKS, sparkOut: out },
   );
 }
 
