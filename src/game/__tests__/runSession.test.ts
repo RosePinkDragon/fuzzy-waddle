@@ -746,6 +746,12 @@ describe('Classic', () => {
   });
 });
 
+/** The live category rule as a run saves it. */
+function liveByCategory() {
+  const { coverage, minWords, window, weak, strong } = ADVENTURE_RULES.byCategory;
+  return { coverage, minWords, window, weak, strong };
+}
+
 describe('Adventure', () => {
   const FAR = [
     { crore: 50, hits: 900 },
@@ -782,8 +788,9 @@ describe('Adventure', () => {
       kind: 'adventure',
       calibration: ADVENTURE_RULES.calibration,
       after: { kind: 'adaptive', window: ADVENTURE_RULES.adaptive.window, grading: ADVENTURE_RULES.adaptive.grading, bands: ADVENTURE_RULES.adaptive.bands },
-      keep: ADVENTURE_RULES.keep,
+      keep: ADVENTURE_RULES.byCategory.keep,
       categories: ADVENTURE_RULES.categories,
+      byCategory: liveByCategory(),
     });
     const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { bands: unknown }; categories: unknown };
     expect(draw.categories).not.toBe(ADVENTURE_RULES.categories);
@@ -911,7 +918,8 @@ describe('Adventure', () => {
       const env = mixedEnv(8);
       const keep = 5;
       let doc = start(env);
-      doc = { ...doc, rules: { ...doc.rules, draw: { ...(doc.rules.draw as object), keep } as SlotDoc['rules']['draw'] } };
+      // The category rule needs more history than this, so it is left out.
+      doc = { ...doc, rules: { ...doc.rules, draw: { ...(doc.rules.draw as object), keep, byCategory: undefined } as SlotDoc['rules']['draw'] } };
       for (let i = 0; i < 9; i += 1) doc = next(doc, env);
       expect(history(doc).map((r) => r.level)).toEqual([5, 6, 7, 8, 9]);
       expect(history(act(doc, { type: 'abandon' }, env))).toEqual(history(doc));
@@ -925,7 +933,7 @@ describe('Adventure', () => {
         doc = next(doc, env);
         expect(roundtrip(doc)).toEqual(doc);
       }
-      expect(history(doc)).toHaveLength(ADVENTURE_RULES.keep);
+      expect(history(doc)).toHaveLength(25);
       expect(history(doc)[history(doc).length - 1].level).toBe(25);
     });
   });
@@ -983,8 +991,104 @@ describe('Adventure', () => {
     }
   });
 
+  describe('under the category rule (#243)', () => {
+    const playTo = (env: SessionEnv, level: number) => {
+      let doc = noBosses(start(env));
+      for (let i = 1; i < level; i += 1) doc = next(doc, env);
+      return doc;
+    };
+
+    it('is saved with its own copy of the numbers and read back byte for byte', () => {
+      const doc = playTo(mixedEnv(2), 12);
+      const draw = doc.rules.draw as { byCategory: { coverage: object; weak: object } };
+      expect(draw.byCategory).toEqual(liveByCategory());
+      expect(draw.byCategory.coverage).not.toBe(ADVENTURE_RULES.byCategory.coverage);
+      expect(draw.byCategory.weak).not.toBe(ADVENTURE_RULES.byCategory.weak);
+      const text = serializeDoc(doc);
+      const r = parseDoc(text, 'adventure', 'adventure');
+      expect(r.ok && serializeDoc(r.doc)).toBe(text);
+    });
+
+    it('draws the same next word after a reload, and nothing for a repeated continue', () => {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const env = mixedEnv(seed);
+        const solved = solve(playTo(env, 8), env);
+        const straight = act(solved, { type: 'continue' }, mixedEnv(seed + 50));
+        expect(act(roundtrip(solved), { type: 'continue' }, mixedEnv(seed + 50))).toEqual(straight);
+        expect(reduce(straight, { type: 'continue' }, env)).toEqual({ kind: 'ignored', doc: straight });
+      }
+    });
+
+    it('replaces a removed word from the category it was drawn to cover', () => {
+      let covering = 0;
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const env = mixedEnv(seed);
+        const doc = playTo(env, 9);
+        const gone = doc.run.current!.word;
+        if (history(doc).some((r) => r.category === gone.category)) continue;
+        covering += 1;
+        const rec = reconcileContent(doc, mixedEnv(seed + 100, MIXED_WORDS.filter((w) => w.id !== gone.id)));
+        expect(rec.kind === 'migrated' && rec.doc.run.current!.word.category).toBe(gone.category);
+      }
+      expect(covering).toBeGreaterThan(10);
+    });
+
+    it('reads its live switches only when a run starts: either one off leaves it out and keeps 20 records', () => {
+      const rule = (doc: SlotDoc) => {
+        const draw = doc.rules.draw as { keep: number; byCategory?: object };
+        return [draw.keep, 'byCategory' in draw];
+      };
+      const live = [ADVENTURE_RULES.adaptive.enabled, ADVENTURE_RULES.byCategory.enabled];
+      try {
+        const env = mixedEnv(5);
+        const running = start(env);
+        expect(rule(running)).toEqual([60, true]);
+
+        ADVENTURE_RULES.byCategory.enabled = false;
+        const off = start(mixedEnv(6));
+        expect(rule(off)).toEqual([20, false]);
+        expect(off.rules.draw).toEqual(adventureRules(undefined, true, false).draw);
+        const resumed = next(roundtrip(running), env);
+        expect(rule(resumed)).toEqual([60, true]);
+        expect(rule(act(resumed, { type: 'newRun' }, env))).toEqual([20, false]);
+
+        ADVENTURE_RULES.byCategory.enabled = true;
+        ADVENTURE_RULES.adaptive.enabled = false;
+        expect(rule(start(mixedEnv(7)))).toEqual([20, false]);
+      } finally {
+        [ADVENTURE_RULES.adaptive.enabled, ADVENTURE_RULES.byCategory.enabled] = live;
+      }
+    });
+
+    it.each([
+      ['no block where it is null', (d: any) => (d.byCategory = null)],
+      ['no coverage list', (d: any) => delete d.byCategory.coverage],
+      ['a coverage target that is not one', (d: any) => (d.byCategory.coverage[0] = 9)],
+      ['a target of 0 words', (d: any) => (d.byCategory.coverage[0].each = 0)],
+      ['a target no run can fit', (d: any) => (d.byCategory.coverage[1].by = 9)],
+      ['a target past the history kept', (d: any) => (d.byCategory.coverage[1].by = 61)],
+      ['no words needed for a score', (d: any) => (d.byCategory.minWords = 0)],
+      ['more words needed than the window holds', (d: any) => (d.byCategory.minWords = 4)],
+      ['a window past the history kept', (d: any) => (d.byCategory.window = 61)],
+      ['no weak nudge', (d: any) => delete d.byCategory.weak],
+      ['a lean above 1', (d: any) => (d.byCategory.strong.lean = 1.5)],
+      ['a lean that is not a number', (d: any) => (d.byCategory.weak.lean = '-0.3')],
+      ['a share of 0', (d: any) => (d.byCategory.weak.share = 0)],
+      ['a share above 10', (d: any) => (d.byCategory.strong.share = 11)],
+      ['a score above 1', (d: any) => (d.byCategory.strong.minScore = 2)],
+      ['weak and strong scores that overlap', (d: any) => (d.byCategory.weak.maxScore = 0.75)],
+      ['no category weights', (d: any) => delete d.categories],
+      ['a schedule in place of the adaptive rule', (d: any) => (d.after = { kind: 'schedule', steps: [{ from: 1, tier: 'easy' }] })],
+    ])('recovers visibly from %s', (_name, fn) => {
+      const copy = JSON.parse(serializeDoc(start(mixedEnv(2))));
+      fn(copy.rules.draw);
+      const r = parseDoc(JSON.stringify(copy), 'adventure', 'adventure');
+      expect(r.ok ? 'ok' : r.reason).toBe('corrupt');
+    });
+  });
+
   describe('under the adaptive rule (#31)', () => {
-    const adaptive = adventureRules(undefined, true).draw;
+    const adaptive = adventureRules(undefined, true, false).draw;
     /** A new run that draws by the adaptive rule. The first word is a calibration word under either rule. */
     const startAdaptive = (env: SessionEnv): SlotDoc => {
       const doc = start(env);
@@ -996,7 +1100,7 @@ describe('Adventure', () => {
     });
 
     it('is saved and read back byte for byte, with its own copy of the numbers', () => {
-      const draw = adventureRules(undefined, true).draw;
+      const draw = adventureRules(undefined, true, false).draw;
       if (draw.kind !== 'adventure' || draw.after.kind !== 'adaptive') throw new Error('not adaptive');
       expect(draw.after).toEqual({ kind: 'adaptive', window: 5, grading: ADVENTURE_RULES.adaptive.grading, bands: ADVENTURE_RULES.adaptive.bands });
       expect(draw.after.bands).not.toBe(ADVENTURE_RULES.adaptive.bands);

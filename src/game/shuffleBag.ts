@@ -1,6 +1,6 @@
 import { BOSS_CANDIDATES } from './config';
 import { lettersOf } from './answer';
-import { pickCategory, pickTier, type CategoryWeights, type TierWeights } from './adventure';
+import { keepsCoverage, pickCategory, pickTier, type AdventureWordOptions } from './adventure';
 import { nearestTiers } from './difficulty';
 import { shuffle, pick } from './rng';
 import type { CategoryId, Difficulty, Rng, TierStep, Word } from './types';
@@ -116,16 +116,15 @@ export function drawBoss(
   return { id: chosen, bag: { remaining: remaining.filter((id) => id !== chosen), last: chosen } };
 }
 
-export interface AdventureDrawOptions {
-  /** A boss round: the word comes from the top `candidates` by `bossScore` and `weights` is not used. */
+/**
+ * `adventureDrawOptions` (`adventure.ts`) plus the boss decision. `categories` is absent for a run saved before
+ * #184, which draws from one combined pool. `avoid` is the previous word's category, not drawn again while
+ * another category has an unused word.
+ */
+export interface AdventureDrawOptions extends AdventureWordOptions {
+  /** A boss round: the word comes from the top `candidates` by `bossScore` and no tier weights are used. */
   boss: boolean;
   candidates?: number;
-  /** The tier weights for this level (`tierWeights` in `adventure.ts`). */
-  weights: TierWeights;
-  /** How often each category is drawn. Absent for a run saved before #184, which draws from one combined pool. */
-  categories?: CategoryWeights;
-  /** The previous word's category, which is not drawn again while another category has an unused word. */
-  avoid?: CategoryId;
 }
 
 /**
@@ -135,20 +134,23 @@ export interface AdventureDrawOptions {
  * 1. The category rule: while any unused word is from another category, `avoid`'s category is skipped.
  *    This outranks the tier and applies to boss words. When only that category is left, it is drawn from.
  *    With `categories`, a category of weight 0 is skipped in the same way while a weighted one has a word.
+ *    With `byCategory`, a category is skipped too when drawing it would leave too few levels for the words
+ *    still owed (`keepsCoverage`); a category owes no more words than it has unused. One is then picked by
+ *    weight before anything else, and steps 2 and 3 choose within it, step 3 by its own tier weights.
  * 2. A boss word: with `categories`, one is picked by weight (`pickCategory`); then the word is a random pick
  *    from the top `candidates` of what is left, by `bossScore`.
  * 3. Any other word takes one `pickTier(weights)`, which names that tier, or the nearest one that has a word
  *    (a tie goes to the easier tier). With `categories`, one is then picked by weight among those with a word
  *    of that tier. The word is the first such in the bag, which is a uniform shuffle, so it is a uniformly
  *    random unused word of the tier (and category).
- * The rng is used once per word, or twice with `categories` (after any refill shuffle). Keep `drawWord` in
- * scripts/simulate/rules.ts in step.
+ * The rng is used once per word, or twice with `categories` (after any refill shuffle). `drawWord` in
+ * scripts/simulate/rules.ts calls this with the same options.
  */
 export function drawAdventure(
   bag: BagState,
   pool: readonly Word[],
   rng: Rng,
-  { boss, candidates = BOSS_CANDIDATES, weights, categories, avoid }: AdventureDrawOptions,
+  { boss, candidates = BOSS_CANDIDATES, weights, categories, avoid, byCategory }: AdventureDrawOptions,
 ): { id: string; bag: BagState } {
   if (!pool.length) throw new Error('Cannot draw from an empty pool');
   const byId = new Map(pool.map((w) => [w.id, w]));
@@ -163,16 +165,30 @@ export function drawAdventure(
   };
   if (avoid) prefer((id) => categoryOf(id) !== avoid);
   if (categories) prefer((id) => categories[categoryOf(id)] > 0);
-  const inOneCategory = (ids: string[]) => {
+  if (byCategory) {
+    const unused = (category: CategoryId) => remaining.filter((id) => categoryOf(id) === category).length;
+    const needs = byCategory.coverage.map(({ left, owed }) => ({
+      left,
+      owed: Object.fromEntries(Object.entries(owed).map(([c, n]) => [c, Math.min(n, unused(c as CategoryId))])),
+    }));
+    prefer((id) => needs.every((need) => keepsCoverage(need, categoryOf(id))));
+  }
+  let inOneCategory = (ids: string[]) => {
     if (!categories) return ids;
     const category = pickCategory(categories, [...new Set(ids.map(categoryOf))], rng);
     return ids.filter((id) => categoryOf(id) === category);
   };
+  let tierOdds = weights;
+  if (byCategory) {
+    eligible = inOneCategory(eligible);
+    tierOdds = byCategory.tiers[categoryOf(eligible[0])];
+    inOneCategory = (ids) => ids;
+  }
   let chosen: string | undefined;
   if (boss) {
     chosen = pick(rankBoss(inOneCategory(eligible), byId, candidates), rng).id;
   } else {
-    const target = pickTier(weights, rng);
+    const target = pickTier(tierOdds, rng);
     for (const t of nearestTiers(target)) {
       const ofTier = eligible.filter((id) => byId.get(id)!.difficulty === t);
       if (!ofTier.length) continue;

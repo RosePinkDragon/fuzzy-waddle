@@ -2,7 +2,7 @@
  * Game tuning lives here so it can change without touching logic or screens.
  * Values come from BRIEF.md section 3.
  */
-import type { AdaptiveRule } from './adventure';
+import type { AdaptiveRule, CategoryRule } from './adventure';
 import type { CategoryId, Difficulty, DifficultyRules, TierStep } from './types';
 
 /** The lives sign shows this many marks unless the run has `RUN_LIVES_MARKS` lives; pre-locked ones are drawn faint. */
@@ -72,6 +72,10 @@ export const CLASSIC_RULES: { rules: Difficulty; showChips: boolean; schedule: r
  * `adaptive` (#31) is the rule that takes the place of `schedule` when `enabled`; the switch is read when a run
  * starts. After the calibration, each word the run has finished is graded (see `Grading`), the newest `window`
  * grades are averaged, and the odds of each tier follow that score (easy/medium/hard).
+ *
+ * `byCategory` (#243) covers every category early and then steers each by its own words (see `CategoryRule`).
+ * It grades words as `adaptive` does, so it applies only when both are `enabled`, and a run it applies to keeps
+ * its `keep` word records instead. The coverage levels sit one short of the first two boss words.
  */
 export const ADVENTURE_RULES: {
   rules: Difficulty;
@@ -80,6 +84,7 @@ export const ADVENTURE_RULES: {
   categories: Record<CategoryId, number>;
   schedule: readonly TierStep[];
   adaptive: { enabled: boolean } & Omit<AdaptiveRule, 'kind'>;
+  byCategory: { enabled: boolean; keep: number } & CategoryRule;
   keep: number;
 } = {
   rules: 'medium',
@@ -114,6 +119,18 @@ export const ADVENTURE_RULES: {
         ],
       },
     ],
+  },
+  byCategory: {
+    enabled: true,
+    keep: 60,
+    coverage: [
+      { each: 1, by: 9 },
+      { each: 2, by: 19 },
+    ],
+    minWords: 2,
+    window: 3,
+    weak: { maxScore: 0.34, lean: -0.3, share: 0.7 },
+    strong: { minScore: 0.75, lean: 0.1, share: 1.15 },
   },
   keep: 20,
 };

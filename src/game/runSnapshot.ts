@@ -8,7 +8,7 @@
  * `runSession.ts` changes documents; `lib/runStore.ts` reads and writes them.
  */
 import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER, DIFFICULTY_RULES, POWER_UP_SLOTS } from './config';
-import type { AdaptiveRule, AdventureDraw, Assessment, OddsRow, TierWeights, WordRecord } from './adventure';
+import type { AdaptiveRule, AdventureDraw, Assessment, CategoryRule, Nudge, OddsRow, TierWeights, WordRecord } from './adventure';
 import { ALPHABET, answerProblem, isSolved, lettersOf } from './answer';
 import { defaultGameConfig, mergeGameConfig, validateGameConfig, type GameConfig } from './gameConfig';
 import type { ClueSettings } from './difficulty';
@@ -138,9 +138,15 @@ export function classicRules(rungs: readonly Rung[] = activeLadder()): SavedRule
 /**
  * The live rules for an Adventure run: `ADVENTURE_RULES.rules`' lives and clues with its own `showChips`,
  * every word tier in the pool (the draw picks among them), and a copy of the calibration, the later rule
- * (`adaptive` picks it, else the schedule; the live switch by default) and the history size.
+ * (`adaptive` picks it, else the schedule; the live switch by default) and the history size. `byCategory` adds
+ * the category rule (#243; its live switch by default) and its history size; it needs `adaptive`.
  */
-export function adventureRules(rungs: readonly Rung[] = activeLadder(), adaptive = ADVENTURE_RULES.adaptive.enabled): SavedRules {
+export function adventureRules(
+  rungs: readonly Rung[] = activeLadder(),
+  adaptive = ADVENTURE_RULES.adaptive.enabled,
+  byCategory = ADVENTURE_RULES.byCategory.enabled,
+): SavedRules {
+  const steered = adaptive && byCategory;
   const base = currentRules(ADVENTURE_RULES.rules, rungs);
   return {
     ...base,
@@ -150,8 +156,9 @@ export function adventureRules(rungs: readonly Rung[] = activeLadder(), adaptive
       kind: 'adventure',
       calibration: { levels: ADVENTURE_RULES.calibration.levels, weights: { ...ADVENTURE_RULES.calibration.weights } },
       after: adaptive ? adaptiveRule() : { kind: 'schedule', steps: ADVENTURE_RULES.schedule.map((s) => ({ ...s })) },
-      keep: ADVENTURE_RULES.keep,
+      keep: steered ? ADVENTURE_RULES.byCategory.keep : ADVENTURE_RULES.keep,
       categories: categoryWeights((c) => ADVENTURE_RULES.categories[c]),
+      ...(steered ? { byCategory: categoryRule() } : {}),
     },
   };
 }
@@ -160,6 +167,12 @@ export function adventureRules(rungs: readonly Rung[] = activeLadder(), adaptive
 function adaptiveRule(): AdaptiveRule {
   const { window, grading, bands } = ADVENTURE_RULES.adaptive;
   return JSON.parse(JSON.stringify({ kind: 'adaptive', window, grading, bands })) as AdaptiveRule;
+}
+
+/** A deep copy of the live category rule, without its switch and history size. */
+function categoryRule(): CategoryRule {
+  const { coverage, minWords, window, weak, strong } = ADVENTURE_RULES.byCategory;
+  return JSON.parse(JSON.stringify({ coverage, minWords, window, weak, strong })) as CategoryRule;
 }
 
 /** Category weights with the keys in `CATEGORIES` order, so a document is written back byte for byte. */
@@ -352,8 +365,46 @@ function readAdaptive(v: Record<string, unknown>, pool: readonly Difficulty[], k
 }
 
 /**
+ * Reads the category rule. Its window and coverage levels can't pass the history the run keeps, every coverage
+ * target has to fit its levels, and no share may take a category's weight to 0.
+ */
+function readByCategory(v: unknown, keep: number): CategoryRule {
+  need(isRecord(v) && Array.isArray(v.coverage) && isRecord(v.weak) && isRecord(v.strong), 'rules.draw.byCategory: missing');
+  const raw = v as Record<string, unknown>;
+  const whole = (x: unknown, min: number, max: number, name: string): number => {
+    need(isCount(x) && x >= min && x <= max, `rules.draw.byCategory.${name}: out of range`);
+    return x as number;
+  };
+  const nudge = (x: Record<string, unknown>, name: string): Nudge => {
+    need(typeof x.lean === 'number' && x.lean >= -1 && x.lean <= 1, `rules.draw.byCategory.${name}.lean: not from -1 to 1`);
+    need(typeof x.share === 'number' && x.share > 0 && x.share <= 10, `rules.draw.byCategory.${name}.share: not above 0 to 10`);
+    return { lean: x.lean as number, share: x.share as number };
+  };
+  const window = whole(raw.window, 1, keep, 'window');
+  const coverage = (raw.coverage as unknown[]).map((target) => {
+    need(isRecord(target), 'rules.draw.byCategory.coverage: bad target');
+    const t = target as Record<string, unknown>;
+    const each = whole(t.each, 1, keep, 'coverage.each');
+    return { each, by: whole(t.by, each * CATEGORIES.length, keep, 'coverage.by') };
+  });
+  const weak = raw.weak as Record<string, unknown>;
+  const strong = raw.strong as Record<string, unknown>;
+  const maxScore = readShare(weak.maxScore, 'byCategory.weak.maxScore');
+  const minScore = readShare(strong.minScore, 'byCategory.strong.minScore');
+  need(maxScore < minScore, 'rules.draw.byCategory: the weak and strong scores overlap');
+  return {
+    coverage,
+    minWords: whole(raw.minWords, 1, window, 'minWords'),
+    window,
+    weak: { maxScore, ...nudge(weak, 'weak') },
+    strong: { minScore, ...nudge(strong, 'strong') },
+  };
+}
+
+/**
  * Reads an Adventure draw rule: calibration weights that can be drawn from, a schedule or the adaptive rule for
  * later levels, a history size, and category weights if the run has them (one saved before #184 doesn't).
+ * The category rule, if the run has one, needs both category weights and the adaptive rule.
  */
 function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficulty[]): AdventureDraw {
   need(isRecord(draw.calibration), 'rules.draw.calibration: missing');
@@ -363,6 +414,7 @@ function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficu
   need(Number.isSafeInteger(draw.keep) && (draw.keep as number) >= 1 && (draw.keep as number) <= MAX_KEEP, 'rules.draw.keep: out of range');
   need(isRecord(draw.after) && (draw.after.kind === 'schedule' || draw.after.kind === 'adaptive'), 'rules.draw.after: unknown kind');
   const later = draw.after as Record<string, unknown>;
+  need(draw.byCategory === undefined || (draw.categories !== undefined && later.kind === 'adaptive'), 'rules.draw.byCategory: needs categories and the adaptive rule');
   const after: AdventureDraw['after'] =
     later.kind === 'adaptive' ? readAdaptive(later, pool, draw.keep as number) : { kind: 'schedule', steps: readSteps(later.steps, pool) };
   return {
@@ -371,6 +423,7 @@ function readAdventureDraw(draw: Record<string, unknown>, pool: readonly Difficu
     after,
     keep: draw.keep as number,
     ...(draw.categories === undefined ? {} : { categories: readCategories(draw.categories) }),
+    ...(draw.byCategory === undefined ? {} : { byCategory: readByCategory(draw.byCategory, draw.keep as number) }),
   };
 }
 

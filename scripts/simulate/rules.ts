@@ -9,7 +9,7 @@ import { beginWord, continueRun, guess, livesLeft, maxLives, nextIsBoss, startRu
 import { validateGameConfig, ladderFor, type GameConfig } from '@/game/gameConfig';
 import type { Ladder } from '@/game/milestones';
 import { tierForLevel } from '@/game/difficulty';
-import { previousCategory, recordOf, tierWeights, type AdventureDraw, type WordRecord } from '@/game/adventure';
+import { adventureDrawOptions, recordOf, type AdventureDraw, type WordRecord } from '@/game/adventure';
 import { drawAdventure, drawBoss, drawNext, drawScheduled, type AdventureDrawOptions, type BagState } from '@/game/shuffleBag';
 import type { Difficulty, Rng, RunScope, TierStep, Word } from '@/game/types';
 
@@ -107,8 +107,8 @@ export interface AdventureState {
  * Draws the next word the way `drawInto` in `src/game/runSession.ts` does (the one draw the
  * saved-run core uses): a boss word when the next hit would enter a club, otherwise the next
  * word in the bag (or, with a `schedule`, the next unused word of the tier the level `hits + 1` falls
- * in), then `beginWord`. With `adventure`, the Adventure draw instead (calibration weights or the
- * schedule by level, the category weights and the category rule, for boss words too). Keep this in step with it; a test fails
+ * in), then `beginWord`. With `adventure`, the Adventure draw instead, with the game's own
+ * `adventureDrawOptions` (boss words too). Keep this in step with it; a test fails
  * when it drifts, and another plays the same seed through both.
  */
 export function drawWord(
@@ -122,12 +122,7 @@ export function drawWord(
 ): DrawnWord {
   const boss = rules.nextIsBoss(run);
   const drawn = adventure
-    ? rules.drawAdventure(bag, pool.words, rng, {
-        boss,
-        weights: tierWeights(adventure.rule, run.hits + 1, adventure.history),
-        categories: adventure.rule.categories,
-        avoid: previousCategory(adventure.history),
-      })
+    ? rules.drawAdventure(bag, pool.words, rng, { boss, ...adventureDrawOptions(adventure.rule, run.hits + 1, adventure.history) })
     : boss
       ? rules.drawBoss(bag, pool.words, rng)
       : schedule

@@ -311,9 +311,7 @@ describe('rule wiring', () => {
       'drawNext(bag, pool.map((w) => w.id), env.rng)',
       'drawScheduled(bag, pool, env.rng, tierForLevel(rules.draw.steps, run.hits + 1))',
       'drawAdventure(bag, pool, env.rng,',
-      'tierWeights(rules.draw, run.hits + 1, history)',
-      'previousCategory(history)',
-      'categories: rules.draw.categories',
+      '...adventureDrawOptions(rules.draw, run.hits + 1, history)',
       'switch (rules.draw.kind)',
       "case 'bag':",
       "case 'schedule':",
@@ -322,6 +320,8 @@ describe('rule wiring', () => {
     ]) {
       expect(`${call} in drawInto:${body.includes(call)}`).toBe(`${call} in drawInto:true`);
     }
+    const simRules = fs.readFileSync(path.resolve(__dirname, '../rules.ts'), 'utf8');
+    expect(simRules).toContain('...adventureDrawOptions(adventure.rule, run.hits + 1, adventure.history)');
     // The boss decision is made by the callers of drawInto, from the saved ladder.
     expect(session).toContain('ladderOf(rules).isBossWord(0)');
     expect(session).toContain('ladder.isBossWord(ready.hits)');

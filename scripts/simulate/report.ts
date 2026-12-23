@@ -8,7 +8,7 @@ import { DIFFICULTY_ORDER, DIFFICULTY_RULES, INCLUDE_DRAFT_WORDS, LIVES_MARKS, P
 import { tierForLevel } from '@/game/difficulty';
 import { defaultGameConfig, type GameConfig } from '@/game/gameConfig';
 import { UNDO } from '@/game/powerUps';
-import type { AdaptiveRule, AdventureDraw, CategoryWeights } from '@/game/adventure';
+import type { AdaptiveRule, AdventureDraw, CategoryRule, CategoryWeights } from '@/game/adventure';
 import { CATEGORIES } from '@/game/runSnapshot';
 import type { CategoryId, Difficulty, TierStep } from '@/game/types';
 
@@ -49,6 +49,7 @@ export interface Header {
     categories?: CategoryWeights;
     schedule?: readonly TierStep[];
     adaptive?: AdaptiveRule;
+    byCategory?: CategoryRule;
     keep: number;
   };
   bags: string;
@@ -121,7 +122,16 @@ export interface CategoryRow {
   shares: Record<CategoryId, number | null>;
 }
 
-/** Adventure only: the tier mix by level band, the category mix, and how the category rule played out. */
+/** Of the runs that drew at least `by` words, how many had every category at least `each` times in the first `by`. */
+export interface CoverageRow {
+  each: number;
+  by: number;
+  runs: number;
+  met: number;
+  share: number | null;
+}
+
+/** Adventure only: the tier mix by level band, the category mix, coverage, and how the category rule played out. */
 export interface AdventureSummary {
   bands: BandRow[];
   /** Overall (`all`), then the first level band. */
@@ -130,6 +140,7 @@ export interface AdventureSummary {
   backToBack: { draws: number; of: number; share: number | null; runs: number };
   /** Distinct categories a run drew from. */
   categoriesPerRun: { mean: number | null; median: number | null };
+  coverage: CoverageRow[];
 }
 
 export interface Summary {
@@ -159,6 +170,12 @@ const ADVENTURE_BANDS: readonly TierStep[] = [
   { from: 1, tier: 'easy' },
   { from: 11, tier: 'medium' },
   { from: 21, tier: 'hard' },
+];
+
+/** The owner's coverage aim (#243), fixed for every word rule so they compare. */
+const COVERAGE_MARKS = [
+  { each: 1, by: 10 },
+  { each: 2, by: 20 },
 ];
 
 /** One level band per step of the schedule given; the first is also the window for off-schedule draws. */
@@ -247,6 +264,7 @@ function buildHeader(result: BatchResult, ctx: ReportContext): Header {
             calibration: o.adventure.calibration,
             ...(o.adventure.categories ? { categories: o.adventure.categories } : {}),
             ...(o.adventure.after.kind === 'adaptive' ? { adaptive: o.adventure.after } : { schedule: o.adventure.after.steps }),
+            ...(o.adventure.byCategory ? { byCategory: o.adventure.byCategory } : {}),
             keep: o.adventure.keep,
           },
         }
@@ -342,6 +360,11 @@ function adventureSummary(result: BatchResult): AdventureSummary | undefined {
     categoryMix: categoryMix(records, bands[0]),
     backToBack: { draws, of, share: ratio(draws, of), runs: same.filter((n) => n > 0).length },
     categoriesPerRun: { mean: mean(distinct), median: spread(distinct).p50 },
+    coverage: COVERAGE_MARKS.map(({ each, by }) => {
+      const reached = records.filter((r) => r.categories.length >= by);
+      const met = reached.filter((r) => CATEGORIES.every((c) => r.categories.slice(0, by).filter((d) => d === c).length >= each)).length;
+      return { each, by, runs: reached.length, met, share: ratio(met, reached.length) };
+    }),
   };
 }
 
@@ -465,6 +488,7 @@ export function metrics(s: Summary): Metric[] {
     add('adventure.backToBack', 'words in the same category as the one before', 'pct', s.adventure.backToBack.share);
     add('adventure.categories.mean', 'categories per run (mean)', 'num', s.adventure.categoriesPerRun.mean);
     add('adventure.categories.median', 'categories per run (median)', 'int', s.adventure.categoriesPerRun.median);
+    for (const c of s.adventure.coverage) add(`adventure.coverage${c.by}`, `runs with every category ${c.each}+ times in the first ${c.by} words`, 'pct', c.share);
   }
   return m;
 }
@@ -502,6 +526,12 @@ function adaptiveText({ window, grading: g, bands }: AdaptiveRule, calibration: 
   return `adaptive over ${window} words (${grades}), easy/medium/hard by score ${odds.join('; ')}`;
 }
 
+function byCategoryText({ coverage, minWords, window, weak, strong }: CategoryRule): string {
+  const lean = (x: number) => `${x > 0 ? '+' : ''}${x}`;
+  const targets = coverage.map((t) => `${t.each} by word ${t.by}`).join(', ');
+  return `; by category from ${minWords} words (newest ${window}): weak <= ${weak.maxScore} score ${lean(weak.lean)} share x${weak.share}, strong >= ${strong.minScore} score ${lean(strong.lean)} share x${strong.share}; each category ${targets}`;
+}
+
 function adventureLine(a: NonNullable<Header['adventure']>): string {
   const weights = DIFFICULTY_ORDER.map((d) => `${d} ${a.calibration.weights[d]}`).join(', ');
   const later = a.adaptive
@@ -509,7 +539,7 @@ function adventureLine(a: NonNullable<Header['adventure']>): string {
     : `schedule ${a.schedule!.map((s) => `${s.tier} from level ${s.from}`).join(', ')}`;
   const c = a.categories;
   const categories = c ? `; categories ${CATEGORIES.map((id) => `${id} ${c[id]}`).join(', ')}` : '';
-  return `Adventure: plays ${a.rules} rules; levels 1-${a.calibration.levels} draw by weight (${weights}), then ${later}; keeps ${a.keep} word records${categories}`;
+  return `Adventure: plays ${a.rules} rules; levels 1-${a.calibration.levels} draw by weight (${weights}), then ${later}; keeps ${a.keep} word records${categories}${a.byCategory ? byCategoryText(a.byCategory) : ''}`;
 }
 
 function headerLines(h: Header, opts: { sides?: boolean } = {}): string[] {
@@ -597,6 +627,7 @@ function adventureLines(a: AdventureSummary): string[] {
     ...table([['levels', 'draws', ...CATEGORIES], ...a.categoryMix.map((r) => [r.band, String(r.draws), ...CATEGORIES.map((c) => fmt(r.shares[c], 'pct'))])]).map((l) => `  ${l}`),
     `Back-to-back category draws: ${b.draws} of ${b.of} words (${fmt(b.share, 'pct')}), in ${b.runs} runs`,
     `Categories per run: mean ${fmt(a.categoriesPerRun.mean, 'num')}, median ${fmt(a.categoriesPerRun.median, 'int')}`,
+    ...a.coverage.map((c) => `Every category ${c.each}+ times in the first ${c.by} words: ${fmt(c.share, 'pct')} of the ${c.runs} runs that got there`),
   ];
 }
 

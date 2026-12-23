@@ -5,6 +5,7 @@
  */
 import * as adventure from '@/game/adventure';
 import { poolFor, wordById } from '@/data/words';
+import { ADVENTURE_RULES } from '@/game/config';
 import { seededRng } from '@/game/rng';
 import { reduce, startDoc, type SessionAction } from '@/game/runSession';
 import { adventureRules } from '@/game/runSnapshot';
@@ -16,9 +17,10 @@ import { bindRules, loadConfig, makePool } from '../rules';
 import { mixSeed, simulateRun, STREAM } from '../simulate';
 
 const saved = adventureRules();
-/** Both later rules (#31), whatever the live switch says. */
-const drawOf = (adaptive: boolean) => {
-  const rule = adventureRules(undefined, adaptive).draw;
+type WordRule = 'schedule' | 'adaptive' | 'category';
+/** Every word rule (#31, #243), whatever the live switches say. */
+const drawOf = (words: WordRule) => {
+  const rule = adventureRules(undefined, words !== 'schedule', words === 'category').draw;
   if (rule.kind !== 'adventure') throw new Error('not an Adventure rule');
   return rule;
 };
@@ -28,8 +30,20 @@ const loaded = loadConfig({});
 if (!loaded.ok) throw new Error(loaded.errors.join('; '));
 const rules = bindRules(loaded.config);
 
-const cases: ['schedule' | 'adaptive', number, number, PresetName, 'greedy' | 'save-for-boss' | 'none'][] = [];
-for (const rule of ['schedule', 'adaptive'] as const) {
+/** A real first word under `words`: the category rule changes how it is drawn, so `startDoc` needs the matching switches. */
+function startUnder(words: WordRule, env: Parameters<typeof startDoc>[3]) {
+  const live = [ADVENTURE_RULES.adaptive.enabled, ADVENTURE_RULES.byCategory.enabled];
+  try {
+    ADVENTURE_RULES.adaptive.enabled = words !== 'schedule';
+    ADVENTURE_RULES.byCategory.enabled = words === 'category';
+    return startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env)!;
+  } finally {
+    [ADVENTURE_RULES.adaptive.enabled, ADVENTURE_RULES.byCategory.enabled] = live;
+  }
+}
+
+const cases: [WordRule, number, number, PresetName, 'greedy' | 'save-for-boss' | 'none'][] = [];
+for (const rule of ['schedule', 'adaptive', 'category'] as const) {
   for (const seed of [1, 7, 42]) {
     for (const runIndex of [0, 3]) {
       for (const preset of ['casual', 'skilled'] as const) for (const policy of ['greedy', 'save-for-boss', 'none'] as const) cases.push([rule, seed, runIndex, preset, policy]);
@@ -39,7 +53,7 @@ for (const rule of ['schedule', 'adaptive'] as const) {
 
 describe('the simulator\'s Adventure loop against the real reduce', () => {
   it.each(cases)('%s: seed %s, run %s, %s player, %s power-ups', (rule, seed, runIndex, preset, policyName) => {
-    const draw = drawOf(rule === 'adaptive');
+    const draw = drawOf(rule);
     const actions: SessionAction[] = [];
     const base = presetPlayer(preset, letterOrder(words));
     const player: Player = {
@@ -78,9 +92,8 @@ describe('the simulator\'s Adventure loop against the real reduce', () => {
     const effectRng = seededRng(mixSeed(seed, runIndex, STREAM.effect));
     let current: Rng = drawRng;
     const env = { get rng() { return current; }, content: { pool: poolFor, byId: wordById }, newRunId: () => 'run' };
-    const started = startDoc('adventure', 'adventure', { bag: emptyBag(), best: null }, env)!;
-    // The first word is a calibration word under either rule, so swapping the rule after it changes nothing drawn.
-    let doc: typeof started = { ...started, rules: { ...started.rules, draw } };
+    let doc = startUnder(rule, env);
+    expect(doc.rules.draw).toEqual(draw);
     const ids = [doc.run.current!.word.id];
     const records: adventure.WordRecord[] = [];
     let last: adventure.WordRecord | undefined;
