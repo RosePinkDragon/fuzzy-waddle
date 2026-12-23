@@ -34,6 +34,11 @@ export const MOTION = Object.freeze({
   undoDiyaMs: 60,
   undoFuseMs: 150,
   undoSparkMs: 200,
+  /**
+   * Tyohar's win (#227), on `winBeatMs`: how long before its track shows it a picture is mounted, hidden, so
+   * that a late timer leaves no gap.
+   */
+  winMountLeadMs: 100,
   /** Under reduce motion, the fail beat holds its first still this long, then fades to its last (#189). */
   failHoldReducedMs: 300,
   /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */

@@ -192,7 +192,8 @@ describe("Tyohar's Undo", () => {
       sharedValueSets.length = 0;
       await hook.rerender(view(after));
       still();
-      expect(timings()).toEqual([]);
+      // A solved word has its own beat (#227), but none of the Undo's.
+      expect(timings().filter((ms) => ms === MOTION.reliefMs || ms === MOTION.undoSparkMs)).toEqual([]);
       await wait(SOLVED_PAUSE_MS);
       await hook.unmount();
     }
