@@ -199,10 +199,12 @@ export const CHASE_RUNS_PER_LETTER = 6;
 /** Pause on a solved word before the next one loads (ms), unless the category is listed below. */
 export const SOLVED_PAUSE_MS = 1100;
 
-/** Categories whose win takes longer to watch (#236). Pacing only. Reduce motion keeps `SOLVED_PAUSE_MS`. */
+/** Categories whose win takes longer to watch (#236, #250). Pacing only. Reduce motion keeps `SOLVED_PAUSE_MS`. */
 export const SOLVED_PAUSE_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
   safar: 2400,
   tyohar: 2200,
+  // The flame goes off and the dal is served (#250).
+  khana: 2400,
 };
 
 /** The pause on a solved word of this category (ms). */

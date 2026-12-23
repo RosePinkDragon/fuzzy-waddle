@@ -194,9 +194,17 @@ export function Moving({ loop, clock, away, presence, fade, paint, testID, child
 /**
  * A repeating clock, `periodMs` a round. When `stage` changes, the old round runs on while its amplitude
  * fades out over `dieMs`, and after `delayMs` the new one starts from rest, so no part jumps. While `running`
- * is false the amplitude is 0, from the first render, so every part is its still, offset ones too.
+ * is false the amplitude is 0, from the first render, so every part is its still, offset ones too. With `restMs`
+ * the round runs on while its amplitude fades out over that long, and nothing new starts (#250).
  */
-export function useStageLoop(stage: string, periodMs: number, running: boolean, delayMs: number, dieMs = delayMs): StageClock {
+export function useStageLoop(
+  stage: string,
+  periodMs: number,
+  running: boolean,
+  delayMs: number,
+  dieMs = delayMs,
+  restMs?: number,
+): StageClock {
   const phase = useSharedValue(0);
   const amplitude = useSharedValue(0);
 
@@ -216,6 +224,10 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
       amplitude.set(0);
       return;
     }
+    if (restMs !== undefined) {
+      amplitude.set(withTiming(0, timing(restMs)));
+      return;
+    }
     const start = () => {
       phase.set(0);
       amplitude.set(1);
@@ -229,7 +241,7 @@ export function useStageLoop(stage: string, periodMs: number, running: boolean, 
     amplitude.set(withTiming(0, timing(dieMs)));
     const wait = setTimeout(start, delayMs);
     return () => clearTimeout(wait);
-  }, [stage, periodMs, running, delayMs, dieMs, phase, amplitude]);
+  }, [stage, periodMs, running, delayMs, dieMs, restMs, phase, amplitude]);
 
   return { phase, amplitude };
 }

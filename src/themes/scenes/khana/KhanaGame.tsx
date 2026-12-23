@@ -2,13 +2,16 @@
  * The Khana game scene by danger stage (#248): a pressure cooker that gets angrier as lives are lost, with each
  * stage's cat, flames, steam, dal and hero from the ported mockups. Each stage loops steadily and a stage change
  * plays between two of them (design/source/KhanaStageMotion). The shared stage player draws it, over the
- * kitchen's own clock. Nothing changes size. A lost word (`out`) blows the cooker up (`./KhanaFail`, #249), and a
- * solved one keeps its stage.
+ * kitchen's own clock. Nothing changes size. A lost word (`out`) blows the cooker up (`./KhanaFail`, #249), an
+ * Undo calms it (`./KhanaUndo`, #250), and a solved word turns the flame off and serves the dal (`./KhanaWin`).
  */
-import { memo, type ComponentType } from 'react';
+import { memo, useState, type ComponentType, type ReactNode } from 'react';
 
+import { cooking } from '@/copy/strings';
+import type { SceneFacts } from '@/game/chase';
 import type { DangerStage } from '@/game/danger';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
 import { MOTION } from '@/themes/motion';
 
 import type { SceneProps } from '../../types';
@@ -17,6 +20,8 @@ import { drawn, saferThan, useStages, type Drawn, type StagedScene, type Travel 
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { KhanaFail } from './KhanaFail';
+import { Hiss, HissProvider, KhanaUndo } from './KhanaUndo';
+import { KhanaWin } from './KhanaWin';
 
 type Slot = 'tint' | 'splats' | 'cat' | 'thali' | 'flames' | 'steam' | 'dal' | 'cooker' | 'effects' | 'floorLadle' | 'hero';
 type Point = readonly [number, number];
@@ -256,16 +261,31 @@ export const KhanaBackdrop = memo(function KhanaBackdrop() {
 });
 
 /** What the scene is called to screen readers. */
-export function khanaGameLabel(stage: DangerStage): string {
+export function khanaGameLabel(stage: DangerStage, facts?: SceneFacts): string {
+  if (facts?.solved) return cooking.servedPicture;
   return stage === 'out' ? P.KhanaFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
-function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
-  const slot = useStages(KHANA, shown, animate, reduced);
+interface StagesProps {
+  shown: Drawn;
+  animate: boolean;
+  reduced: boolean;
+  /** The word is lost: the blast takes the stage's place. */
+  blown?: boolean;
+  kitchen: ReactNode;
+}
+
+/** The stage player stays on as the blast starts, so its loops can come to rest from where they are. */
+function KhanaStages({ shown, animate, reduced, blown, kitchen }: StagesProps) {
+  const slot = useStages(KHANA, shown, animate, reduced, 0, blown ? MOTION.khanaFailRestMs : undefined);
+  if (blown) {
+    const resting = { steamBefore: slot('steam'), dalBefore: slot('dal'), shakeLines: slot('effects') };
+    return <KhanaFail animate={animate} reduced={reduced} kitchen={kitchen} resting={resting} />;
+  }
   return (
     <>
       {slot('tint')}
-      <P.KhanaCalmKitchenScene Move={Kitchen.Move} />
+      {kitchen}
       {slot('splats')}
       {slot('cat')}
       {slot('thali')}
@@ -273,6 +293,7 @@ function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
       {slot('steam')}
       {slot('dal')}
       {slot('cooker')}
+      <Hiss />
       {slot('effects')}
       {slot('floorLadle')}
       {slot('hero')}
@@ -280,27 +301,63 @@ function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
   );
 }
 
+interface Undo {
+  /** Which Undo on this word it is, so the next one plays afresh. */
+  n: number;
+  from: Drawn;
+  to: Drawn;
+}
+
+/** The Undo playing now, or null. It ends on time, and at once on the next guess. */
+function useUndo(stage: DangerStage, moment?: SceneMoment): Undo | null {
+  const undos = moment?.undos ?? 0;
+  const n = useUndoBeat(undos, MOTION.khanaUndoMs);
+  // `from` is the stage the latest Undo started at.
+  const [seen, setSeen] = useState({ stage, undos, from: stage });
+  if (seen.stage !== stage || seen.undos !== undos) setSeen({ stage, undos, from: undos > seen.undos ? seen.stage : seen.from });
+  return n && moment?.undone ? { n, from: drawn(seen.from), to: drawn(stage) } : null;
+}
+
+interface ArtProps extends Pick<SceneProps, 'stage' | 'animate'> {
+  /** The Undo that is stepping the stage back. */
+  back: Undo | null;
+  solved: boolean;
+  /** It was solved while on screen, so the win plays. */
+  won: boolean;
+}
+
 /**
- * Only the stage changes the picture, and `animate` matters only as the stage does, so a guess that keeps the
- * stage doesn't re-render the art. `out` draws as the last life does until its blast, so the stage is compared
- * as it is.
+ * Only the stage, an Undo that steps it back and a solve change the picture, and `animate` matters only as the
+ * stage does, so a guess that keeps the stage doesn't re-render the art. `out` draws as the last life does until
+ * its blast, so the stage is compared as it is.
  */
 const KhanaArt = memo(
-  function KhanaArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+  function KhanaArt({ stage, animate, back, solved, won }: ArtProps) {
     const reduced = useReduceMotion();
+    const kitchen = <P.KhanaCalmKitchenScene Move={Kitchen.Move} />;
     return (
       <Kitchen.Clock running={!reduced}>
-        {stage === 'out' ? (
-          <KhanaFail animate={animate} reduced={reduced} kitchen={<P.KhanaCalmKitchenScene Move={Kitchen.Move} />} />
+        {solved ? (
+          <KhanaWin stills={STILLS} from={drawn(stage)} animate={won} reduced={reduced} kitchen={kitchen} />
+        ) : back ? (
+          <KhanaUndo key={back.n} stills={STILLS} from={back.from} to={back.to} kitchen={kitchen} />
         ) : (
-          <KhanaStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+          <KhanaStages shown={drawn(stage)} animate={animate} reduced={reduced} blown={stage === 'out'} kitchen={kitchen} />
         )}
       </Kitchen.Clock>
     );
   },
-  (was, next) => was.stage === next.stage,
+  (was, next) => was.stage === next.stage && was.back?.n === next.back?.n && was.solved === next.solved && was.won === next.won,
 );
 
-export function KhanaGame({ stage, animate }: SceneProps) {
-  return <KhanaArt stage={stage} animate={animate} />;
+export function KhanaGame({ stage, animate, facts, moment }: SceneProps) {
+  const reduced = useReduceMotion();
+  const newest = useUndo(stage, moment);
+  const undo = reduced ? null : newest;
+  const stepped = undo && undo.from !== undo.to ? undo : null;
+  return (
+    <HissProvider value={undo && !stepped ? undo.n : 0}>
+      <KhanaArt stage={stage} animate={animate} back={stepped} solved={!!facts?.solved} won={!!moment?.solvedFrom} />
+    </HissProvider>
+  );
 }

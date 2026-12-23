@@ -28,6 +28,11 @@ export type Key = readonly [at: number, pose: Pose, ease?: 'in' | 'out' | 'inOut
 export interface KeyTrack {
   pivot?: readonly [number, number];
   keys: readonly Key[];
+  /**
+   * The only times the part may show, in ms: those of a part around it that comes and goes. A part's own paint
+   * beats the one around it, so it would show outside them (#250).
+   */
+  only?: readonly [from: number, to: number];
 }
 
 /** One amount of a pose keyed on its own: the value reached at a time, and how it got there. */
@@ -117,7 +122,10 @@ function valueAt(stops: readonly Stop[] | undefined, t: number, rest: number): n
 /** A track's pose at `t` ms, however it is keyed. */
 export function poseOf(track: Track, t: number): Required<Pose> {
   'worklet';
-  if ('keys' in track) return poseAt(track.keys, t);
+  if ('keys' in track) {
+    const pose = poseAt(track.keys, t);
+    return track.only && (t < track.only[0] || t >= track.only[1]) ? { ...pose, o: 0 } : pose;
+  }
   const { x, y, r, o } = track.channels;
   return { x: valueAt(x, t, 0), y: valueAt(y, t, 0), r: valueAt(r, t, 0), o: valueAt(o, t, 1) };
 }
@@ -126,7 +134,8 @@ export function poseOf(track: Track, t: number): Required<Pose> {
  * Whether a track fades its part. Only then is the part's paint set: a group with a paint of its own shows it
  * whatever the frame around it says, so a hidden frame's parts would all come back.
  */
-const fades = (track: Track) => ('keys' in track ? track.keys.some(([, pose]) => pose.o !== undefined) : !!track.channels.o);
+const fades = (track: Track) =>
+  'keys' in track ? !!track.only || track.keys.some(([, pose]) => pose.o !== undefined) : !!track.channels.o;
 
 const matrixAt = (track: Track, pose: Required<Pose>) => {
   'worklet';

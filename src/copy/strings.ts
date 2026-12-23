@@ -185,6 +185,12 @@ export const crossing = {
   homePicture: 'The backpacker leaps off the bridge onto safe ground as his friends cheer and fireworks burst.',
 };
 
+/** Khana's kitchen, for screen readers: the picture of a solved word (#250). */
+export const cooking = {
+  servedPicture:
+    'The flame is off and the cooker is open. The cook stands happy with a katori of dal, and the cat licks its own on the window sill.',
+};
+
 /** Tyohar's mohalla, for screen readers: the picture of a solved word (#227). */
 export const rescue = {
   freePicture: 'The bomb has opened into petals and a golden fountain, and the hero and the monkey jump.',

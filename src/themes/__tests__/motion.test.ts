@@ -42,7 +42,7 @@ describe('MOTION', () => {
   // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
   // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236), and a flop or
   // solve cuts the monkey's run short. Cricket's and Filmy's fail beat has their own hold too (#239).
-  const named: readonly string[] = ['failBeatMs', 'winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'khanaFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
+  const named: readonly string[] = ['failBeatMs', 'winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'khanaFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'khanaWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
   const shortestHold = Math.min(...categories.map((c) => flopDelayMs(c, true)));
 
@@ -114,8 +114,8 @@ describe('the slower Safar and Tyohar timings', () => {
     expect([flopDelayMs(category, true), solvedPauseMs(category, true)]).toEqual([1200, 1100]);
   });
 
-  it("leave khana's solved word as it was", () => {
-    for (const reduced of [false, true]) expect(solvedPauseMs('khana', reduced)).toBe(1100);
+  it("hold a solved khana word for its win (#250), and no longer than before under reduce motion", () => {
+    expect([MOTION.khanaWinBeatMs, solvedPauseMs('khana', false), solvedPauseMs('khana', true)]).toEqual([2400, 2400, 1100]);
   });
 
   // #239: only the loss is slower, and under reduce motion nothing waits longer.

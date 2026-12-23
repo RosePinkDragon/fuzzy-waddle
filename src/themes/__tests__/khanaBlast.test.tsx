@@ -1,6 +1,6 @@
 /** #249: Khana's cooker blast and ghost, and the flop picture. */
 /// <reference types="node" />
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import * as fs from 'fs';
 import * as path from 'path';
 import Svg from 'react-native-svg';
@@ -30,6 +30,9 @@ jest.mock('@/lib/reducedMotion', () => ({
 }));
 
 const BEAT_MS = MOTION.khanaFailBeatMs;
+/** When the stage's dal, steam and shake lines have come to rest, and the blast's take over. */
+const RESTED_MS = MOTION.khanaFailRestMs + MOTION.winUnmountLagMs;
+afterEach(() => jest.useRealTimers());
 beforeEach(() => {
   mockReduced = false;
   mockClock.at = undefined;
@@ -160,9 +163,12 @@ describe('the blast as it plays', () => {
   /** The shapes on show `t` ms into the blast, as played from the last life. */
   const playing = async (t: number) => {
     mockClock.at = t / BEAT_MS;
+    jest.useFakeTimers();
     const at = (tick: number, stage: DangerStage, animate: boolean) => <Tick.Provider value={tick}>{scene(stage, animate)}</Tick.Provider>;
     const hook = await render(at(0, 'lastLife', false));
     await hook.rerender(at(1, 'out', true));
+    // By then the blast's own dal, steam and shake lines have taken over from the stage's.
+    await act(async () => void jest.advanceTimersByTime(Math.max(t, RESTED_MS)));
     // Once more, now that the beat's clock is set.
     await hook.rerender(at(2, 'out', true));
     return visible(screen.toJSON());
@@ -205,6 +211,28 @@ describe('the blast as it plays', () => {
     expect(JSON.stringify(screen.toJSON())).not.toContain('khana-hero-');
     // The kitchen's clock runs on, and no stage loop starts.
     expect(animations().filter((a) => a.kind === 'repeat')).toEqual([]);
+  });
+
+  // UX on #249: the loops would snap to full in one frame.
+  it("lets the last life's dal, steam and shake lines come to rest before the blast's take over", async () => {
+    jest.useFakeTimers();
+    const hook = await render(scene('lastLife'));
+    const stageParts = () => ['steam', 'dal', 'effects'].map((s) => screen.queryByTestId(`khana-${s}-lastLife`));
+    const before = stageParts();
+    expect(before.every(Boolean)).toBe(true);
+    sharedValueSets.length = 0;
+    await hook.rerender(scene('out', true));
+    // The same clock runs on, and its loops die down.
+    expect(stageParts().every(Boolean)).toBe(true);
+    expect(animations().filter((a) => a.kind === 'timing' && a.duration === MOTION.khanaFailRestMs)).toHaveLength(1);
+    expect(animations().filter((a) => a.kind === 'repeat')).toEqual([]);
+    const blasts = () => nodes(screen.toJSON()).filter((n) => n.props.opacity === 0 && n.type === 'RNSVGGroup');
+    expect(blasts()).toHaveLength(3);
+    // The blast's own are untouched until long after.
+    expect(RESTED_MS).toBeLessThan(SHEET.bangMs);
+    await act(async () => void jest.advanceTimersByTime(RESTED_MS));
+    expect(stageParts()).toEqual([null, null, null]);
+    expect(blasts()).toEqual([]);
   });
 
   it('gives way to a calm stage with the next run', async () => {

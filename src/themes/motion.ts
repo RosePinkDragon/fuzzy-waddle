@@ -25,6 +25,10 @@ export const MOTION = Object.freeze({
   tyoharFailBeatMs: 2000,
   /** Khana's cooker blast (#249), which `flopDelayMs('khana')` must hold for. */
   khanaFailBeatMs: 2000,
+  /** How long the last life's dal, steam and shake lines take to come to rest as the blast starts (#250). */
+  khanaFailRestMs: 80,
+  /** Khana's Undo (#250): longer than `reliefMs`, which everyone else, and the lives sign, keep. */
+  khanaUndoMs: 600,
   /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
   tyoharFailBangMs: 320,
   /** By now the last sparks of a burst already in the sky are gone (#225). */
@@ -39,7 +43,8 @@ export const MOTION = Object.freeze({
   /**
    * Tyohar's win (#227), on `tyoharWinBeatMs`: how long before its track shows it a picture is mounted, hidden, so
    * that a late timer leaves no gap, and how long after its track hides it it is dropped: the animation clock
-   * starts behind the timers, and what takes over is still hidden until the clock gets there.
+   * starts behind the timers, and what takes over is still hidden until the clock gets there. Khana's blast waits
+   * that long after `khanaFailRestMs` too.
    */
   winMountLeadMs: 100,
   winUnmountLagMs: 100,
@@ -119,8 +124,10 @@ export const MOTION = Object.freeze({
   wicketPopMs: 160,
   /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
   winBeatMs: 1100,
-  /** Safar's and Tyohar's own, longer (#236). Each must end by its category's `solvedPauseMs`. */
+  /** Safar's, Tyohar's and Khana's own, longer (#236). Each must end by its category's `solvedPauseMs`. */
   safarWinBeatMs: 2400,
+  /** Khana's (#250). */
+  khanaWinBeatMs: 2400,
   tyoharWinBeatMs: 2200,
   /** How long an Undo stays news on the screen (Cricket's NOT OUT), unless a guess counts first. Play goes on. */
   undoHoldMs: 1200,

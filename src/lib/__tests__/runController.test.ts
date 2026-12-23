@@ -1077,14 +1077,16 @@ describe('a controller on any slot', () => {
   };
 
   // #236: the pause follows the category of the word on screen, so Adventure follows each word.
-  const PAUSES: Partial<Record<string, number>> = { safar: 2400, tyohar: 2200 };
+  const PAUSES: Partial<Record<string, number>> = { safar: 2400, tyohar: 2200, khana: 2400 };
   it.each([
     ['safar', 'classic', false],
     ['tyohar', 'classic', false],
+    ['khana', 'classic', false],
     ['filmy', 'classic', false],
     ['adventure', 'adventure', false],
     ['safar', 'classic', true],
     ['tyohar', 'classic', true],
+    ['khana', 'classic', true],
   ] as const)("holds a solved %s:%s word for its category's pause (reduce motion %s)", async (scope, mode, reduced) => {
     mockReduced = reduced;
     const controller = createRunController(scope, mode, { store: scoped(new SpyStorage()) });
