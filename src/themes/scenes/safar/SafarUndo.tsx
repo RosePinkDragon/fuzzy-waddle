@@ -123,7 +123,11 @@ export function undoTracks(from: Drawn, to: Drawn): Record<string, Track> {
   Object.assign(tracks, risingPlanks(returning(from, to), to, 50, 14, 80, 35));
   // A broken plank drops away as the new one comes.
   if (from === 'uneasy' && to === 'calm') tracks.dangle = drop;
-  if (from === 'danger' && (to === 'uneasy' || to === 'calm')) tracks.dangle = tracks.dangle2 = drop;
+  if (from === 'danger' && (to === 'uneasy' || to === 'calm')) {
+    tracks.dangle = tracks.dangle2 = drop;
+    // The torn rope ends and danger's own loose plank fade as the new planks land, before the deck is swapped.
+    tracks.torn = { keys: [[130, {}], [230, { o: 0 }]] };
+  }
   return tracks;
 }
 

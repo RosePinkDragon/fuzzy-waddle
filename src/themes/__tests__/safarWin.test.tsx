@@ -306,6 +306,22 @@ describe('the win as designed', () => {
       }
     });
 
+    // They would otherwise hang under the new planks and vanish in one frame as the deck is swapped.
+    it('has faded the torn ends and loose planks before the old deck goes', async () => {
+      const broken = /^(180\.3 164\.9 7 2|188\.3 175\.9|-6\.7 -2\.6 )/;
+      const oldDeck = async (ms: number) => {
+        const hook = await at('danger', ms);
+        const shown = visible(screen.getByTestId('safar-win-oldDeck-cast').toJSON()).map((s) => s.what);
+        await hook.unmount();
+        jest.clearAllTimers();
+        return shown;
+      };
+      expect((await oldDeck(W(30))).filter((what) => broken.test(what)).length).toBeGreaterThan(3);
+      const swapping = await oldDeck(W(190) - 1);
+      expect(swapping.length).toBeGreaterThan(3);
+      expect(swapping.filter((what) => broken.test(what))).toEqual([]);
+    });
+
     it('ends on calm\'s bridge when reopened', async () => {
       await render(view(solve(FROM.danger)));
       expectCalm();

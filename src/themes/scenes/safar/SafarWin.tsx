@@ -200,9 +200,9 @@ function drawnTracks(from: Drawn): Record<string, Track> {
     } satisfies Record<string, Track>);
   }
   if (from === 'danger') {
-    // The loose planks drop away as the new ones come.
+    // The loose planks drop away as the new ones come, and the torn ends fade as they land, before the old deck goes.
     const drop: Track = { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] };
-    Object.assign(tracks, { dangle: drop, dangle2: drop });
+    Object.assign(tracks, { dangle: drop, dangle2: drop, torn: { keys: [[96, {}], [170, { o: 0 }]] } satisfies Track });
   }
   if (!mends) {
     // Loose planks fly up behind his heels.
@@ -279,7 +279,6 @@ type Slot =
   | 'spit'
   | 'kicks'
   | 'hero'
-  | 'hole'
   | 'sparks'
   | 'effects';
 

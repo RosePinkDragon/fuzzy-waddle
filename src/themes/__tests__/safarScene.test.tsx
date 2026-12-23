@@ -234,7 +234,8 @@ describe('the Safar loops', () => {
     const art = fs.readdirSync(dir).filter((f) => /^Safar(?!Fail|Repair|Run|Leap|Party)/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
     const marked = new Set([...art.join('').matchAll(/<Move name="(\w+)">/g)].map((m) => m[1]));
     const looped = new Set([VALLEY_LOOPS, ...STILL_STAGES.map((s) => SAFAR_LOOPS[s].parts)].flatMap(Object.keys));
-    expect([...looped, 'goat', 'train'].sort()).toEqual([...marked].sort());
+    // Danger's torn rope ends only fade, as the bridge mends.
+    expect([...looped, 'goat', 'torn', 'train'].sort()).toEqual([...marked].sort());
   });
 
   // The owner's rule: nothing scales for depth or emphasis.

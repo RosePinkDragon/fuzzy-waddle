@@ -39,12 +39,14 @@ export function SafarDangerDeckScene({ Move = Still }: MoveProps) {
         <Path d="M79.24 150.4L86.39 152.31M94.02 154.24L101.23 155.91M123.59 160.14L130.9 161.3M167.99 164.95L175.38 165.21M271.8 156.13L279.01 154.47M286.65 152.57L293.79 150.66" fill="none" stroke="#8F5A2C" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
         <Path d="M156.58 161.24L158.43 163.57L156.36 164.43L157.22 166.49" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
       </Move>
-      <Path d="M180.3 164.9q7 2 8 11M242.5 161.0q-6 3 -5 11" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M180.3 164.9q7 2 8 11M242.5 161.0q-6 3 -5 11" fill="none" stroke="#EBC07A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M188.3 175.9l-3 5M188.3 175.9l1 6M188.3 175.9l4 4" fill="none" stroke="#EBC07A" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-      <G transform="translate(222 184) rotate(-28)">
-        <Rect x="-6.7" y="-2.6" width="13.4" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
-      </G>
+      <Move name="torn">
+        <Path d="M180.3 164.9q7 2 8 11M242.5 161.0q-6 3 -5 11" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M180.3 164.9q7 2 8 11M242.5 161.0q-6 3 -5 11" fill="none" stroke="#EBC07A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M188.3 175.9l-3 5M188.3 175.9l1 6M188.3 175.9l4 4" fill="none" stroke="#EBC07A" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+        <G transform="translate(222 184) rotate(-28)">
+          <Rect x="-6.7" y="-2.6" width="13.4" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />
+        </G>
+      </Move>
       <Move name="dangle">
         <G transform="translate(239.5 178.0) rotate(100)">
           <Rect x="-6.7" y="-2.6" width="13.4" height="5.4" rx="1.2" fill="#C98A4B" stroke="#1A0409" strokeWidth="1.3" />

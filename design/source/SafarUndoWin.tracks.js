@@ -96,6 +96,8 @@ function undoTracks(from, to) {
     wreckR: { pivot: [298, 149], keys: [[0, {}], [90, { r: 26 }], [160, { r: 36, o: 0 }, 'out']] },
     // A broken plank drops away as the new one comes.
     ...(from === 'uneasy' && to === 'calm' && { dangle: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] } }),
+    // The torn rope ends and danger's own loose plank fade as the new planks land, gone before the deck is swapped.
+    ...(from === 'danger' && to !== 'danger' && { torn: { keys: [[130, {}], [230, { o: 0 }]] } }),
     ...(from === 'danger' && (to === 'uneasy' || to === 'calm') && {
       dangle: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] },
       dangle2: { keys: [[50, {}], [150, { y: 18, o: 0 }, 'in']] },
@@ -256,6 +258,8 @@ function winTracks(from) {
     ...(from === 'danger' && {
       dangle: { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] },
       dangle2: { keys: [[30, {}], [110, { y: 18, o: 0 }, 'in']] },
+      // Faded as the new planks land, before the old deck goes.
+      torn: { keys: [[96, {}], [170, { o: 0 }]] },
     }),
     ...(mends && {
       glow: { keys: [[0, { o: 0 }], [30, {}, 'out'], [100, {}], [200, { o: 0 }]] },
