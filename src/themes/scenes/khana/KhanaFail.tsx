@@ -55,8 +55,8 @@ function blob(end: number, x: number, y: readonly Stop[]): ChannelTrack {
 const up = (end: number, y: number): Stop[] => [[end, y, 'out']];
 const arc = (peakAt: number, peak: number, end: number, y: number): Stop[] => [[peakAt, peak, 'out'], [end, y, 'in']];
 
-/** What changes in the blast, in drawing order. */
-const DRAWN_LAYERS = {
+/** What changes in the blast, in drawing order. The times are as played. */
+export const BLOW_LAYERS = {
   tint: whole('tint', P.KhanaLastLifeTintScene, fade([[0, 1], [BANG, 1], [700, 0]])),
   dim: { Art: P.KhanaFailOutDimScene, tracks: { dim: fade([[0, 0], [500, 0], [1100, 1]]) } },
   splats: {
@@ -143,10 +143,7 @@ const DRAWN_LAYERS = {
   },
 } satisfies Record<string, Layer>;
 
-type Slot = keyof typeof DRAWN_LAYERS;
-
-/** The times are as played: there is no storyboard clock to move them from. */
-export const BLOW_LAYERS: Readonly<Record<Slot, Layer>> = DRAWN_LAYERS;
+type Slot = keyof typeof BLOW_LAYERS;
 
 const layers = Object.entries(BLOW_LAYERS) as [Slot, Layer][];
 const bySlot = <T,>(of: (layer: Layer) => T) => Object.fromEntries(layers.map(([slot, layer]) => [slot, of(layer)])) as Record<Slot, T>;
