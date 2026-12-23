@@ -3,12 +3,13 @@
  * stage's monkey and hero from the ported mockups. Each stage loops steadily and a stage change plays between
  * two of them (design/source/TyoharStageMotion). The shared stage player draws it, over the mohalla's own clock
  * (`Mohalla`). The diyas, fuse and spark follow every life, not only the stage. At `out` the blast plays in the
- * stages' place (`TyoharFail`).
+ * stages' place (`TyoharFail`), and an Undo relights a diya (`TyoharUndo`, #226).
  */
 import { createContext, memo, useContext, useState, type ComponentType } from 'react';
 
 import type { DangerStage } from '@/game/danger';
 import type { LifeMark } from '@/game/difficulty';
+import { useUndoBeat, type SceneMoment } from '@/hooks/useSceneMoment';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/themes/motion';
 
@@ -21,6 +22,7 @@ import * as P from '../ported';
 import { Fuse, FuseContext, Spark, sparkPlace, UNLIT } from './Fuse';
 import { mohalla } from './Mohalla';
 import { TyoharFail } from './TyoharFail';
+import { Flare, TyoharUndo } from './TyoharUndo';
 
 type Slot = 'tint' | 'monkey' | 'bomb' | 'hero' | 'effects' | 'spark';
 type Point = readonly [number, number];
@@ -171,15 +173,31 @@ export function tyoharGameLabel(stage: DangerStage): string {
   return stage === 'out' ? P.TyoharFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
-const DiyaContext = createContext<Pick<SceneProps, 'marks' | 'animate'> & { reduced: boolean }>({
-  marks: [] as LifeMark[],
-  animate: false,
-  reduced: false,
-});
+interface DiyaState {
+  marks: LifeMark[];
+  animate: boolean;
+  reduced: boolean;
+  /** The Undo playing now, and the diyas it relights. */
+  flare?: { n: number; spots: number[] };
+}
+
+const DiyaContext = createContext<DiyaState>({ marks: [], animate: false, reduced: false });
 
 /** The diyas read the lives themselves, so a lost life that keeps the stage leaves the art alone. */
 function Diyas() {
-  return <DiyaRow {...useContext(DiyaContext)} />;
+  const { flare, ...row } = useContext(DiyaContext);
+  return (
+    <>
+      <DiyaRow {...row} />
+      {flare && <Flare key={flare.n} spots={flare.spots} count={row.marks.length} />}
+    </>
+  );
+}
+
+/** An Undo that steps the stage back, which is the one that changes the art. */
+interface StepBack {
+  n: number;
+  from: Drawn;
 }
 
 function TyoharStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
@@ -203,11 +221,11 @@ function Fallen({ animate, reduced }: { animate: boolean; reduced: boolean }) {
 }
 
 /**
- * Only the stage changes the picture, and `animate` matters only as it does, so a guess that keeps the stage
- * doesn't re-render the art.
+ * Only the stage and an Undo that steps it back change the picture, and `animate` matters only as the stage
+ * does, so a guess that keeps the stage doesn't re-render the art.
  */
 const TyoharArt = memo(
-  function TyoharArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
+  function TyoharArt({ stage, animate, back }: Pick<SceneProps, 'stage' | 'animate'> & { back: StepBack | null }) {
     const reduced = useReduceMotion();
     return (
       <mohalla.Clock running={!reduced}>
@@ -220,33 +238,70 @@ const TyoharArt = memo(
             <P.TyoharCalmStreetScene Move={mohalla.Move} />
             <P.TyoharCalmStringScene Move={mohalla.Move} />
             <Diyas />
-            <TyoharStages shown={stage} animate={animate} reduced={reduced} />
+            {back ? (
+              <TyoharUndo key={back.n} stills={STILLS} from={back.from} to={drawn(stage)} />
+            ) : (
+              <TyoharStages shown={stage} animate={animate} reduced={reduced} />
+            )}
           </>
         )}
       </mohalla.Clock>
     );
   },
-  (was, next) => was.stage === next.stage,
+  (was, next) => was.stage === next.stage && was.back?.n === next.back?.n,
 );
 
-export function TyoharGame({ marks, stage, animate }: SceneProps) {
+const livesIn = (marks: LifeMark[]) => marks.filter((m) => m === 'live').length;
+
+/**
+ * The Undo playing now, or null: it lasts `reliefMs`, and ends at once on the next guess. It has the picture it
+ * started from, and which of the diyas and the fuse haven't switched yet. Under reduce motion none plays.
+ */
+function useUndo(stage: DangerStage, marks: LifeMark[], moment: SceneMoment | undefined, reduced: boolean) {
+  const undos = moment?.undos ?? 0;
+  const n = useUndoBeat(undos, MOTION.reliefMs);
+  const unlit = useUndoBeat(undos, MOTION.undoDiyaMs) > 0;
+  const unburnt = useUndoBeat(undos, MOTION.undoFuseMs) > 0;
+  const now = { stage, marks };
+  const [seen, setSeen] = useState({ undos, now, from: now });
+  if (seen.undos !== undos || seen.now.stage !== stage || seen.now.marks.join() !== marks.join()) {
+    setSeen({ undos, now, from: undos > seen.undos ? seen.now : seen.from });
+  }
+  return n && moment?.undone && !reduced ? { n, from: seen.from, unlit, unburnt } : null;
+}
+
+export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps) {
   const reduced = useReduceMotion();
-  const place = sparkPlace(stage, marks.filter((m) => m === 'live').length);
+  // Lives won back by solving the word (a boss refill) are no Undo: nothing plays.
+  const live = animate && !facts?.solved;
+  const undo = useUndo(stage, marks, moment, reduced);
+  const place = sparkPlace(stage, livesIn(marks));
   const ms = (was: number, now: number) => {
     if (reduced) return MOTION.reducedFadeMs;
-    return now > was ? MOTION.reliefMs : MOTION.stageChangeMs;
+    // Only an Undo takes the spark back.
+    return now > was ? MOTION.undoSparkMs : MOTION.stageChangeMs;
   };
-  const change = useStageChange(place, animate, ms);
+  const change = useStageChange(place, live, ms);
   // Once the fuse is out again, the spark fades where it was.
   const [lit, setLit] = useState(place === UNLIT ? 5 : place);
   if (place !== UNLIT && place !== lit) setLit(place);
-  // While it runs on, the fuse ahead of it is not yet burnt. Running back, it is whole behind it at once.
-  const burntTo = Math.max(place, change.from ?? place);
+  // While it runs on, the fuse ahead of it is not yet burnt. Running back, it is whole behind it at once, or on
+  // an Undo a moment later.
+  const burntTo = undo?.unburnt ? sparkPlace(undo.from.stage, livesIn(undo.from.marks)) : Math.max(place, change.from ?? place);
   const from = place === UNLIT || change.from === UNLIT ? null : change.from;
+  const relit = undo ? marks.flatMap((m, i) => (m === 'live' && undo.from.marks[i] !== 'live' ? [i] : [])) : [];
+  const diyas: DiyaState = {
+    marks: undo?.unlit ? undo.from.marks : marks,
+    // An Undo's diya comes on at once, under its flare.
+    animate: live && !undo,
+    reduced,
+    flare: undo ? { n: undo.n, spots: relit } : undefined,
+  };
+  const back = undo && drawn(undo.from.stage) !== drawn(stage) ? { n: undo.n, from: drawn(undo.from.stage) } : null;
   return (
-    <DiyaContext.Provider value={{ marks, animate, reduced }}>
+    <DiyaContext.Provider value={diyas}>
       <FuseContext.Provider value={{ burntTo, lit, from, ms: change.ms, reduced }}>
-        <TyoharArt stage={stage} animate={animate} />
+        <TyoharArt stage={stage} animate={live} back={back} />
       </FuseContext.Provider>
     </DiyaContext.Provider>
   );

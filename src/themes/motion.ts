@@ -27,6 +27,13 @@ export const MOTION = Object.freeze({
   tyoharFailBangMs: 130,
   /** By now the last sparks of a burst already in the sky are gone (#225). */
   tyoharFailSparksGoneMs: 640,
+  /**
+   * Tyohar's Undo (#226), inside `reliefMs`: when the diya relights, when the fuse behind the spark is whole
+   * again, and how long the spark takes to run back.
+   */
+  undoDiyaMs: 60,
+  undoFuseMs: 150,
+  undoSparkMs: 200,
   /** Under reduce motion, the fail beat holds its first still this long, then fades to its last (#189). */
   failHoldReducedMs: 300,
   /** A step up to a worse danger stage (#189). A step down takes `reliefMs`. */
