@@ -121,8 +121,10 @@ export const MOTION = Object.freeze({
   wicketPopMs: 160,
   /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
   winBeatMs: 1100,
-  /** Safar's and Tyohar's own, longer (#236). Each must end by its category's `solvedPauseMs`. */
+  /** Safar's, Tyohar's and Khana's own, longer (#236). Each must end by its category's `solvedPauseMs`. */
   safarWinBeatMs: 2400,
+  /** Khana's (#250). */
+  khanaWinBeatMs: 2400,
   tyoharWinBeatMs: 2200,
   /** How long an Undo stays news on the screen (Cricket's NOT OUT), unless a guess counts first. Play goes on. */
   undoHoldMs: 1200,

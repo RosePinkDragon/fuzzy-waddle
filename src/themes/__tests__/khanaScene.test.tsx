@@ -466,9 +466,4 @@ describe('the Khana game screen', () => {
     expect(mounted('hero')).toEqual([stage]);
   });
 
-  it('keeps the stage through a solve', async () => {
-    const hook = await render(view({ ...start(), livesLost: 4 }));
-    await hook.rerender(view({ ...start(), livesLost: 4, status: 'solved' }));
-    expect(mounted('hero')).toEqual(['danger']);
-  });
 });
