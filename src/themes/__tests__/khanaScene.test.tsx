@@ -337,6 +337,30 @@ describe('a Khana stage change', () => {
     for (const slot of ['flames', 'thali']) expect(mounted(slot)).toEqual(['uneasy']);
   });
 
+  it('leaves the effects the two stages share on the danger layer until the last life has arrived', async () => {
+    jest.useFakeTimers();
+    const hook = await render(scene('danger'));
+    await hook.rerender(scene('lastLife', true));
+    expect(mounted('effects')).toEqual(['danger']);
+    await act(async () => void jest.advanceTimersByTime(MOTION.unhurriedLastLifeChangeMs));
+    expect(mounted('effects')).toEqual(['lastLife']);
+  });
+
+  // A remount would restart the layer: the same node must live through the change and on.
+  it.each([
+    ['flames', 'calm', 'uneasy'],
+    ['thali', 'calm', 'uneasy'],
+    ['effects', 'danger', 'lastLife'],
+  ] as const)('never remounts the %s from %s to %s', async (slot, from, to) => {
+    jest.useFakeTimers();
+    const hook = await render(scene(from));
+    const layer = screen.getByTestId(`khana-${slot}-${from}`);
+    await hook.rerender(scene(to, true));
+    expect(screen.getByTestId(`khana-${slot}-${from}`)).toBe(layer);
+    await act(async () => void jest.advanceTimersByTime(MOTION.unhurriedLastLifeChangeMs));
+    expect(screen.getByTestId(`khana-${slot}-${to}`)).toBe(layer);
+  });
+
   it('takes the thali off its hook into danger, and the ladle is on the floor only on the last life', async () => {
     jest.useFakeTimers();
     const hook = await render(scene('uneasy'));
@@ -376,6 +400,28 @@ describe('a Khana stage change', () => {
     for (const want of wanted) expect(travelled.some((m) => near(m.matrix, want))).toBe(true);
     for (const m of travelled) expect(wanted.some((want) => near(m.matrix, want))).toBe(true);
     expect(all.filter((m) => !isRigid(m))).toEqual([]);
+  });
+
+  // An Undo can come before the swing has ended.
+  it.each([
+    ['uneasy', 'danger', 'danger'],
+    ['danger', 'lastLife', 'last'],
+  ] as const)('fades a swing from %s to %s from where it had got to, on an Undo', async (from, to, sheet) => {
+    jest.useFakeTimers();
+    holdAt(0);
+    const hook = await render(scene(from));
+    holdFades();
+    await hook.rerender(scene(to, true));
+    clear();
+    await hook.rerender(scene(from, true));
+    const travelled = now().filter((m) => !near(m.matrix, IDENTITY));
+    const { ms, ...values } = SHEET.changes[sheet];
+    expect(ms).toBeGreaterThan(MOTION.reliefMs);
+    // Still half way, as the swing was: not snapped to its drawn place.
+    for (const { x = 0, y = 0, r = 0, p } of Object.values(values as unknown as Record<string, MotionValue>)) {
+      const want = matrixOf(x / 2, y / 2, r / 2, 1, pivot(p) as [number, number]);
+      expect(travelled.some((m) => near(m.matrix, want))).toBe(true);
+    }
   });
 
   it.each([

@@ -79,7 +79,7 @@ export interface StagedScene<Slot extends string> {
   held?: readonly Slot[];
   /** Slots whose art fades over the whole of a change, in a step to a worse stage too. `tint` if not given. */
   slowFades?: readonly Slot[];
-  /** A step to a safer stage only fades: nothing travels. */
+  /** A step to a safer stage only fades: nothing sets off, and what was travelling stops where it had got to. */
   backFades?: boolean;
   /**
    * Each stage's steady loop: the round its clock takes, and what moves by how much. The keys are the art's
@@ -161,26 +161,30 @@ interface LayerProps {
   run?: Run<string>;
   arrives?: string;
   clock: StageClock;
-  /** Nothing travels in this change: it is a plain fade. */
-  plain: boolean;
+  reduced: boolean;
+  /** This change is a step back that only fades. */
+  backFade: boolean;
   children: ReactNode;
 }
 
 /** One stage's part. */
-function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run, arrives, clock, plain, children }: LayerProps) {
+function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run, arrives, clock, reduced, backFade, children }: LayerProps) {
   const fading = other !== null;
   const start = visible && fading ? 0 : 1;
   const presence = useSharedValue(start);
   const paint = useSharedValue(start);
   const ran = useSharedValue(0);
+  // In a step back that only fades, the art leaving stays where it is, so a swing cut short doesn't jump.
+  const stays = backFade && !visible;
   useEffect(() => {
     const to = visible ? 1 : 0;
-    presence.set(fading ? withTiming(to, timing(ms)) : to);
+    if (stays) cancelAnimation(presence);
+    else presence.set(fading ? withTiming(to, timing(ms)) : to);
     if (!fading) return paint.set(to);
     if (swapMs === null) return paint.set(withTiming(to, timing(ms)));
     const swap = withTiming(to, { ...timing(swapMs), easing: Easing.linear });
     paint.set(waitMs ? withDelay(waitMs, swap, ReduceMotion.Never) : swap);
-  }, [visible, fading, ms, swapMs, waitMs, presence, paint]);
+  }, [visible, fading, stays, ms, swapMs, waitMs, presence, paint]);
   useEffect(() => {
     if (!run) return;
     ran.set(0);
@@ -188,7 +192,8 @@ function Layer({ scene, stage, slot, visible, other, ms, swapMs, waitMs = 0, run
     ran.set(withTiming(1, { ...timing(run.ms + run.arriveMs), easing: Easing.linear }));
     return () => cancelAnimation(ran);
   }, [run, ran]);
-  const towards = plain ? null : other;
+  // Under reduce motion nothing travels, nor does the art coming back in a step back that only fades.
+  const towards = reduced || (backFade && visible) ? null : other;
 
   return (
     <Moving
@@ -232,8 +237,7 @@ export function useStages<Slot extends string>(
   const broken = from === null || over === null || over === shown ? undefined : runOf(over, from);
   const back = from !== null && saferThan(shown, from);
   const fast = from !== null && !!scene.unhurried && !reduced && !back;
-  // Under reduce motion every change is a plain fade, and so is a step back where the scene says so.
-  const plain = reduced || (back && !!scene.backFades);
+  const backFade = back && !!scene.backFades;
   const slowFades: readonly string[] = scene.slowFades ?? ['tint'];
 
   // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one. A held slot is
@@ -265,7 +269,8 @@ export function useStages<Slot extends string>(
           run={s === over && broken?.slots.includes(name) ? broken : s === from && waits ? run : undefined}
           arrives={s === shown && waits ? run!.part : undefined}
           clock={clock}
-          plain={plain}
+          reduced={reduced}
+          backFade={backFade}
         >
           <Part Move={StageMove} />
         </Layer>
