@@ -14,10 +14,11 @@ import { GameView } from '@/screens/GameView';
 import { sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 import { splitParts } from '../../../scripts/lib/portScenes';
 
-import { MOTION, SAFAR_WIN_BEAT, SAFAR_WIN_LAST_LIFE_BEAT } from '../motion';
+import * as motion from '../motion';
+import { MOTION, SAFAR_WIN_BEAT, SAFAR_WIN_LAST_LIFE_BEAT, SAFAR_WIN_TIMES } from '../motion';
 import { framesOf } from '../scenes/hero/frames';
 import type { Drawn } from '../scenes/hero/stages';
-import { poseOf } from '../scenes/hero/tracks';
+import { poseOf, warpAt, warpTracks } from '../scenes/hero/tracks';
 import { SafarGame } from '../scenes/safar/SafarGame';
 import { winTracks } from '../scenes/safar/SafarWin';
 import { THEMES } from '../themes';
@@ -81,7 +82,21 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
+
+/** Puts the win back on the storyboard's own clock, on which its frames are drawn (#236). */
+function onOldClock(from: Drawn) {
+  const frames = design.winFrames(from) as { frame: string; from: number; to: number }[];
+  const end = frames[frames.length - 1].to;
+  jest.replaceProperty(motion, 'MOTION', { ...MOTION, safarWinBeatMs: end } as never);
+  jest.replaceProperty(motion, 'SAFAR_WIN_TIMES', [[0, 0], [end, end]]);
+  jest.replaceProperty(
+    motion,
+    from === 'lastLife' ? 'SAFAR_WIN_LAST_LIFE_BEAT' : 'SAFAR_WIN_BEAT',
+    frames.map((f) => ({ frame: f.frame, share: (f.to - f.from) / end })) as never,
+  );
+}
 
 describe("Safar's win", () => {
   it.each(STAGES)('plays for a word solved from %s, and nothing of it stays for the next one', async (from) => {
@@ -95,7 +110,7 @@ describe("Safar's win", () => {
     expect(win()).toEqual(expect.arrayContaining(['hero-from', 'hero-run', 'hero-leap', 'hero-kneel', 'goat-cast']));
     expect(win().includes('planks-mend')).toBe(from === 'lastLife');
     expect(win().includes('kicks-cast')).toBe(from !== 'lastLife');
-    expect(timings()).toEqual([MOTION.winBeatMs]);
+    expect(timings()).toEqual([MOTION.safarWinBeatMs]);
     expect(screen.getByLabelText(crossing.homePicture)).toBeTruthy();
 
     const timers = jest.getTimerCount();
@@ -105,7 +120,7 @@ describe("Safar's win", () => {
     expect(win()).toEqual([]);
     expect(stages()).toHaveLength(1);
     expect(screen.queryByLabelText(crossing.homePicture)).toBeNull();
-    await wait(MOTION.winBeatMs);
+    await wait(MOTION.safarWinBeatMs);
     expect(win()).toEqual([]);
   });
 
@@ -141,7 +156,7 @@ describe("Safar's win", () => {
     expect(win()).not.toContain('hero-run');
     expect(tree()).not.toContain('safar-win-hero');
     expect(screen.getByLabelText(crossing.homePicture)).toBeTruthy();
-    await wait(MOTION.winBeatMs);
+    await wait(MOTION.safarWinBeatMs);
     expect(timings()).toEqual([]);
   });
 
@@ -157,10 +172,18 @@ describe("Safar's win", () => {
     expect(win().includes('newDeck-cast')).toBe(from === 'lastLife');
     // No firework flips: what is mounted stays mounted past the bursts.
     const mounted = shapes();
-    await wait(560);
+    await wait(MOTION.safarWinBeatMs);
     expect(shapes()).toBe(mounted);
   });
 });
+
+const withoutFireworks = (node: unknown): unknown => {
+  if (Array.isArray(node)) return node.map(withoutFireworks);
+  if (!node || typeof node !== 'object') return node;
+  const { props, children } = node as { props: { testID?: string }; children: unknown[] | null };
+  if (props.testID === 'safar-win-fireworks-cast') return null;
+  return { ...node, children: children && withoutFireworks(children) };
+};
 
 /** The game art as `from` is solved. `tick` draws posed parts again. */
 const scene = (from: Drawn, solved: boolean, tick = 0) => (
@@ -182,7 +205,7 @@ async function at(from: Drawn, ms: number) {
   // The valley's clock is held at rest.
   mockClock.at = 0;
   const hook = await render(scene(from, false));
-  mockClock.at = ms / MOTION.winBeatMs;
+  mockClock.at = ms / MOTION.safarWinBeatMs;
   await hook.rerender(scene(from, true));
   await wait(ms);
   await hook.rerender(scene(from, true, 1));
@@ -190,18 +213,42 @@ async function at(from: Drawn, ms: number) {
 }
 
 describe('the win as designed', () => {
-  it.each(STAGES)('keys a solve from %s as SafarUndoWin.tracks.js does', (from) => {
-    expect(winTracks(from)).toEqual(design.winTracks(from));
+  /** Where the file's old time `t` is played (#236). */
+  const W = (t: number) => warpAt(SAFAR_WIN_TIMES, t);
+  const isFirework = (name: string) => /^(fw|rocket)/.test(name);
+  const split = (tracks: object) => Object.fromEntries(Object.entries(tracks).filter(([name]) => !isFirework(name)));
+
+  it.each(STAGES)('keys a solve from %s as SafarUndoWin.tracks.js does, moved by the sheet', (from) => {
+    expect(split(winTracks(from))).toEqual(warpTracks(split(design.winTracks(from)) as never, SAFAR_WIN_TIMES));
+    expect(Object.keys(winTracks(from)).sort()).toEqual(Object.keys(design.winTracks(from)).sort());
+  });
+
+  // design/source/SlowerScenes.md: the fireworks have times of their own.
+  it('bursts at 1000, 1400 and 1800, a picture every 130 ms, after a 400 ms climb', () => {
+    const tracks = winTracks('danger');
+    const on = (name: string) => {
+      const times = Array.from({ length: MOTION.safarWinBeatMs + 1 }, (_, t) => t).filter((t) => poseOf(tracks[name], t).o === 1);
+      return [times[0], times[times.length - 1] + 1];
+    };
+    [1000, 1400, 1800].forEach((at, i) => {
+      const rocket = `rocket${i + 1}`;
+      expect(on(rocket)).toEqual([at - 400, at]);
+      expect([poseOf(tracks[rocket], at - 400).y, poseOf(tracks[rocket], at).y]).toEqual([70, 0]);
+      for (let p = 0; tracks[`fw${i + 1}p${p + 1}`]; p++) {
+        const stays = i > 0 && !tracks[`fw${i + 1}p${p + 2}`];
+        expect([i, p, on(`fw${i + 1}p${p + 1}`)]).toEqual([i, p, [at + 130 * p, stays ? MOTION.safarWinBeatMs + 1 : at + 130 * (p + 1)]]);
+      }
+    });
   });
 
   it.each([
     ['danger', SAFAR_WIN_BEAT],
     ['lastLife', SAFAR_WIN_LAST_LIFE_BEAT],
   ])('switches its pictures from %s when the tracks file does', (from, beat) => {
-    const got = framesOf<string>(beat).map(({ frame, from: start }) => [frame, Math.round(start * MOTION.winBeatMs)]);
+    const got = framesOf<string>(beat).map(({ frame, from: start }) => [frame, Math.round(start * MOTION.safarWinBeatMs)]);
     const want = design.winFrames(from) as { frame: string; from: number; to: number }[];
-    expect(got).toEqual(want.map((f) => [f.frame, f.from]));
-    expect(want[want.length - 1].to).toBe(MOTION.winBeatMs);
+    expect(got).toEqual(want.map((f) => [f.frame, W(f.from)]));
+    expect(W(want[want.length - 1].to)).toBe(MOTION.safarWinBeatMs);
   });
 
   // The storyboard frames: the layers, their order and where each one is. The goat's feet and the bridge included.
@@ -216,15 +263,17 @@ describe('the win as designed', () => {
     ['lastLife', 'last-life ', 95],
     ['lastLife', 'last-life ', 285],
   ] as const)('from %s is the %sstoryboard frame at %i ms, shape for shape', async (from, name, ms) => {
+    onOldClock(from);
     await at(from, ms);
     const frame = new RegExp(`<svg[^>]*aria-label="Safar ${name}win frame at ${ms} ms:[^"]*"[^>]*>([\\s\\S]*?)</svg>`).exec(
       source('SafarUndoWin.dc.html'),
     )![1];
-    const want = shapesOf(frame.replace(/<use [^>]*><\/use>/g, ''));
+    // All but the fireworks, which keep their own clock (#236).
+    const want = shapesOf(frame.replace(/<use [^>]*><\/use>/g, '').replace(/<g data-part="fireworks">(?:<g[^>]*>(?:(?!<\/?g).)*<\/g>|(?!<\/?g).)*<\/g>/s, ''));
     // The valley and the low cloud are the stages' own, drawn under and over the win.
     const calm = /<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(source('SafarCalm.dc.html'))![1];
     const parts = splitParts(calm).parts as Record<string, string>;
-    const got = visible(screen.toJSON()).slice(shapesOf(parts.valley).length, -shapesOf(parts.lowcloud).length);
+    const got = visible(withoutFireworks(screen.toJSON())).slice(shapesOf(parts.valley).length, -shapesOf(parts.lowcloud).length);
 
     expect(want.length).toBeGreaterThan(80);
     expect(got.map((s) => s.what)).toEqual(want.map((s) => s.what));
@@ -246,7 +295,7 @@ describe('the win as designed', () => {
         .slice(1)
         .map((chunk) => [chunk.slice(0, chunk.indexOf('"')), (chunk.match(/<(path|rect|circle|ellipse)\b/g) ?? []).length]),
     );
-    const tracks = design.winTracks(from);
+    const tracks = winTracks(from);
     const fireworks = () => {
       const count = (node: unknown): number => {
         if (Array.isArray(node)) return node.reduce((sum: number, n) => sum + count(n), 0);
@@ -261,7 +310,7 @@ describe('the win as designed', () => {
     mockClock.at = undefined;
     await hook.rerender(scene(from, true));
     let most = shapes();
-    for (let ms = 20; ms <= MOTION.winBeatMs; ms += 20) {
+    for (let ms = 20; ms <= MOTION.safarWinBeatMs; ms += 20) {
       await wait(20);
       most = Math.max(most, shapes());
       const due = Object.keys(drawnBy).filter((n) => poseOf(tracks[n], ms).o === 1);

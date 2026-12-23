@@ -37,7 +37,13 @@ beforeAll(() => {
 afterAll(() => {
   delete process.env.EXPO_PUBLIC_TEST_LADDER;
 });
+let mockReduced = false;
+jest.mock('@/lib/reducedMotion', () => ({
+  reducedMotion: { get: () => mockReduced, subscribe: () => () => {} },
+}));
+
 beforeEach(() => {
+  mockReduced = false;
   jest.useFakeTimers();
   resetRecoveryRegistry();
 });
@@ -1069,6 +1075,39 @@ describe('a controller on any slot', () => {
     const { store, calls } = spied(scoped(storage, seed));
     return { controller: createRunController(scope, mode, { store, pauseMs: PAUSE }), calls, store };
   };
+
+  // #236: the pause follows the category of the word on screen, so Adventure follows each word.
+  const PAUSES: Partial<Record<string, number>> = { safar: 2400, tyohar: 2200 };
+  it.each([
+    ['safar', 'classic', false],
+    ['tyohar', 'classic', false],
+    ['filmy', 'classic', false],
+    ['adventure', 'adventure', false],
+    ['safar', 'classic', true],
+    ['tyohar', 'classic', true],
+  ] as const)("holds a solved %s:%s word for its category's pause (reduce motion %s)", async (scope, mode, reduced) => {
+    mockReduced = reduced;
+    const controller = createRunController(scope, mode, { store: scoped(new SpyStorage()) });
+    await controller.start();
+    // Enough words for Adventure to meet both a longer pause and the usual one.
+    const seen = new Set<number>();
+    for (let i = 0; i < 20; i++) {
+      const { category } = docOf(controller).run.current!.word;
+      const pause = (!reduced && PAUSES[category]) || 1100;
+      await solve(controller);
+      // A boss word opens its milestone at once, with no pause.
+      if (docOf(controller).run.status === 'milestone') {
+        await controller.keepPlaying();
+        continue;
+      }
+      seen.add(pause);
+      await wait(pause - 1);
+      expect([category, docOf(controller).run.status]).toEqual([category, 'solved']);
+      await wait(1);
+      expect([category, docOf(controller).run.status]).not.toEqual([category, 'solved']);
+    }
+    if (scope === 'adventure') expect(seen.size).toBeGreaterThan(1);
+  });
 
   it.each(SLOTS)('opens, plays, saves and restarts %s:%s under its own key only', async (scope, mode) => {
     const storage = new SpyStorage();

@@ -183,11 +183,11 @@ const drawnBy = (i: number) => {
 const shown = (i: number) => drawnBy(i).paths.filter(([d]) => d !== '');
 
 describe('the launchers', () => {
-  it('wait 300 and 1500 ms, then run each frame for 70 ms, steadily', async () => {
+  it('wait 600 and 4600 ms, then run each frame for 70 ms, steadily', async () => {
     await render(sky());
     const [left, right] = launches();
     expect(launches()).toHaveLength(2);
-    expect([left.waitMs, right.waitMs]).toEqual([300, 1500].map((ms) => expect.closeTo(ms)));
+    expect([left.waitMs, right.waitMs]).toEqual([600, 4600].map((ms) => expect.closeTo(ms)));
     for (const pass of [left, right]) {
       expect(pass.to).toBe(KINDS[pass.kind].frames);
       expect(pass.duration).toBeCloseTo((pass.to - pass.from) * MOTION.fireworkFrameMs);
@@ -239,10 +239,10 @@ describe('the launchers', () => {
   });
 
   it.each([
-    [0, 600],
-    [0.5, 1400],
-    [0.999999, 2200],
-  ])('wait between 0.6 and 2.2 s after a burst: a draw of %f is %i ms', async (draw, gap) => {
+    [0, 3000],
+    [0.5, 5400],
+    [0.999999, 7800],
+  ])('wait between 3 and 7.8 s after a burst: a draw of %f is %i ms', async (draw, gap) => {
     jest.spyOn(Math, 'random').mockReturnValue(draw);
     await render(sky());
     await act(async () => launches()[0].callback(true));
@@ -338,7 +338,7 @@ describe('the bomb going off (#225)', () => {
     expect(left.get()).toBe(-13);
   });
 
-  it('cuts a burst short so its last sparks are gone by 640 ms, and sends nothing up after', async () => {
+  it('cuts a burst short so its last sparks are gone by 1114 ms, and sends nothing up after', async () => {
     const hook = await render(sky());
     const running = launches();
     const [left, right] = clocks();

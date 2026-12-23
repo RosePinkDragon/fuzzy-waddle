@@ -39,7 +39,7 @@ interface DiyaRowProps {
 }
 
 export function DiyaRow({ marks, animate = false, reduced = false, still = false, part }: DiyaRowProps) {
-  const { from, ms } = useStageChange(marks.join(), animate, () => (reduced ? MOTION.reducedFadeMs : MOTION.stageChangeMs));
+  const { from, ms } = useStageChange(marks.join(), animate, () => (reduced ? MOTION.reducedFadeMs : MOTION.unhurriedStageChangeMs));
   const before = from?.split(',');
   const clock = mohalla.useClock();
   const xs = marks.map((_, i) => diyaX(i, marks.length));

@@ -10,10 +10,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { flopDelayMs, SOLVED_PAUSE_MS } from '@/game/config';
+import { flopDelayMs, SOLVED_PAUSE_MS, solvedPauseMs } from '@/game/config';
 import { ALL_WORDS } from '@/data/words';
 
-import { FAIL_BEAT, LAST_LIFE_PULSE, MOTION } from '../motion';
+import { FAIL_BEAT, LAST_LIFE_PULSE, MOTION, SAFAR_FALL_TIMES, SAFAR_WIN_TIMES, TYOHAR_BLAST_TIMES, TYOHAR_WIN_TIMES } from '../motion';
+import { warpAt, warpTracks } from '../scenes/hero/tracks';
 
 describe('MOTION', () => {
   it('keeps today\'s timings', () => {
@@ -39,10 +40,10 @@ describe('MOTION', () => {
   // Not beats that every hold must fit: the win plays in the solved pause, the Undo hold blocks nothing
   // (#205), Safar's train and its gaps are background that runs under play (#214), and Safar's fall has
   // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
-  // gaps are background too (#224).
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs'];
+  // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236).
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
-  const shortestHold = Math.min(...categories.map(flopDelayMs));
+  const shortestHold = Math.min(...categories.map((c) => flopDelayMs(c, true)));
 
   it('fits every beat inside the game holds', () => {
     const longest = Math.max(...keys.filter((k) => !loops.includes(k) && !named.includes(k)).map((k) => MOTION[k]));
@@ -51,6 +52,7 @@ describe('MOTION', () => {
 
   it('plays the win beat inside the solved pause (#205)', () => {
     expect(MOTION.winBeatMs).toBeLessThanOrEqual(SOLVED_PAUSE_MS);
+    for (const c of categories) expect(MOTION.winBeatMs).toBeLessThanOrEqual(solvedPauseMs(c, false));
   });
 
   it('plays the fail beat inside the flop hold (#116)', () => {
@@ -71,14 +73,14 @@ describe('MOTION', () => {
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 
-  it('plays a stage change within half a second (#189)', () => {
+  it('plays a stage change within half a second outside Safar and Tyohar (#189)', () => {
     expect(MOTION.stageChangeMs).toBeLessThanOrEqual(500);
     expect(MOTION.lastLifeChangeMs).toBeLessThanOrEqual(500);
   });
 
   it('splits the whole fail beat into its frames, and fades it in time under reduce motion (#189)', () => {
     expect(FAIL_BEAT.reduce((sum, f) => sum + f.share, 0)).toBeCloseTo(1);
-    expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(shortestHold);
+    for (const c of categories) expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(flopDelayMs(c, true));
   });
 
   it('keeps the relief beat within 400ms', () => {
@@ -92,6 +94,52 @@ describe('MOTION', () => {
 
   it('makes the reduced fade shorter than the motion it replaces', () => {
     expect(MOTION.reducedFadeMs).toBeLessThan(MOTION.stampDropMs);
+  });
+});
+
+// design/source/SlowerScenes.md (#236).
+describe('the slower Safar and Tyohar timings', () => {
+  it.each([
+    ['safar', 2000, 2400, MOTION.safarFailBeatMs, MOTION.safarWinBeatMs],
+    ['tyohar', 2000, 2200, MOTION.tyoharFailBeatMs, MOTION.tyoharWinBeatMs],
+  ] as const)('hold %s for as long as its beats: %i and %i ms', (category, flop, win, failBeat, winBeat) => {
+    expect([failBeat, flopDelayMs(category)]).toEqual([flop, flop]);
+    expect([winBeat, solvedPauseMs(category, false)]).toEqual([win, win]);
+    // Reduce motion: no longer than before.
+    expect([flopDelayMs(category, true), solvedPauseMs(category, true)]).toEqual([1200, 1100]);
+  });
+
+  it.each(['filmy', 'khana', 'cricket'] as const)('leave %s as it was', (category) => {
+    for (const reduced of [false, true]) {
+      expect([flopDelayMs(category, reduced), solvedPauseMs(category, reduced)]).toEqual([900, 1100]);
+    }
+  });
+
+  it('halve the speed of a stage change, and the number of fireworks', () => {
+    expect([MOTION.unhurriedStageChangeMs, MOTION.unhurriedLastLifeChangeMs]).toEqual([800, 900]);
+    expect([MOTION.stageChangeMs, MOTION.lastLifeChangeMs, MOTION.reliefMs, MOTION.winBeatMs]).toEqual([400, 450, 360, 1100]);
+    expect([MOTION.fireworkFirstLeftMs, MOTION.fireworkFirstRightMs]).toEqual([600, 4600]);
+    expect([MOTION.fireworkGapMinMs, MOTION.fireworkGapMaxMs]).toEqual([3000, 7800]);
+  });
+
+  it.each([
+    ['fall', SAFAR_FALL_TIMES, MOTION.safarFailBeatMs, [[100, 250], [410, 802], [640, 1172], [980, 1673], [1200, 2000]]],
+    ['blast', TYOHAR_BLAST_TIMES, MOTION.tyoharFailBeatMs, [[180, 397], [460, 829], [640, 1114], [890, 1512], [1180, 1968]]],
+    ['Safar win', SAFAR_WIN_TIMES, MOTION.safarWinBeatMs, [[30, 75], [60, 150], [190, 475], [380, 950], [880, 1850]]],
+    ['Tyohar win', TYOHAR_WIN_TIMES, MOTION.tyoharWinBeatMs, [[60, 120], [220, 440], [520, 1040], [1100, 2200]]],
+  ] as const)('move the %s keys as the sheet does, to the end of the beat', (_, table, beat, moments) => {
+    expect(moments.map(([old]) => warpAt(table, old))).toEqual(moments.map(([, now]) => now));
+    expect(table[table.length - 1][1]).toBe(beat);
+  });
+
+  it('move keys and channel stops alike, and leave poses and eases as they are', () => {
+    const table = [[0, 0], [100, 300], [200, 400]] as const;
+    expect(
+      warpTracks(
+        { a: { pivot: [1, 2], keys: [[50, { x: 3 }, 'in'], [150, {}]] }, b: { channels: { o: [[100, 1, 'step']] } } },
+        table,
+      ),
+    ).toEqual({ a: { pivot: [1, 2], keys: [[150, { x: 3 }, 'in'], [350, {}]] }, b: { channels: { o: [[300, 1, 'step']] } } });
   });
 });
 

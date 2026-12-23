@@ -8,10 +8,10 @@
 import type { ComponentType, ReactNode } from 'react';
 import { G, Path } from 'react-native-svg';
 
-import { MOTION } from '@/themes/motion';
+import { MOTION, SAFAR_FALL_TIMES } from '@/themes/motion';
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import type { ChannelTrack, Stop, Track } from '../hero/tracks';
+import { warpLayers, type ChannelTrack, type Stop, type Track } from '../hero/tracks';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 
@@ -19,7 +19,7 @@ type Tracks = Readonly<Record<string, Track>>;
 
 export interface Layer {
   Art: ComponentType<MoveProps>;
-  /** Keyed by the art's `data-move` names, on the beat's 1200ms. */
+  /** Keyed by the art's `data-move` names, on the beat's clock. */
   tracks: Tracks;
 }
 
@@ -118,7 +118,7 @@ const NECK = [11, -22] as const;
  * What changes in the fall, in drawing order. A part that looks different later is a layer of its own, and
  * its track shows one at a time. The wrecks are drawn as they end up hanging, so their turns count down to 0.
  */
-export const FALL_LAYERS = {
+const DRAWN_LAYERS = {
   // The last life's red sky fades as he goes.
   tint: { Art: Tint, tracks: { tint: { keys: [[700, {}], [950, { o: 0 }]] } } },
   wreckL: {
@@ -212,7 +212,10 @@ export const FALL_LAYERS = {
   },
 } satisfies Record<string, Layer>;
 
-type Slot = keyof typeof FALL_LAYERS;
+type Slot = keyof typeof DRAWN_LAYERS;
+
+/** The times above are the storyboard's 1200ms. These are as played (#236). */
+export const FALL_LAYERS = warpLayers<Slot, Layer>(DRAWN_LAYERS, SAFAR_FALL_TIMES);
 
 const layers = Object.entries(FALL_LAYERS) as [Slot, Layer][];
 const bySlot = <T,>(of: (layer: Layer) => T) => Object.fromEntries(layers.map(([slot, layer]) => [slot, of(layer)])) as Record<Slot, T>;

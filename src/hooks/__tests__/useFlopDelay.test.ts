@@ -6,6 +6,11 @@ import type { CategoryId } from '@/game/types';
 
 import { useFlopDelay } from '../useFlopDelay';
 
+let mockReduced = false;
+jest.mock('@/lib/reducedMotion', () => ({
+  reducedMotion: { get: () => mockReduced, subscribe: () => () => {} },
+}));
+
 const mount = async (category: CategoryId, over = true) =>
   renderHook((p: { over: boolean; category: CategoryId }) => useFlopDelay(p.over, p.category), {
     initialProps: { over, category },
@@ -13,6 +18,7 @@ const mount = async (category: CategoryId, over = true) =>
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
+  mockReduced = false;
   jest.useFakeTimers();
 });
 afterEach(() => {
@@ -21,7 +27,7 @@ afterEach(() => {
 
 describe('useFlopDelay', () => {
   // Safar's fall (#215) and Tyohar's blast (#225) are longer.
-  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' || c === 'tyohar' ? 1200 : 900] as const))('holds %s for %i ms', async (category, ms) => {
+  it.each(CATEGORY_IDS.map((c) => [c, c === 'safar' || c === 'tyohar' ? 2000 : 900] as const))('holds %s for %i ms', async (category, ms) => {
     const hook = await mount(category);
     await wait(ms - 1);
     expect(hook.result.current).toBe(false);
@@ -34,10 +40,27 @@ describe('useFlopDelay', () => {
     const filmy = await mount('filmy');
     await wait(900);
     expect(filmy.result.current).toBe(true);
-    await wait(299);
+    await wait(1099);
     expect(safar.result.current).toBe(false);
     await wait(1);
     expect(safar.result.current).toBe(true);
+  });
+
+  it.each(['safar', 'tyohar'] as const)('holds %s no longer than before under reduce motion (#236)', async (category) => {
+    mockReduced = true;
+    const hook = await mount(category);
+    await wait(1199);
+    expect(hook.result.current).toBe(false);
+    await wait(1);
+    expect(hook.result.current).toBe(true);
+  });
+
+  it('never starts the hold again as reduce motion changes, so the result does not blink', async () => {
+    const hook = await mount('safar');
+    await wait(2000);
+    mockReduced = true;
+    await hook.rerender({ over: true, category: 'safar' });
+    expect(hook.result.current).toBe(true);
   });
 
   it('clears the timer on a restart, and holds in full the next time', async () => {
@@ -59,7 +82,7 @@ describe('useFlopDelay', () => {
     const set = jest.spyOn(global, 'setTimeout');
     const clear = jest.spyOn(global, 'clearTimeout');
     const hook = await mount('safar');
-    const holds = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 1200);
+    const holds = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 2000);
     expect(holds).toHaveLength(1);
     expect(clear).not.toHaveBeenCalledWith(holds[0].value);
     await hook.unmount();

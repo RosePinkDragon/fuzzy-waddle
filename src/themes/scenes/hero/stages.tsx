@@ -22,10 +22,11 @@ export const drawn = (stage: DangerStage): Drawn => (stage === 'out' ? 'lastLife
 
 export const saferThan = (stage: Drawn, than: Drawn): boolean => ORDER.indexOf(stage) < ORDER.indexOf(than);
 
-function changeMs(from: Drawn, to: Drawn, reduced: boolean): number {
+function changeMs(from: Drawn, to: Drawn, reduced: boolean, unhurried?: boolean): number {
   if (reduced) return MOTION.reducedFadeMs;
   if (saferThan(to, from)) return MOTION.reliefMs;
-  return to === 'lastLife' ? MOTION.lastLifeChangeMs : MOTION.stageChangeMs;
+  if (to === 'lastLife') return unhurried ? MOTION.unhurriedLastLifeChangeMs : MOTION.lastLifeChangeMs;
+  return unhurried ? MOTION.unhurriedStageChangeMs : MOTION.stageChangeMs;
 }
 
 /** Where something in `own` stage's still travels to as that stage leaves for `other`, or from as it arrives. */
@@ -52,6 +53,8 @@ export interface StagedScene<Slot extends string> {
   partTravel?: Readonly<Record<string, Travel>>;
   /** Draws the named parts that no stage moves. */
   Move: SceneMove;
+  /** A step to a worse stage takes the longer, unhurried times (#236). */
+  unhurried?: boolean;
 }
 
 /** What a moving part inside a layer needs to know about it. */
@@ -122,7 +125,7 @@ function Layer({ scene, stage, slot, visible, other, ms, clock, reduced, childre
  * while a change plays. The scene calls it in drawing order, around whatever never changes.
  */
 export function useStages<Slot extends string>(scene: StagedScene<Slot>, shown: Drawn, animate: boolean, reduced: boolean) {
-  const { from, ms } = useStageChange(shown, animate, (a, b) => changeMs(a, b, reduced));
+  const { from, ms } = useStageChange(shown, animate, (a, b) => changeMs(a, b, reduced, scene.unhurried));
   const clock = useStageLoop(shown, scene.loops[shown].periodMs, !reduced, ms);
 
   // Keyed by stage, so the incoming layer stays mounted when it later becomes the outgoing one.

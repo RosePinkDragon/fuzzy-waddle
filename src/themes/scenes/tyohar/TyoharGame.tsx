@@ -170,6 +170,7 @@ const TYOHAR: StagedScene<Slot> = {
   loops: TYOHAR_LOOPS,
   partTravel: { monkey: run },
   Move: Still,
+  unhurried: true,
 };
 
 /** What the scene is called to screen readers. */
@@ -293,7 +294,7 @@ export function TyoharGame({ marks, stage, animate, facts, moment }: SceneProps)
   const ms = (was: number, now: number) => {
     if (reduced) return MOTION.reducedFadeMs;
     // Only an Undo takes the spark back.
-    return now > was ? MOTION.undoSparkMs : MOTION.stageChangeMs;
+    return now > was ? MOTION.undoSparkMs : MOTION.unhurriedStageChangeMs;
   };
   const change = useStageChange(place, live, ms);
   // Once the fuse is out again, the spark fades where it was.

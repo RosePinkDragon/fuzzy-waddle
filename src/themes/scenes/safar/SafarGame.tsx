@@ -179,6 +179,7 @@ const SAFAR: StagedScene<Slot> = {
     wreckR: fall(RIGHT_TIE, 36),
   },
   Move: Still,
+  unhurried: true,
 };
 
 /** What the scene is called to screen readers. */

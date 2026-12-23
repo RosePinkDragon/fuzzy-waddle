@@ -1,4 +1,4 @@
-/** #227: a solved word frees the Tyohar hero, on the movement of design/source/TyoharUndoWin, with five bursts. */
+/** #227: a solved word frees the Tyohar hero, on the movement of design/source/TyoharUndoWin, with three bursts (#236). */
 /// <reference types="node" />
 import { act, render, screen } from '@testing-library/react-native';
 import * as fs from 'fs';
@@ -7,7 +7,7 @@ import Svg from 'react-native-svg';
 
 import { rescue } from '@/copy/strings';
 import { word } from '@/game/__tests__/helpers';
-import { SOLVED_PAUSE_MS } from '@/game/config';
+import { solvedPauseMs } from '@/game/config';
 import { lifeMarks } from '@/game/difficulty';
 import { applyPowerUp, REVEAL } from '@/game/powerUps';
 import { beginWord, continueRun, guess, startRun, type RunState } from '@/game/run';
@@ -18,7 +18,7 @@ import { splitParts } from '../../../scripts/lib/portScenes';
 import { MOTION } from '../motion';
 import type { Drawn } from '../scenes/hero/stages';
 import { poseOf, type ChannelTrack, type Stop } from '../scenes/hero/tracks';
-import { burstFrame, KINDS, ROCKET_COLORS, ROCKET_FRAMES, rocketFrame, rocketY, WIN_BURSTS } from '../scenes/tyohar/fireworks';
+import { burstFrame, WIN_BURSTS } from '../scenes/tyohar/fireworks';
 import { TyoharGame } from '../scenes/tyohar/TyoharGame';
 import { windowOf, winTracks } from '../scenes/tyohar/TyoharWin';
 import { THEMES } from '../themes';
@@ -78,7 +78,7 @@ const count = (node: unknown): number => {
 const shapes = () => count(screen.toJSON());
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 /** Runs out the beat, one of its cuts at a time. */
-const play = async (ms: number = MOTION.winBeatMs) => {
+const play = async (ms: number = MOTION.tyoharWinBeatMs) => {
   for (let at = 0; at < ms; at += 10) await wait(10);
 };
 type Set = { kind?: string; duration?: number; to?: number; animation?: Set };
@@ -114,13 +114,13 @@ describe("Tyohar's win on the game screen", () => {
     expect(win()).toEqual(expect.arrayContaining(['bomb', 'monkeyBefore', 'heroTied']));
     expect(win().includes('spark')).toBe(from !== 'calm');
     expect(win().includes('tint')).toBe(from === 'lastLife');
-    expect(bursts()).toEqual(['300', '420', '540', '680', '800']);
-    expect(timings().sort((a, b) => a! - b!)).toEqual([MOTION.winBeatMs, ...burstMs].sort((a, b) => a - b));
+    expect(bursts()).toEqual(['1300', '400', '850']);
+    expect(timings().sort((a, b) => a! - b!)).toEqual([MOTION.tyoharWinBeatMs, ...burstMs].sort((a, b) => a - b));
     expect(screen.getByLabelText(rescue.freePicture)).toBeTruthy();
 
     await play(500);
     expect(win()).toContain('heroLeap');
-    await play(600);
+    await play(MOTION.tyoharWinBeatMs - 400);
     // Gone art is unmounted.
     expect(win()).toEqual(ENDS);
 
@@ -134,7 +134,7 @@ describe("Tyohar's win on the game screen", () => {
     expect((sharedValueSets as Set[]).filter((v) => typeof v === 'object' && 'callback' in v!)).toHaveLength(2);
   });
 
-  it('stops both launchers as the word is solved, so only the five bursts go up', async () => {
+  it('stops both launchers as the word is solved, so only the three bursts go up', async () => {
     const hook = await render(view(FROM.uneasy));
     type Clock = { get: () => unknown; set: (frame: number) => void };
     const clocks = (derivedUpdaters as { __closure: object }[]).flatMap((update) =>
@@ -154,7 +154,7 @@ describe("Tyohar's win on the game screen", () => {
     const hook = await render(view(almost));
     await hook.rerender(view(solved));
     expect(win()).toContain('heroTied');
-    expect(bursts()).toHaveLength(5);
+    expect(bursts()).toHaveLength(3);
   });
 
   it('keeps one diya lit and 1 LEFT on the sign through a win from the last life', async () => {
@@ -166,7 +166,7 @@ describe("Tyohar's win on the game screen", () => {
   });
 
   it('ends inside the solved pause', () => {
-    expect(MOTION.winBeatMs).toBeLessThanOrEqual(SOLVED_PAUSE_MS);
+    expect(MOTION.tyoharWinBeatMs).toBe(solvedPauseMs('tyohar', false));
   });
 
   it('cancels the bursts and puts out the launchers when the screen is left mid-beat', async () => {
@@ -175,8 +175,8 @@ describe("Tyohar's win on the game screen", () => {
     await wait(200);
     cancelled.length = 0;
     await hook.unmount();
-    // Two launchers, five bursts and the beat's clock at least.
-    expect(cancelled.length).toBeGreaterThanOrEqual(8);
+    // Two launchers, three bursts and the beat's clock at least.
+    expect(cancelled.length).toBeGreaterThanOrEqual(6);
   });
 
   it('clears its own timers when the art goes mid-beat', async () => {
@@ -210,9 +210,13 @@ describe("Tyohar's win on the game screen", () => {
     expect(win()).toEqual(ENDS);
     expect([launchers(), bursts()]).toEqual([[], []]);
     expect(screen.getByLabelText(rescue.freePicture)).toBeTruthy();
-    // The five bursts stand in the sky.
+    // The willow and the peony stand in the sky: the crackle is over.
     const sky = JSON.stringify(screen.getByTestId('scene-sky', { includeHiddenElements: true }).children);
     expect(sky.match(/translate|"matrix"/g)).toHaveLength(WIN_BURSTS.length);
+    const [, willow, peony] = WIN_BURSTS;
+    // The willow 19 frames into its burst and the peony 12, at 2200 ms.
+    const drawn = [...burstFrame(willow.kind, 19), ...burstFrame(peony.kind, 12)].filter(Boolean);
+    expect([...sky.matchAll(/"d":"([^"]*)"/g)].map((m) => m[1])).toEqual(drawn);
     const mounted = shapes();
     await play();
     expect([shapes(), timings()]).toEqual([mounted, []]);
@@ -246,7 +250,7 @@ describe("Tyohar's win on the game screen", () => {
     // The game art alone: the backdrop and the fireworks have their own layers.
     const scene = () => count(screen.getByLabelText(rescue.freePicture).children);
     let most = scene();
-    for (let ms = 0; ms < MOTION.winBeatMs; ms += 10) {
+    for (let ms = 0; ms < MOTION.tyoharWinBeatMs; ms += 10) {
       await wait(10);
       most = Math.max(most, scene());
     }
@@ -297,7 +301,7 @@ const LIVE = ['backdrop', 'sky', 'fireworks', 'lamps', 'street', 'string', 'diya
 async function at(from: Drawn, timer: number, clock = timer) {
   mockClock.at = 0;
   const hook = await render(art(from, false));
-  mockClock.at = clock / MOTION.winBeatMs;
+  mockClock.at = clock / MOTION.tyoharWinBeatMs;
   await hook.rerender(art(from, true));
   await play(timer);
   await hook.rerender(art(from, true, 1));
@@ -314,8 +318,8 @@ describe('the win with the clock behind the timers', () => {
   // A timer fires on time, but the animation clock starts a frame or more late. Sampled around the snap and
   // the landing.
   it.each(STAGES)('always shows him from %s, as he snaps free and as he lands', async (from) => {
-    const late = from === 'lastLife' ? 60 : 0;
-    for (const change of [160, 520]) {
+    const late = from === 'lastLife' ? 120 : 0;
+    for (const change of [320, 1040]) {
       for (let ms = change + late; ms <= change + late + 60; ms += 10) {
         const hook = await at(from, ms, ms - 50);
         expect([ms, onShow().filter((name) => name.startsWith('hero'))]).toEqual([ms, [expect.any(String)]]);
@@ -326,8 +330,8 @@ describe('the win with the clock behind the timers', () => {
   });
 
   it.each([
-    ['uneasy', 380, false],
-    ['lastLife', 440, false],
+    ['uneasy', 760, false],
+    ['lastLife', 880, false],
     ['uneasy', 40, true],
   ] as const)('never draws the open bomb\'s shadow over the bomb, from %s at %i ms (reduce motion %s)', async (from, ms, reduced) => {
     mockReduced = reduced;
@@ -368,8 +372,9 @@ describe('the win as designed', () => {
     expect(Object.keys(tracks).sort()).toEqual(values.map((v) => v.move).sort());
     for (const value of values) {
       const own = tracks[value.move];
-      for (let t = 0; t <= MOTION.winBeatMs; t++) {
-        const [got, want] = [poseOf(own, t), poseOf(trackOf(value), t)];
+      for (let t = 0; t <= MOTION.tyoharWinBeatMs; t++) {
+        // Every time twice the file's (#236).
+        const [got, want] = [poseOf(own, t), poseOf(trackOf(value), t / 2)];
         const off = (['x', 'y', 'r', 'o'] as const).filter((k) => Math.abs(got[k] - want[k]) > 0.051);
         expect([value.move, t, off]).toEqual([value.move, t, []]);
       }
@@ -379,9 +384,9 @@ describe('the win as designed', () => {
 
   it('knows when each part is first on show and gone', () => {
     const tracks = winTracks('uneasy');
-    expect(windowOf(tracks.anaar)).toEqual([480, Infinity]);
-    expect(windowOf(tracks.heroLeap)).toEqual([160, 520]);
-    expect(windowOf(tracks.fuse)).toEqual([0, 460]);
+    expect(windowOf(tracks.anaar)).toEqual([960, Infinity]);
+    expect(windowOf(tracks.heroLeap)).toEqual([320, 1040]);
+    expect(windowOf(tracks.fuse)).toEqual([0, 920]);
   });
 
   it.each([
@@ -392,7 +397,8 @@ describe('the win as designed', () => {
     ['lastLife', 'Tyohar last-life win frame at 270 ms', 270],
     ['lastLife', 'Tyohar last-life win frame at 1000 ms', 1000],
   ] as const)('from %s is the "%s", shape for shape', async (from, label, ms) => {
-    await at(from, ms);
+    // The storyboard's time, played twice as late (#236).
+    await at(from, 2 * ms);
     const want = shapesOf(
       Object.entries(frameOf(label))
         .filter(([part]) => !LIVE.includes(part))
@@ -417,26 +423,13 @@ describe('the win as designed', () => {
     expect(got.filter(({ at: [a, b, c, d] }) => Math.abs(Math.hypot(a, b) - Math.hypot(c, d)) > 1e-9)).toEqual([]);
   });
 
-  it.each([120, 260, 1000])('has the fireworks of the storyboard at %i ms, shape for shape', (ms) => {
-    const markup = frameOf(`Tyohar win frame at ${ms} ms`).fireworks;
-    const want = markup
-      .split('<g transform="translate(')
-      .slice(1)
-      .map((group) => {
-        const [, x, y] = /^(\d+) (\d+)/.exec(group)!;
-        return [Number(x), Number(y), [...group.matchAll(/d="([^"]*)" fill="([^"]*)"/g)].map((m) => [m[1], m[2]])];
-      });
-    const got = WIN_BURSTS.map(({ kind, x, y, atMs }) => {
-      const n = Math.floor((ms - atMs) / FRAME);
-      const paths = n < 0 ? rocketFrame(n + ROCKET_FRAMES) : burstFrame(kind, n);
-      const colors = n < 0 ? ROCKET_COLORS : KINDS[kind].colors;
-      return [x, n < 0 ? rocketY(y, n) : y, paths.flatMap((d, i) => (d ? [[d, colors[i]]] : []))];
-    });
-    expect(got).toEqual(want);
-  });
-
-  it('sends up the five approved bursts', () => {
+  // design/source/SlowerScenes.md (#236): three bursts, in real times. The storyboard's fireworks are the old five.
+  it('sends up the three bursts of the sheet', () => {
     const names = ['peony', 'willow', 'crackle'];
-    expect(WIN_BURSTS.map((b) => [names[b.kind], b.x, b.y, b.atMs])).toEqual(approved.fireworks.shows.win);
+    expect(WIN_BURSTS.map((b) => [names[b.kind], b.x, b.y, b.atMs])).toEqual([
+      ['crackle', 152, 74, 400],
+      ['willow', 46, 62, 850],
+      ['peony', 326, 60, 1300],
+    ]);
   });
 });

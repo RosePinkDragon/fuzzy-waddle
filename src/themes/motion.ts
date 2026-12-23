@@ -2,7 +2,7 @@
  * Animation timings, in one place (#112). Components never hold a duration of their own: they read it here,
  * so later #109 work adds its keys beside these and stays inside one budget.
  *
- * Plain TypeScript, no React or Reanimated. Game holds (`SOLVED_PAUSE_MS`, `flopDelayMs(category)`) stay in
+ * Plain TypeScript, no React or Reanimated. Game holds (`solvedPauseMs`, `flopDelayMs`) stay in
  * `src/game/config.ts`, because the controller and `useFlopDelay` use them as game rules. New beats must fit
  * inside those holds.
  */
@@ -19,14 +19,14 @@ export const MOTION = Object.freeze({
   reliefMs: 360,
   /** The fail beat the scene art plays (#117). It must end by `flopDelayMs(category)`, when the flop screen appears. */
   failBeatMs: 900,
-  /** Safar's fall (#215): longer, as is Safar's `flopDelayMs`, which it must end by. */
-  safarFailBeatMs: 1200,
+  /** Safar's fall (#215, #236): longer, as is Safar's `flopDelayMs`, which it must end by. */
+  safarFailBeatMs: 2000,
   /** Tyohar's blast (#225), which `flopDelayMs('tyohar')` must hold for. */
-  tyoharFailBeatMs: 1200,
+  tyoharFailBeatMs: 2000,
   /** When the blast goes off: no firework goes up after it, and one still climbing goes out (#225). */
-  tyoharFailBangMs: 130,
+  tyoharFailBangMs: 320,
   /** By now the last sparks of a burst already in the sky are gone (#225). */
-  tyoharFailSparksGoneMs: 640,
+  tyoharFailSparksGoneMs: 1114,
   /**
    * Tyohar's Undo (#226), inside `reliefMs`: when the diya relights, when the fuse behind the spark is whole
    * again, and how long the spark takes to run back.
@@ -35,7 +35,7 @@ export const MOTION = Object.freeze({
   undoFuseMs: 150,
   undoSparkMs: 200,
   /**
-   * Tyohar's win (#227), on `winBeatMs`: how long before its track shows it a picture is mounted, hidden, so
+   * Tyohar's win (#227), on `tyoharWinBeatMs`: how long before its track shows it a picture is mounted, hidden, so
    * that a late timer leaves no gap, and how long after its track hides it it is dropped: the animation clock
    * starts behind the timers, and what takes over is still hidden until the clock gets there.
    */
@@ -47,6 +47,9 @@ export const MOTION = Object.freeze({
   stageChangeMs: 400,
   /** The step into the last life, which changes more. */
   lastLifeChangeMs: 450,
+  /** The same two steps in Safar and Tyohar, about half as fast (#236). */
+  unhurriedStageChangeMs: 800,
+  unhurriedLastLifeChangeMs: 900,
   /**
    * One round of each stage's clock, and of the sky's (#192). A part may make several whole cycles in a round
    * (`Loop.cycles`), and no cycle is shorter than a second, so nothing flashes.
@@ -84,10 +87,10 @@ export const MOTION = Object.freeze({
    * wait before its first rocket, and the shortest and longest gap, picked at random, after a burst.
    */
   fireworkFrameMs: 70,
-  fireworkFirstLeftMs: 300,
-  fireworkFirstRightMs: 1500,
-  fireworkGapMinMs: 600,
-  fireworkGapMaxMs: 2200,
+  fireworkFirstLeftMs: 600,
+  fireworkFirstRightMs: 4600,
+  fireworkGapMinMs: 3000,
+  fireworkGapMaxMs: 7800,
   /**
    * Safar's toy train (#214): how long it takes to cross from just out of sight on one side to just out of
    * sight on the other, and the shortest and longest wait, picked at random, before it comes back.
@@ -99,11 +102,26 @@ export const MOTION = Object.freeze({
   wicketPopMs: 160,
   /** The beat of a solved word (#205). It must end by `SOLVED_PAUSE_MS`, when the next word comes up. */
   winBeatMs: 1100,
+  /** Safar's and Tyohar's own, longer (#236). Each must end by its category's `solvedPauseMs`. */
+  safarWinBeatMs: 2400,
+  tyoharWinBeatMs: 2200,
   /** How long an Undo stays news on the screen (Cricket's NOT OUT), unless a guess counts first. Play goes on. */
   undoHoldMs: 1200,
 });
 
 export type MotionKey = keyof typeof MOTION;
+
+/** A beat's old times and the new ones they move to, straight lines between (design/source/SlowerScenes.md). */
+export type TimeTable = readonly (readonly [old: number, now: number])[];
+
+/**
+ * The beats slowed by #236. Their tracks keep the clock of `design/source/`, and each key moves through its
+ * beat's table (`warpTracks`), so an ease is stretched whole.
+ */
+export const SAFAR_FALL_TIMES: TimeTable = [[0, 0], [100, 250], [420, 820], [770, 1380], [850, 1480], [1200, MOTION.safarFailBeatMs]];
+export const TYOHAR_BLAST_TIMES: TimeTable = [[0, 0], [130, MOTION.tyoharFailBangMs], [480, 860], [870, 1480], [1200, MOTION.tyoharFailBeatMs]];
+export const SAFAR_WIN_TIMES: TimeTable = [[0, 0], [380, 950], [680, 1500], [880, 1850], [1100, MOTION.safarWinBeatMs]];
+export const TYOHAR_WIN_TIMES: TimeTable = [[0, 0], [1100, MOTION.tyoharWinBeatMs]];
 
 /** The steps of the last-life zoom, in order: the scale to reach, and the share of `pulseMs` it takes. */
 export const LAST_LIFE_PULSE: readonly { scale: number; share: number }[] = [
@@ -146,22 +164,22 @@ export const SAFAR_UNDO_BEAT = Object.freeze([
 ] as const);
 
 /**
- * Safar's win (#217, design/source/SafarUndoWin.tracks.js), on `winBeatMs`: the stage, the run, the leap and
- * the knee slide. From the last life the bridge mends before the run.
+ * Safar's win (#217, design/source/SafarUndoWin.tracks.js), on `safarWinBeatMs`: the stage, the run, the leap
+ * and the knee slide. From the last life the bridge mends before the run.
  */
 export const SAFAR_WIN_BEAT = Object.freeze([
-  { frame: 'from', share: 60 / 1100 },
-  { frame: 'run', share: 320 / 1100 },
-  { frame: 'leap', share: 300 / 1100 },
-  { frame: 'kneel', share: 420 / 1100 },
+  { frame: 'from', share: 150 / 2400 },
+  { frame: 'run', share: 800 / 2400 },
+  { frame: 'leap', share: 550 / 2400 },
+  { frame: 'kneel', share: 900 / 2400 },
 ] as const);
 
 export const SAFAR_WIN_LAST_LIFE_BEAT = Object.freeze([
-  { frame: 'from', share: 30 / 1100 },
-  { frame: 'mend', share: 160 / 1100 },
-  { frame: 'run', share: 190 / 1100 },
-  { frame: 'leap', share: 300 / 1100 },
-  { frame: 'kneel', share: 420 / 1100 },
+  { frame: 'from', share: 75 / 2400 },
+  { frame: 'mend', share: 400 / 2400 },
+  { frame: 'run', share: 475 / 2400 },
+  { frame: 'leap', share: 550 / 2400 },
+  { frame: 'kneel', share: 900 / 2400 },
 ] as const);
 
 /** The opacity the lives sign fades up from on a relief beat. */

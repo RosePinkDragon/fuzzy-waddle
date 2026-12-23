@@ -13,8 +13,8 @@ import * as reanimated from '../../../__mocks__/react-native-reanimated';
 import { animatedPropsResults, animatedPropsUpdaters, sharedValueSets } from '../../../__mocks__/react-native-reanimated';
 import { splitParts } from '../../../scripts/lib/portScenes';
 
-import { MOTION } from '../motion';
-import { poseOf, Tracked, type ChannelTrack, type Stop, type Track } from '../scenes/hero/tracks';
+import { MOTION, TYOHAR_BLAST_TIMES } from '../motion';
+import { poseOf, Tracked, warpAt, warpTracks, type ChannelTrack, type Stop, type Track } from '../scenes/hero/tracks';
 import { Still } from '../scenes/move';
 import { MOHALLA_LOOPS, FLAME_LOOPS } from '../scenes/tyohar/Mohalla';
 import { BLAST_LAYERS, SHELLS_REST_MS, type Layer } from '../scenes/tyohar/TyoharFail';
@@ -79,6 +79,8 @@ const trackOf = ({ pivot, o, x, y, r }: Value): ChannelTrack => ({
   ),
 });
 const TIMES = Array.from({ length: BEAT_MS + 1 }, (_, t) => t);
+/** Where the file's old time `t` is played (#236). */
+const W = (t: number) => warpAt(TYOHAR_BLAST_TIMES, t);
 
 describe('the blast tracks', () => {
   const tracks = Object.fromEntries(layers.flatMap(([slot, l]) => (slot === 'shellsRest' ? [] : Object.entries(l.tracks))));
@@ -89,7 +91,7 @@ describe('the blast tracks', () => {
       const own = tracks[value.move];
       const shell = value.move.startsWith('shell');
       for (const t of TIMES) {
-        const want = poseOf(trackOf(value), t);
+        const want = poseOf(warpTracks({ it: trackOf(value) }, TYOHAR_BLAST_TIMES).it, t);
         // The flying shells hand over to the same art at rest.
         if (shell && t >= SHELLS_REST_MS) want.o = 0;
         const got = poseOf(own, t);
@@ -100,13 +102,15 @@ describe('the blast tracks', () => {
     }
   });
 
-  it('bang at 130, have him out of the top by 455, drop him 480 to 870, and raise the ghost 890 to 1170', () => {
+  it('bang at 320, have him out of the top by 814, drop him 860 to 1480, and raise the ghost 1512 to 1952', () => {
+    expect([MOTION.tyoharFailBangMs, W(130), MOTION.tyoharFailSparksGoneMs, W(640)]).toEqual([320, 320, 1114, 1114]);
+    expect(SHELLS_REST_MS).toBe(W(700));
     const on = (move: string, t: number) => poseOf(tracks[move], t).o;
-    expect([on('bomb', 129), on('bomb', 130), on('bang', 130)]).toEqual([1, 0, 1]);
-    expect([on('heroUp', 454), on('heroUp', 455), on('heroFall', 480), on('heroFall', 872)]).toEqual([1, 0, 1, 0]);
-    expect([on('ghost', 889), on('ghost', 890)]).toEqual([0, 1]);
-    expect(poseOf(tracks.ghost, 1170)).toEqual({ x: poseOf(tracks.ghost, 1170).x, y: 0, r: 0, o: 1 });
-    for (let t = 480, y = -Infinity; t <= 870; t += 10) {
+    expect([on('bomb', W(130) - 1), on('bomb', W(130)), on('bang', W(130))]).toEqual([1, 0, 1]);
+    expect([on('heroUp', W(455) - 1), on('heroUp', W(455)), on('heroFall', W(480)), on('heroFall', W(872))]).toEqual([1, 0, 1, 0]);
+    expect([on('ghost', W(890) - 1), on('ghost', W(890))]).toEqual([0, 1]);
+    expect(poseOf(tracks.ghost, W(1170))).toEqual({ x: poseOf(tracks.ghost, W(1170)).x, y: 0, r: 0, o: 1 });
+    for (let t = W(480), y = -Infinity; t <= W(870); t += 10) {
       const pose = poseOf(tracks.heroFall, t);
       expect(pose.x).toBe(0);
       expect(pose.y).toBeGreaterThan(y);
@@ -128,10 +132,20 @@ describe('the blast tracks', () => {
 const FRAMES = [0, 200, 400, 700, 930, 1200];
 const LIVE = ['backdrop', 'sky', 'fireworks', 'diyas'];
 
+/** The blast as the storyboard has it `t` ms in: the keys moved back to its clock (#236). */
 const layersAt = (t: number) => (
   <Svg>
     {layers.map(([slot, { Art, tracks }]) => (
-      <Tracked key={slot} Art={Art} tracks={tracks as Record<string, Track>} time={t} from={0} to={2} ms={BEAT_MS} Still={Still} />
+      <Tracked
+        key={slot}
+        Art={Art}
+        tracks={warpTracks(tracks as Record<string, Track>, TYOHAR_BLAST_TIMES.map(([old, now]) => [now, old] as const))}
+        time={t}
+        from={0}
+        to={2}
+        ms={BEAT_MS}
+        Still={Still}
+      />
     ))}
   </Svg>
 );

@@ -150,8 +150,19 @@ export const DANGER_STAGES = { calm: 6, uneasy: 4, danger: 2 } as const;
 /** Runs the Cricket chase scores for each letter tile that opens (`chase.ts`). Presentation only. */
 export const CHASE_RUNS_PER_LETTER = 6;
 
-/** Pause on a solved word before the next one loads (ms). */
+/** Pause on a solved word before the next one loads (ms), unless the category is listed below. */
 export const SOLVED_PAUSE_MS = 1100;
+
+/** Categories whose win takes longer to watch (#236). Pacing only. Reduce motion keeps `SOLVED_PAUSE_MS`. */
+export const SOLVED_PAUSE_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
+  safar: 2400,
+  tyohar: 2200,
+};
+
+/** The pause on a solved word of this category (ms). */
+export function solvedPauseMs(category: CategoryId, reduced: boolean): number {
+  return (reduced ? undefined : SOLVED_PAUSE_BY_CATEGORY[category]) ?? SOLVED_PAUSE_MS;
+}
 
 /** How long the last tile flop plays before the result screen replaces the board (ms), unless the category is listed below. */
 export const FLOP_DELAY_MS = 900;
@@ -161,13 +172,19 @@ export const FLOP_DELAY_MS = 900;
  * "the same rules in every theme" (#118).
  */
 export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
-  // The rope snaps, he drops and his ghost rises (#215).
+  // The rope snaps, he drops and his ghost rises (#215, #236).
+  safar: 2000,
+  // The bomb bangs, he flies and falls, and his ghost rises (#225, #236).
+  tyohar: 2000,
+};
+
+/** Under reduce motion nothing moves, so the listed categories hold no longer than before #236. */
+export const FLOP_DELAY_REDUCED_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
   safar: 1200,
-  // The bomb bangs, he flies and falls, and his ghost rises (#225).
   tyohar: 1200,
 };
 
 /** The hold for a lost word of this category (ms). */
-export function flopDelayMs(category: CategoryId): number {
-  return FLOP_DELAY_BY_CATEGORY[category] ?? FLOP_DELAY_MS;
+export function flopDelayMs(category: CategoryId, reduced = false): number {
+  return (reduced ? FLOP_DELAY_REDUCED_BY_CATEGORY : FLOP_DELAY_BY_CATEGORY)[category] ?? FLOP_DELAY_MS;
 }

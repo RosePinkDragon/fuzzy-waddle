@@ -1,5 +1,5 @@
 /**
- * Tyohar's win (#227): design/source/TyoharUndoWin over `winBeatMs`, inside the solved pause, on the frame
+ * Tyohar's win (#227): design/source/TyoharUndoWin over `tyoharWinBeatMs`, inside the solved pause, on the frame
  * player, moved by the `win` and `winFromLastLife` tracks of TyoharStageMotion (a test holds them to that
  * file). The spark fizzles, the twine snaps, he leaps free and the bomb opens into petals. From the last life
  * his puff works first, and the same leap comes a moment later. The diyas stay live, and the fireworks are on
@@ -9,11 +9,11 @@
 import { useContext, useEffect, useState, type ComponentType } from 'react';
 import { G } from 'react-native-svg';
 
-import { MOTION } from '@/themes/motion';
+import { MOTION, TYOHAR_WIN_TIMES } from '@/themes/motion';
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
 import type { Drawn } from '../hero/stages';
-import { inTrack, type ChannelTrack, type Stop } from '../hero/tracks';
+import { inTrack, warpTracks, type ChannelTrack, type Stop } from '../hero/tracks';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
 import { Fuse, FuseContext, KNOTS, RestingSpark, SPARK_HOME, UNLIT } from './Fuse';
@@ -73,8 +73,11 @@ const rope = (at: number, way: 1 | -1, x: number): ChannelTrack => ({
   },
 });
 
-/** Keyed by the art's `data-move` names. */
-export function winTracks(from: Drawn): Record<string, ChannelTrack> {
+/** Keyed by the art's `data-move` names, as played: twice the times of `drawnTracks` (#236). */
+export const winTracks = (from: Drawn) => warpTracks(drawnTracks(from), TYOHAR_WIN_TIMES);
+
+/** On the mockups' 1100ms clock. */
+function drawnTracks(from: Drawn): Record<string, ChannelTrack> {
   const last = from === 'lastLife';
   /** From the last life he has to puff the spark out first. */
   const late = last ? 60 : 0;
@@ -200,7 +203,7 @@ function winBeat(stills: UndoStills, from: Drawn) {
     return [{ slot, Art: picture.Art, from: Math.max(0, start - MOTION.winMountLeadMs), to: end + MOTION.winUnmountLagMs }];
   });
   /** When what is mounted changes, and the end of the beat. */
-  const end = MOTION.winBeatMs + MOTION.winUnmountLagMs;
+  const end = MOTION.tyoharWinBeatMs + MOTION.winUnmountLagMs;
   const cuts = [...new Set([...cast.flatMap((p) => [p.from, p.to]), end])].filter((ms) => ms > 0 && ms <= end);
   return { tracks, cast, cuts };
 }
@@ -219,7 +222,7 @@ interface TyoharWinProps {
 export function TyoharWin({ stills, from, animate, reduced }: TyoharWinProps) {
   const [{ tracks, cast, cuts }] = useState(() => winBeat(stills, from));
   const [ms, setMs] = useState(0);
-  const length = (reduced ? MOTION.reducedFadeMs : MOTION.winBeatMs) + MOTION.winUnmountLagMs;
+  const length = (reduced ? MOTION.reducedFadeMs : MOTION.tyoharWinBeatMs) + MOTION.winUnmountLagMs;
   /** After it the end is drawn plain, so no settled move is left to be dropped. */
   const playing = animate && ms < length;
 
@@ -241,7 +244,7 @@ export function TyoharWin({ stills, from, animate, reduced }: TyoharWinProps) {
     art: { beat: {} },
     cast: Object.fromEntries(mounted.map((p) => [p.slot, p.Art])),
     tracks,
-    ms: MOTION.winBeatMs,
+    ms: MOTION.tyoharWinBeatMs,
     // Under reduce motion nothing holds: the stage fades straight to the last frame.
     holdMs: 0,
     Move: Still,
