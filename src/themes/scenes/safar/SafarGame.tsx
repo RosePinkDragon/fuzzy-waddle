@@ -24,7 +24,7 @@ import { CHIN, HIPS, NECK, RUMP, SafarUndo } from './SafarUndo';
 import { ValleyClock, ValleyMove } from './SafarValley';
 import { SafarWin } from './SafarWin';
 
-type Slot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'hero' | 'hole' | 'effects';
+type Slot = 'tint' | 'friends' | 'deck' | 'wreckL' | 'wreckR' | 'rail' | 'goat' | 'goatHead' | 'hero' | 'effects';
 type Point = readonly [number, number];
 
 const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { label: string }> = {
@@ -33,6 +33,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     deck: P.SafarCalmDeckScene,
     rail: P.SafarCalmRailScene,
     goat: P.SafarCalmGoatScene,
+    goatHead: P.SafarCalmGoatHeadScene,
     hero: P.SafarCalmHeroScene,
     label: P.SafarCalmSceneLabel,
   },
@@ -41,6 +42,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     deck: P.SafarUneasyDeckScene,
     rail: P.SafarUneasyRailScene,
     goat: P.SafarCalmGoatScene,
+    goatHead: P.SafarUneasyGoatHeadScene,
     hero: P.SafarUneasyHeroScene,
     label: P.SafarUneasySceneLabel,
   },
@@ -49,8 +51,8 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     deck: P.SafarDangerDeckScene,
     rail: P.SafarDangerRailScene,
     goat: P.SafarCalmGoatScene,
+    goatHead: P.SafarDangerGoatHeadScene,
     hero: P.SafarDangerHeroScene,
-    hole: P.SafarDangerHoleScene,
     effects: P.SafarDangerEffectsScene,
     label: P.SafarDangerSceneLabel,
   },
@@ -62,6 +64,7 @@ const STILLS: Record<Drawn, Partial<Record<Slot, ComponentType<MoveProps>>> & { 
     wreckR: P.SafarLastLifeWreckRScene,
     rail: P.SafarLastLifeRailScene,
     goat: P.SafarCalmGoatScene,
+    goatHead: P.SafarLastLifeGoatHeadScene,
     hero: P.SafarLastLifeHeroScene,
     effects: P.SafarLastLifeEffectsScene,
     label: P.SafarLastLifeSceneLabel,
@@ -82,13 +85,15 @@ const LEFT_TIE: Point = [76, 149];
 const RIGHT_TIE: Point = [298, 149];
 const PLANK: Point = [228, 165];
 const PLANK_2: Point = [142, 166];
+/** Danger's first loose plank hangs from the broken end of the floor's right half. */
+const SNAPPED_END: Point = [242.5, 161];
 
 /**
  * The keys are the mockups' `data-move` names. Pivots are in the art's coordinates; the goat's are in its own.
  * Every part turns, shifts or fades: nothing changes size.
  */
 export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
-  // He waves and breathes, the goat chews the rope and wags, and his friends bob.
+  // He waves and breathes, the goat grazes and wags, and his friends bob.
   calm: {
     periodMs: MOTION.safarCalmLoopMs,
     parts: {
@@ -99,14 +104,14 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       wave: swing(13, [188, 103], 4),
       scarf: swing(6, [192, 100], 4),
       eyes: { shape: 'blink', opacity: -1, cycles: 3 },
-      gHead: nod(3, NECK, 4),
-      jaw: swing(8, CHIN, 8),
+      gHead: nod(4, NECK, 4),
+      jaw: swing(8, CHIN, 4),
       tail: swing(16, RUMP, 6),
       palA: bob(3),
       palB: bob(4),
     },
   },
-  // His arms balance and he tips about his feet, a loose plank swings and the goat chews on.
+  // His arms balance and he tips about his feet, a loose plank swings and the goat grazes on.
   uneasy: {
     periodMs: MOTION.safarUneasyLoopMs,
     parts: {
@@ -115,23 +120,24 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       armR: swing(11, [190, 109]),
       scarf: swing(8, [194, 106], 2),
       dangle: swing(14, PLANK),
-      gHead: nod(3, NECK, 2),
+      gHead: nod(4, NECK, 2),
+      jaw: swing(8, CHIN, 2),
     },
   },
-  // A leg through the bridge, two planks swinging, and the goat tugs at the rope.
+  // A leg through the bridge, two planks swinging, and the goat eyes the rope and licks its lips.
   danger: {
     periodMs: MOTION.safarDangerLoopMs,
     parts: {
       legD: swing(15, [187, 142], 2),
       scarf: swing(10, [196, 108], 2),
-      dangle: swing(18, [228, 166]),
+      dangle: swing(18, SNAPPED_END),
       dangle2: swing(-18, PLANK_2),
-      gHead: swing(4, NECK, 2),
-      jaw: nod(10, CHIN, 2),
+      gHead: swing(2, NECK),
+      jaw: nod(6, CHIN, 2),
       windA: wind(2),
     },
   },
-  // He swings from the rope and kicks while it quivers, the wreck sways and the goat gnaws.
+  // He swings from the rope and kicks while it quivers, the wreck sways and the goat pulls the rope.
   lastLife: {
     periodMs: MOTION.safarLastLifeLoopMs,
     parts: {
@@ -143,8 +149,8 @@ export const SAFAR_LOOPS: StagedScene<Slot>['loops'] = {
       rail: { shape: 'swing', dy: 0.8, cycles: 2 },
       wreckL: swing(4, LEFT_TIE),
       wreckR: swing(-4, RIGHT_TIE),
-      gHead: swing(5, NECK, 2),
-      jaw: nod(12, CHIN, 2),
+      gHead: swing(4, NECK, 2),
+      tail: swing(16, RUMP, 2),
       windA: wind(2),
     },
   },
@@ -158,6 +164,18 @@ const drop =
   (_own, other) =>
     whole.includes(other) ? { rotate: flat, pivot } : undefined;
 
+/** The head lifts from its grass into danger, and reaches out from behind to take the rope on the last life. */
+const head: Travel = (own, other) => {
+  if (own === 'danger' && (other === 'calm' || other === 'uneasy')) return { rotate: 35, pivot: NECK };
+  return own === 'lastLife' && other !== 'lastLife' ? { rotate: -25, pivot: NECK } : undefined;
+};
+
+/** The floor snaps and the plank on its right half swings down; from calm, the uneasy one drops out too. */
+const dangle: Travel = (own, other) => {
+  if (own === 'danger') return other === 'calm' || other === 'uneasy' ? { rotate: 40, pivot: SNAPPED_END } : undefined;
+  return other === 'calm' ? { rotate: -76, pivot: PLANK } : undefined;
+};
+
 /** A half of the deck falls from where it lay, `up` degrees back, into the last life. */
 const fall =
   (pivot: Point, up: number): Travel =>
@@ -168,12 +186,13 @@ const SAFAR: StagedScene<Slot> = {
   id: 'safar',
   stills: STILLS,
   loops: SAFAR_LOOPS,
-  // The goat is one picture in every stage: crossfaded with itself it would look see-through.
+  // The goat's body is one picture in every stage: crossfaded with itself it would look see-through.
   held: ['goat'],
   // Only into and out of the last life: he drops to the rope. Between the others his feet stay on the deck.
   heroTravel: (own, other) => (own === 'lastLife' || other === 'lastLife' ? shift(HIPS[own], HIPS[other]) : undefined),
   partTravel: {
-    dangle: drop(PLANK, -76, ['calm']),
+    dangle,
+    gHead: head,
     dangle2: drop(PLANK_2, 70, ['calm', 'uneasy']),
     wreckL: fall(LEFT_TIE, -50),
     wreckR: fall(RIGHT_TIE, 36),
@@ -201,8 +220,8 @@ function SafarStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
       <P.SafarCalmPostsScene />
       {slot('friends')}
       {slot('goat')}
+      {slot('goatHead')}
       {slot('hero')}
-      {slot('hole')}
       {slot('effects')}
     </>
   );

@@ -93,21 +93,21 @@ const SCENES = [
   { source: 'KhanaWin', name: 'KhanaWin' },
   { source: 'Lose', name: 'Lose' },
   // Safar's stages (#213). `backdrop` never moves, and `valley`, `flags`, `posts` and `lowcloud` are the same in every
-  // stage, so only calm exports them. The goat is one picture too, moved differently by each stage.
+  // stage, so only calm exports them. The goat's body (`goat`) is one picture too; its head (`goatHead`) is per stage.
   {
     source: 'SafarCalm',
     name: 'SafarCalm',
-    parts: ['backdrop', 'valley', 'friends', 'flags', 'deck', 'rail', 'posts', 'goat', 'hero', 'lowcloud'],
+    parts: ['backdrop', 'valley', 'friends', 'flags', 'deck', 'rail', 'posts', 'goat', 'goatHead', 'hero', 'lowcloud'],
   },
-  { source: 'SafarDanger', name: 'SafarDanger', parts: ['friends', 'deck', 'rail', 'hero', 'hole', 'effects'] },
+  { source: 'SafarDanger', name: 'SafarDanger', parts: ['friends', 'deck', 'rail', 'goatHead', 'hero', 'effects'] },
   {
     source: 'SafarLastLife',
     name: 'SafarLastLife',
-    parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'hero', 'effects'],
+    parts: ['tint', 'friends', 'wreckL', 'wreckR', 'rail', 'goatHead', 'hero', 'effects'],
   },
-  { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'hero'] },
+  { source: 'SafarUneasy', name: 'SafarUneasy', parts: ['friends', 'deck', 'rail', 'goatHead', 'hero'] },
   // The Undo repair (#216) and the win (#217): the art the stage stills don't have, and each rope's glow.
-  repairFrame('repair', 'SafarRepair', ['friends', 'rope', 'planks', 'goat', 'spit', 'hero', 'sparks']),
+  repairFrame('repair', 'SafarRepair', ['friends', 'rope', 'ropeSnapped', 'planks', 'goatHead', 'spit', 'hero', 'sparks']),
   repairFrame('glow calm', 'SafarGlowCalm', ['glow']),
   repairFrame('glow uneasy', 'SafarGlowUneasy', ['glow']),
   repairFrame('glow danger', 'SafarGlowDanger', ['glow']),
@@ -119,7 +119,7 @@ const SCENES = [
   // only that sky and its label are ported.
   // The wrecks come from the last frame, turned as they hang: their tracks end at no move.
   fallFrame(0, 'SafarFailHang', ['friends', 'planks', 'hero'], PLANKS),
-  fallFrame(130, 'SafarFailSnap', ['rail', 'goat', 'snap', 'bag', 'hero'], ['rail', 'gHead', 'bag', 'hero', ...LIMBS]),
+  fallFrame(130, 'SafarFailSnap', ['rail', 'goatHead', 'snap', 'bag', 'hero'], ['rail', 'gHead', 'bag', 'hero', ...LIMBS]),
   fallFrame(620, 'SafarFailDrop', ['hero'], ['hero', ...LIMBS]),
   fallFrame(1200, 'SafarFailOut', ['wreckL', 'wreckR', 'rail', 'bag', 'ghost']),
   { source: 'SafarFlop', name: 'SafarFlop', parts: ['headroom'] },

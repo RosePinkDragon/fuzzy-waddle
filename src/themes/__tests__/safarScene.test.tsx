@@ -17,6 +17,7 @@ import { splitParts } from '../../../scripts/lib/portScenes';
 import { MOTION } from '../motion';
 import { loopAt, matrixOf, movedBy, phaseOf } from '../scenes/hero/motion';
 import { SAFAR_LOOPS, safarGameLabel } from '../scenes/safar/SafarGame';
+import { NECK } from '../scenes/safar/SafarUndo';
 import { VALLEY_LOOPS } from '../scenes/safar/SafarValley';
 import { THEMES } from '../themes';
 
@@ -183,6 +184,27 @@ describe('the Safar stages', () => {
   });
 });
 
+describe('the Safar goat', () => {
+  const part = (stage: Still, name: string) => (splitParts(mockupSvg(stage)[2]).parts as Record<string, string>)[name];
+
+  it('has one body in all four stills, at one size, and no teeth to bare', () => {
+    for (const stage of STILL_STAGES) {
+      expect(part(stage, 'goat')).toBe(part('calm', 'goat'));
+      for (const name of ['goat', 'goatHead']) expect(part(stage, name)).toContain('translate(24 146) scale(1.12 1.12)');
+    }
+    expect(new Set(STILL_STAGES.map((s) => part(s, 'goatHead'))).size).toBe(4);
+  });
+
+  // The rope is the goat's last move: nothing frays or parts it before then.
+  it.each(STILL_STAGES)('leaves the rope whole at %s, unless it is the last life', async (stage) => {
+    await render(scene(stage));
+    const rail = JSON.stringify(screen.getByTestId(`safar-rail-${stage}`).toJSON());
+    // One sweep from post to post, or the taut rope with a gap where the goat holds it and frayed strands.
+    expect(/M45 106L64 118Q190 \d+ 329 106/.test(rail)).toBe(stage !== 'lastLife');
+    expect(rail.includes('M84 118l-6 -5')).toBe(stage === 'lastLife');
+  });
+});
+
 describe('the Safar loops', () => {
   it.each(STILL_STAGES)('starts the %s clock and the valley clock, from the still', async (stage) => {
     await render(scene(stage));
@@ -332,17 +354,40 @@ describe('a Safar stage change', () => {
     expect(new Set(fades())).toEqual(new Set(ms > MOTION.reliefMs ? [ms, MOTION.stageCrossfadeMs] : [ms]));
     await act(async () => void jest.advanceTimersByTime(ms));
     expect(mounted('hero')).toEqual([to]);
-    for (const slot of ['friends', 'rail', 'goat']) expect(mounted(slot)).toEqual([to]);
+    for (const slot of ['friends', 'rail', 'goat', 'goatHead']) expect(mounted(slot)).toEqual([to]);
   });
 
-  // One picture crossfaded with itself looks see-through half way, and its head would jump to the new loop.
-  it.each(CHANGES)('keeps the one goat from %s to %s, and its old loop until the change ends', async (from, to, ms) => {
+  // One picture crossfaded with itself looks see-through half way. The head is a picture of its own per stage.
+  it.each(CHANGES)('keeps the one goat body from %s to %s, and its old loop until the change ends', async (from, to, ms) => {
     jest.useFakeTimers();
     const hook = await render(scene(from));
     await hook.rerender(scene(to, true));
     expect(mounted('goat')).toEqual([from]);
+    expect(mounted('goatHead')).toEqual([from, to]);
     await act(async () => void jest.advanceTimersByTime(ms));
     expect(mounted('goat')).toEqual([to]);
+  });
+
+  // The owner's rule, on the way between two stages too.
+  it.each([
+    ['calm', 'danger'],
+    ['uneasy', 'danger'],
+    ['danger', 'lastLife'],
+    ['lastLife', 'danger'],
+  ] as const)('nothing changes size from %s to %s', async (from, to) => {
+    const matrices = await changing(from, to);
+    expect(matrices.length).toBeGreaterThan(5);
+    expect(moves().filter((m) => !isRigid(m))).toEqual([]);
+  });
+
+  it.each([
+    ['its head lifts from 35 degrees low into danger', 'uneasy', 'danger', 35],
+    ['its head reaches out from 25 degrees back on the last life', 'danger', 'lastLife', -25],
+  ] as const)('%s', async (_, from, to, turn) => {
+    const matrices = await changing(from, to);
+    const want = matrixOf(0, 0, turn, 1, NECK);
+    // The neck's outline and fill are two groups, and turn together.
+    expect(matrices.filter((m) => m.every((v, i) => Math.abs(v - want[i]) < 1e-9))).toHaveLength(2);
   });
 
   it('takes the deck away on the last life, leaving the stub and the two halves', async () => {
@@ -350,7 +395,7 @@ describe('a Safar stage change', () => {
     const hook = await render(scene('danger'));
     await hook.rerender(scene('lastLife', true));
     await act(async () => void jest.advanceTimersByTime(MOTION.unhurriedLastLifeChangeMs));
-    for (const slot of ['deck', 'hole']) expect(mounted(slot)).toEqual([]);
+    expect(mounted('deck')).toEqual([]);
     for (const slot of ['tint', 'wreckL', 'wreckR']) expect(mounted(slot)).toEqual(['lastLife']);
   });
 

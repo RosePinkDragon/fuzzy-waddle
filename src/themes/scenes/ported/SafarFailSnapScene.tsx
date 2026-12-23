@@ -20,46 +20,41 @@ export function SafarFailSnapRailScene({ Move = Still }: MoveProps) {
   );
 }
 
-export function SafarFailSnapGoatScene({ Move = Still }: MoveProps) {
+export function SafarFailSnapGoatHeadScene({ Move = Still }: MoveProps) {
   return (
     <>
-      <Move name="goat">
-        <G transform="translate(26 146) scale(1.12 1.12)">
-          <Move name="tail">
-            <Path d="M-14 -24q-7 -3 -7 -10q5 1 9 7z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
-          </Move>
-          <Path d="M-10 -12L-11 -1M-5 -12V-1M7 -12V-1M12 -12L13 -1" fill="none" stroke="#1A0409" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-          <Path d="M-10 -12L-11 -2M-5 -12V-2M7 -12V-2M12 -12L13 -2" fill="none" stroke="#A8703C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <G transform="rotate(4 11 -22)">
-            <Move name="gHead">
-              <Path d="M4 -22L13 -40L23 -31L16 -14z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
-              <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#1A0409" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M16 -42Q13 -56 1 -56" fill="none" stroke="#F1E3C0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-              <G transform="translate(0 4)">
-                <Move name="jaw">
-                  <Path d="M19 -31h11v2.5q0 2 -3 2h-7z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
-                  <Path d="M20 -27h6l-3 11z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1" />
-                </Move>
-              </G>
-              <Path d="M12 -39q2 -5 8 -4q6 1 12 8q1 4 -2 5h-12q-6 -3 -6 -9z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
-              <Path d="M13 -39l-7 0q2 4 6 3.5z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.2" />
-              <Circle cx="20.5" cy="-37.5" r="2.6" fill="#FFE27A" stroke="#1A0409" strokeWidth="1" />
-              <Circle cx="20.5" cy="-37.5" r="1" fill="#1A0409" />
-              <Path d="M20 -32.5h11.5v6h-10z" fill="#6B1626" stroke="#1A0409" strokeWidth="1" />
-              <Path d="M22 -29L34 -28.5" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M22 -29L34 -28.5" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
-              <Rect x="24" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
-              <Rect x="27.2" y="-32.6" width="2.8" height="3" rx="0.5" fill="#FFFFFF" stroke="#1A0409" strokeWidth="0.7" />
-              <Path d="M34 -28.5Q39 -24 36 -16T39 -8" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M34 -28.5Q39 -24 36 -16T39 -8" fill="none" stroke="#EBC07A" strokeWidth="2.0" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M39 -8l-3 4M39 -8l1 5M39 -8l4 3" fill="none" stroke="#FFF4DC" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-              <Circle cx="30" cy="-33.5" r="0.9" fill="#1A0409" />
+      <G transform="translate(24 146) scale(1.12 1.12)">
+        <Move name="gHead">
+          <Path d="M10 -19Q14 -22 15.7 -28" fill="none" stroke="#1A0409" strokeWidth="12.8" strokeLinecap="round" strokeLinejoin="round" />
+        </Move>
+        <Path d="M3.6 -26.2H7.5A7.7 7.7 0 0 1 15.2 -18.5V-18A7.7 7.7 0 0 1 7.5 -10.3H3.6z" fill="#D9A066" />
+        <Move name="gHead">
+          <Path d="M10 -19Q14 -22 15.7 -28" fill="none" stroke="#D9A066" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+          <G transform="translate(17 -30) rotate(2)">
+            <Path d="M1 -6Q0 -12 -6 -13" fill="none" stroke="#1A0409" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M1 -6Q0 -12 -6 -13" fill="none" stroke="#CDB88F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <Move name="jaw">
+              <Path d="M4 7.5q1 5 -1 7.5q-4 -2 -4 -7z" fill="#FFF4DC" stroke="#1A0409" strokeWidth="1.2" strokeLinejoin="round" />
             </Move>
+            <Path d="M-8 0a8.5 8.2 0 0 1 14.5 -5.5q2.5 2.3 6 3a5 5 0 0 1 1 9.6q-5 2.4 -10.5 1.4a8.6 8.6 0 0 1 -11 -8.5z" fill="#D9A066" stroke="#1A0409" strokeWidth="1.4" strokeLinejoin="round" />
+            <Path d="M7.2 .2q3 -2 6 -1.5a3.9 3.9 0 0 1 .2 7.3q-4 1.7 -7.5 .8q-1.8 -4 1.3 -6.6z" fill="#FFF0D2" />
+            <Path d="M-2 -6.5Q-4 -12.5 -10 -12.5" fill="none" stroke="#1A0409" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M-2 -6.5Q-4 -12.5 -10 -12.5" fill="none" stroke="#F1E3C0" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M-4 -3.5q-6.5 -1.5 -9 5q-.5 3.5 2.5 3.5q5.5 -1.5 7.5 -6z" fill="#A8703C" stroke="#1A0409" strokeWidth="1.3" strokeLinejoin="round" />
+            <Ellipse cx="1.5" cy="4.2" rx="2.2" ry="1.4" fill="#F08A6A" opacity=".75" />
+            <Circle cx="3" cy="-1.8" r="3.3" fill="#FFFFFF" stroke="#1A0409" strokeWidth="1.1" />
+            <Circle cx="4.5" cy="-1.6" r="1.8" fill="#1A0409" />
+            <Circle cx="5" cy="-2.2" r=".6" fill="#FFFFFF" />
+            <Path d="M5 5L17 4.2Q22 6 20.5 12T22.5 20" fill="none" stroke="#1A0409" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M5 5L17 4.2Q22 6 20.5 12T22.5 20M22.5 20l-3 4M22.5 20l.5 5M22.5 20l3.5 3.4" fill="none" stroke="#EBC07A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M7.2 .8q3 -2 6 -1.5q3.5 1.3 2.8 4.6q-4.5 .3 -9.6 1.6q-1.5 -2.5 .8 -4.7z" fill="#FFF0D2" />
+            <Path d="M5.8 5.2q5 -1.2 10.3 -1.3" fill="none" stroke="#1A0409" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+            <Circle cx="13.5" cy="1.3" r=".9" fill="#1A0409" />
           </G>
-          <Rect x="-16" y="-27" width="32" height="17" rx="8" fill="#D9A066" stroke="#1A0409" strokeWidth="1.5" strokeLinejoin="round" />
-          <Path d="M-9 -25h9v3h-3v3h-6zM-2 -16h7v3h-7z" fill="#FFF4DC" />
-        </G>
-      </Move>
+        </Move>
+      </G>
+      <Path d="M44 150q-0.7 -1.8 -2 -3M47 150q0.0 -1.8 0 -3M51 150q0.3 -1.8 1 -3M55 150q0.7 -1.8 2 -3" fill="none" stroke="#2E7D3E" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M44 150q-0.7 -1.8 -2 -3M47 150q0.0 -1.8 0 -3M51 150q0.3 -1.8 1 -3M55 150q0.7 -1.8 2 -3" fill="none" stroke="#8EDB5A" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </>
   );
 }

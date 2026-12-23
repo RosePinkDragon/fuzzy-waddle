@@ -1,6 +1,6 @@
 /**
  * Safar's fall (#215): design/source/SafarFailBeat on the frame player, with the in-between motion of the
- * approved preview. The goat on the cliff bites through the last thread, the planks and his bag fly, he runs on thin air
+ * approved preview. The goat on the cliff pulls the rope off, the planks and his bag fly, he runs on thin air
  * and drops straight out of sight, and his ghost rises. It ends as `flopDelayMs('safar')` does, and the flop
  * screen is the last frame 20 units lower (design/source/SafarFlop), so a run that was already lost shows
  * that frame still. Everything moves at full size: nothing is scaled.
@@ -11,9 +11,10 @@ import { G, Path } from 'react-native-svg';
 import { MOTION, SAFAR_FALL_TIMES } from '@/themes/motion';
 
 import { framesOf, useFrames, type FrameBeat } from '../hero/frames';
-import { warpLayers, type ChannelTrack, type Stop, type Track } from '../hero/tracks';
+import { inTrack, warpLayers, type ChannelTrack, type Stop, type Track } from '../hero/tracks';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
+import { NECK } from './SafarUndo';
 
 type Tracks = Readonly<Record<string, Track>>;
 
@@ -106,13 +107,16 @@ function Dust({ Move = Still }: MoveProps) {
   );
 }
 
+/** The goat's two heads, each a whole picture that shows for part of the beat. */
+const PullingHead = inTrack('goatHead', P.SafarLastLifeGoatHeadScene);
+const StaringHead = inTrack('goatHead', P.SafarFailSnapGoatHeadScene);
+
 /** The rope that whips free, post to goat (`railL`), stays in every rope from the snap on. */
 const rope = (from: number, until: number | undefined, track: ChannelTrack): Tracks => ({
   railL: { channels: { o: during(from, until) } },
   rail: { pivot: track.pivot, channels: { ...track.channels, o: during(from, until) } },
 });
 const ROPE_POST = [329, 106] as const;
-const NECK = [11, -22] as const;
 
 /**
  * What changes in the fall, in drawing order. A part that looks different later is a layer of its own, and
@@ -150,12 +154,12 @@ const DRAWN_LAYERS = {
     tracks: rope(520, undefined, { pivot: ROPE_POST, channels: { r: [[520, -4], [660, 3, 'out'], [800, -1, 'inOut'], [900, 0, 'inOut']] } }),
   },
   friends: { Art: P.SafarFailHangFriendsScene, tracks: { palA: hops(100, 520), palB: hops(130, 560), palC: hops(160, 600) } },
-  // The goat stays on its cliff: it gnaws through the rope, then stares with it in its teeth.
-  goatGnaw: { Art: P.SafarCalmGoatScene, tracks: { goat: { channels: { o: during(0, 100) } } } },
-  goatStare: {
-    Art: P.SafarFailSnapGoatScene,
+  // The goat stays on its cliff: it pulls the rope, then stares with the end of it in its mouth.
+  goatPulls: { Art: PullingHead, tracks: { goatHead: { channels: { o: during(0, 100) } } } },
+  goatStares: {
+    Art: StaringHead,
     tracks: {
-      goat: { channels: { o: during(100) } },
+      goatHead: { channels: { o: during(100) } },
       gHead: { pivot: NECK, channels: { r: [[100, 8], [190, -12, 'out'], [330, 3, 'inOut'], [460, 0, 'inOut']] } },
     },
   },
@@ -247,6 +251,8 @@ export function SafarFail({ animate, reduced, flags }: SafarFailProps) {
         <G key={name}>
           {slot(name)}
           {name === 'tint' && flags}
+          {/* His body never changes, so it is never faded into itself. */}
+          {name === 'friends' && <P.SafarCalmGoatScene />}
           {name === 'railHanging' && <P.SafarCalmPostsScene />}
         </G>
       ))}

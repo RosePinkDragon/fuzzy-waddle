@@ -89,7 +89,9 @@ describe("Safar's Undo repair", () => {
     await hook.rerender(view(undo(before)));
     // The stages make way: only one bridge is mounted.
     expect(stages()).toEqual([]);
-    expect(repair()).toEqual(expect.arrayContaining(['hero-from', 'hero-mend', 'hero-to', 'planks-mend', 'glow-cast', 'spit-cast']));
+    expect(repair()).toEqual(expect.arrayContaining(['hero-from', 'hero-mend', 'hero-to', 'planks-mend', 'glow-cast', 'goat-cast', 'goatHead-mend']));
+    // Only from the last life has the goat a rope to spit out.
+    expect(repair().includes('spit-cast')).toBe(from === 'lastLife');
     await wait(MOTION.reliefMs - 1);
     expect(repair()).not.toEqual([]);
     await wait(1);
@@ -203,6 +205,41 @@ describe('the repair as designed', () => {
     const hook = await render(scene(UNTOUCHED));
     await hook.rerender(scene(UNDONE));
     expect(JSON.stringify(screen.toJSON()).match(/"type":"RNSVG(Path|Rect|Circle|Ellipse|Line)"/g)!.length).toBeLessThanOrEqual(320);
+  });
+
+  it.each(changes)('jerks and spits only from the last life, %s to %s', (from, to) => {
+    const tracks = undoTracks(from, to);
+    expect('spit' in tracks).toBe(from === 'lastLife');
+    expect('jaw' in tracks).toBe(from === 'lastLife');
+    // From danger the head also goes back down to the grass.
+    expect('gHead' in tracks).toBe(from === 'lastLife' || (from === 'danger' && to !== 'danger'));
+  });
+
+  // The old stage's loose planks drop away; the new stage's own must still be there.
+  it("shows uneasy's loose plank in its picture after danger's have dropped", async () => {
+    const deck = (stage: string) => {
+      const svg = /<svg[^>]*viewBox="0 0 366 200"[^>]*>([\s\S]*?)<\/svg>/.exec(source(`Safar${stage}.dc.html`))![1];
+      return shapesOf((splitParts(svg).parts as Record<string, string>).deck).map((s) => s.what);
+    };
+    const game = (stage: 'danger' | 'uneasy', tick = 0) => (
+      <Tick.Provider value={tick}>
+        <Svg>
+          <SafarGame
+            marks={lifeMarks('medium', 0)}
+            stage={stage}
+            animate={stage === 'uneasy'}
+            moment={stage === 'uneasy' ? UNDONE : UNTOUCHED}
+          />
+        </Svg>
+      </Tick.Provider>
+    );
+    mockClock.at = 0;
+    const hook = await render(game('danger'));
+    mockClock.at = 300 / MOTION.reliefMs;
+    await hook.rerender(game('uneasy'));
+    await hook.rerender(game('uneasy', 1));
+    const to = visible(screen.getByTestId('safar-undo-deck-to').toJSON());
+    expect(to.map((s) => s.what)).toEqual(deck('Uneasy'));
   });
 
   // The storyboard frames, from the last life to danger: the layers, their order and where each one is.

@@ -3,6 +3,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Fragment } from 'react';
 import { Platform } from 'react-native';
 import Svg from 'react-native-svg';
 
@@ -160,16 +161,19 @@ const tracksOf = (slot: Slot): Layer['tracks'] => FALL_LAYERS[slot].tracks;
 const layersAt = (t: number) => (
   <Svg>
     {layers.map(([slot, { Art, tracks }]) => (
-      <Tracked
-        key={slot}
-        Art={Art}
-        tracks={warpTracks(tracks, SAFAR_FALL_TIMES.map(([old, now]) => [now, old] as const))}
-        time={t}
-        from={0}
-        to={2}
-        ms={FALL_MS}
-        Still={Still}
-      />
+      <Fragment key={slot}>
+        <Tracked
+          Art={Art}
+          tracks={warpTracks(tracks, SAFAR_FALL_TIMES.map(([old, now]) => [now, old] as const))}
+          time={t}
+          from={0}
+          to={2}
+          ms={FALL_MS}
+          Still={Still}
+        />
+        {/* The goat's body, which the fall draws plain over the friends. */}
+        {slot === 'friends' && <P.SafarCalmGoatScene />}
+      </Fragment>
     ))}
   </Svg>
 );
@@ -297,8 +301,8 @@ describe('the fall as it plays', () => {
     const shown = (slots: Slot[], t: number) =>
       slots.filter((slot) => Object.values(tracksOf(slot)).some((track) => poseOf(track, t).o === 1)).length;
     for (let t = 0; t <= FALL_MS; t += 5) {
-      const goats = (['goatGnaw', 'goatStare'] as const).filter((slot) => poseOf(tracksOf(slot).goat, t).o === 1);
-      expect([t, goats.length]).toEqual([t, 1]);
+      const heads = (['goatPulls', 'goatStares'] as const).filter((slot) => poseOf(tracksOf(slot).goatHead, t).o === 1);
+      expect([t, heads.length]).toEqual([t, 1]);
       expect([t, shown(['railHeld', 'railSnapped', 'railHanging'], t)]).toEqual([t, 1]);
       expect([t, shown(['heroHang', 'bagFly', 'bagCaught'], t)]).toEqual([t, 1]);
       const hero = (['heroHang', 'heroRun', 'heroDrop'] as const).filter((slot) => poseOf(tracksOf(slot).hero, t).o === 1);
@@ -347,8 +351,20 @@ describe('the fall as it plays', () => {
       nodes(screen.toJSON())
         .filter((n) => new RegExp(`^safar-fall-\\w+-${suffix}$`).test(String(n.props.testID)))
         .flatMap((n) => visible(n));
-    expectSame(half('cast'), mockupShapes(frames[0].body, STAGES));
-    expectSame(half('end'), mockupShapes(inView(frames[5].body), STAGES));
+    // The goat's body is no layer: it stays solid through the fade.
+    expectSame(half('cast'), mockupShapes(frames[0].body, [...STAGES, 'goat']));
+    expectSame(half('end'), mockupShapes(inView(frames[5].body), [...STAGES, 'goat']));
+  });
+
+  // One picture faded into itself would look see-through half way (#245).
+  it.each([
+    ['as it falls', false],
+    ['under reduce motion', true],
+  ])('draws the goat\'s body once, never faded, %s', async (_, reduced) => {
+    await render(beat(true, reduced));
+    // The body is the one art with his spotted coat.
+    const bodies = JSON.stringify(screen.toJSON()).split('M-10 -25h9v3h-3v3h-6z').length - 1;
+    expect(bodies).toBe(1);
   });
 
   // Android draws every mounted shape each frame, the hidden ones too.
