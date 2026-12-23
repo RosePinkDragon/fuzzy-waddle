@@ -17,6 +17,7 @@ import { splitParts } from '../../../scripts/lib/portScenes';
 
 import { MOTION } from '../motion';
 import { poseOf, type ChannelTrack, type Stop } from '../scenes/hero/tracks';
+import { diyaX } from '../scenes/DiyaRow';
 import { fuseSplit, UNLIT } from '../scenes/tyohar/Fuse';
 import { TyoharGame } from '../scenes/tyohar/TyoharGame';
 import { UNDO_TRACKS } from '../scenes/tyohar/TyoharUndo';
@@ -67,6 +68,12 @@ interface Node {
 const nodes = (node: unknown): Node[] =>
   !node || typeof node !== 'object' ? [] : [node as Node, ...((node as Node).children ?? []).flatMap(nodes)];
 const unburnt = () => nodes(screen.toJSON()).find((n) => n.props.testID === 'fuse-unburnt')!.props.d;
+/** Where each flare bursts. */
+const flareAt = () =>
+  nodes(screen.toJSON())
+    .filter((n) => n.props.testID === 'tyohar-flare-flare-cast')
+    .flatMap(nodes)
+    .flatMap((n) => (n.props.cx === undefined ? [] : [Number(n.props.cx)]));
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 const timings = () =>
   (sharedValueSets as { kind?: string; duration?: number }[]).flatMap((v) => (v?.kind === 'timing' && !('callback' in v) ? [v.duration] : []));
@@ -90,6 +97,7 @@ describe("Tyohar's Undo", () => {
     const hook = await render(view(before));
     expect([stages(), beat(), flare(), flames()]).toEqual([[from], [], false, lit]);
     const wasBurnt = unburnt();
+    sharedValueSets.length = 0;
     await hook.rerender(view(undo(before)));
     // The stages make way for the crossfade, and the diya is still out.
     expect(stages()).toEqual([]);
@@ -99,6 +107,8 @@ describe("Tyohar's Undo", () => {
     expect(flames()).toBe(lit);
     await wait(1);
     expect(flames()).toBe(lit + 1);
+    // It comes on at once: a fade of `stageChangeMs` would outlast the beat.
+    expect(timings()).not.toContain(MOTION.stageChangeMs);
     await wait(MOTION.undoFuseMs - MOTION.undoDiyaMs - 1);
     expect(unburnt()).toBe(wasBurnt);
     await wait(1);
@@ -147,8 +157,11 @@ describe("Tyohar's Undo", () => {
   it('starts again for a second Undo, from where the first one ended', async () => {
     const hook = await render(view(lastLife));
     await hook.rerender(view(undo(lastLife)));
+    // Nine marks here, the lit ones at the end: the eighth relights, then the seventh.
+    expect(flareAt()).toEqual([diyaX(7, 9)]);
     await wait(MOTION.reliefMs - 1);
     await hook.rerender(view(undo(undo(lastLife))));
+    expect(flareAt()).toEqual([diyaX(6, 9)]);
     // Danger to danger: the stage stays, and the diya the first one lit stays lit.
     expect([beat(), flare(), flames()]).toEqual([[], true, 2]);
     await wait(MOTION.undoDiyaMs);
@@ -268,6 +281,17 @@ describe('the Undo as designed', () => {
     const hook = await render(scene(UNTOUCHED));
     await hook.rerender(scene(UNDONE));
     expect(JSON.stringify(screen.toJSON()).match(/"type":"RNSVG(Path|Rect|Circle|Ellipse|Line)"/g)!.length).toBeLessThanOrEqual(180);
+  });
+
+  it('flares the relit diya of a nine-mark row, where that row stands it', async () => {
+    const nine = (moment: SceneMoment) => (
+      <Svg>
+        <TyoharGame marks={lifeMarks('easy', moment.undone ? 3 : 4)} stage="uneasy" animate={moment.undone} moment={moment} />
+      </Svg>
+    );
+    const hook = await render(nine(UNTOUCHED));
+    await hook.rerender(nine(UNDONE));
+    expect(flareAt()).toEqual([diyaX(3, 9)]);
   });
 
   it('has the fuse burnt to the old place until it switches', async () => {
