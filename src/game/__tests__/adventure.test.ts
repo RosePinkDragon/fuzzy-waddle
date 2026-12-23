@@ -1,7 +1,11 @@
 import { ADVENTURE_RULES, CLASSIC_RULES } from '../config';
 import {
+  adventureDrawOptions,
+  categoryScore,
   gradeOf,
+  keepsCoverage,
   noteCompleted,
+  owedCategories,
   pickCategory,
   pickTier,
   previousCategory,
@@ -472,5 +476,117 @@ describe('noteCompleted and previousCategory', () => {
   it('reads the category of the last record, and nothing before the first word ends', () => {
     expect(previousCategory([])).toBeUndefined();
     expect(previousCategory([record({ category: 'khana' }), record({ category: 'safar' })])).toBe('safar');
+  });
+});
+
+describe('steering by category (#243)', () => {
+  const { enabled, keep, ...byCategory } = ADVENTURE_RULES.byCategory;
+  const categories = ADVENTURE_RULES.categories;
+  const steered: AdventureDraw = { ...adaptiveDraw, keep, categories, byCategory };
+  const clean = (category: CategoryId) => record({ category });
+  const okay = (category: CategoryId) => record({ category, wrong: 2 });
+  const struggled = (category: CategoryId) => record({ category, wrong: 4 });
+  // Run score 0.5 (steady): khana is weak, filmy strong, safar has one word only.
+  const history = [struggled('khana'), struggled('khana'), clean('filmy'), clean('filmy'), okay('safar')];
+  const roundTo1 = (w: TierWeights) => [w.easy, w.medium, w.hard].map((x) => Math.round(x * 10) / 10);
+
+  it('has the numbers of the game design, switched on', () => {
+    expect(ADVENTURE_RULES.byCategory).toEqual({
+      enabled: true,
+      keep: 60,
+      coverage: [{ each: 1, by: 9 }, { each: 2, by: 19 }],
+      minWords: 2,
+      window: 3,
+      weak: { maxScore: 0.34, lean: -0.3, share: 0.7 },
+      strong: { minScore: 0.75, lean: 0.1, share: 1.15 },
+    });
+    expect(enabled).toBe(true);
+    expect(keep).toBeLessThanOrEqual(100);
+  });
+
+  it('scores a category from its newest 3 words, and not before it has 2', () => {
+    const score = (words: WordRecord[]) => categoryScore(words, 'khana', byCategory, adaptive.grading);
+    expect(score([])).toBeNull();
+    expect(score([struggled('khana'), struggled('filmy'), struggled('filmy')])).toBeNull();
+    expect(score([okay('khana'), struggled('khana')])).toBe(0.25);
+    expect(score([clean('khana'), clean('filmy'), okay('khana')])).toBe(0.75);
+    expect(score([struggled('khana'), clean('khana'), clean('khana'), okay('khana')])).toBeCloseTo(2.5 / 3);
+    expect(score([clean('khana'), { ...struggled('khana'), boss: true }, struggled('khana')])).toBeCloseTo(1 / 3);
+  });
+
+  it('changes nothing for a category with one finished word', () => {
+    for (const first of [struggled('khana'), clean('khana')]) {
+      const options = adventureDrawOptions(steered, 12, [first]);
+      expect(options.categories).toEqual(categories);
+      for (const tiers of Object.values(options.byCategory!.tiers)) expect(tiers).toEqual(tierWeights(steered, 12, [first]));
+    }
+  });
+
+  it('leans a weak category easier and rarer, and a strong one harder and more often', () => {
+    const options = adventureDrawOptions(steered, 11, history);
+    expect(runScore(history, adaptive)).toBe(0.5);
+    expect(options.categories).toEqual({ ...categories, khana: 15 * 0.7, filmy: 35 * 1.15 });
+    expect(roundTo1(options.byCategory!.tiers.khana)).toEqual([70, 30, 0]);
+    expect(roundTo1(options.byCategory!.tiers.filmy)).toEqual([21.4, 72.9, 5.7]);
+    expect(roundTo1(options.byCategory!.tiers.safar)).toEqual([30, 70, 0]);
+  });
+
+  it('treats a score at the limits as weak or strong, and one between them as neither', () => {
+    const shareOf = (...words: WordRecord[]) => adventureDrawOptions(steered, 12, words).categories!.cricket / categories.cricket;
+    expect(shareOf(okay('cricket'), okay('cricket'), struggled('cricket'))).toBeCloseTo(0.7); // 0.33
+    expect(shareOf(okay('cricket'), okay('cricket'))).toBe(1);
+    expect(shareOf(clean('cricket'), okay('cricket'))).toBeCloseTo(1.15); // 0.75
+    expect(shareOf(clean('cricket'), struggled('cricket'))).toBe(1);
+  });
+
+  it('keeps levels 1-10 easy while the share still moves', () => {
+    for (let level = 1; level <= 10; level += 1) {
+      const options = adventureDrawOptions(steered, level, history);
+      for (const tiers of Object.values(options.byCategory!.tiers)) expect(tiers).toEqual(only('easy'));
+      expect(options.categories!.khana).toBeCloseTo(15 * 0.7);
+    }
+  });
+
+  it('stops at the end rows, and never takes a category out', () => {
+    const lost = Array.from({ length: 6 }, (_, i) => struggled(i % 2 ? 'khana' : 'filmy'));
+    const options = adventureDrawOptions(steered, 30, lost);
+    expect(options.byCategory!.tiers.khana).toEqual(steered.after.kind === 'adaptive' && steered.after.bands[1].rows[0].weights);
+    for (const weight of Object.values(options.categories!)) expect(weight).toBeGreaterThan(0);
+  });
+
+  it('leaves a run without the rule as it was', () => {
+    expect(adventureDrawOptions({ ...adaptiveDraw, categories }, 12, history)).toEqual({
+      weights: tierWeights(adaptiveDraw, 12, history),
+      categories,
+      avoid: 'safar',
+    });
+  });
+
+  it('owes each category its missing words for every target still open', () => {
+    const seen = [clean('filmy'), clean('khana'), clean('filmy')];
+    const needs = owedCategories(byCategory.coverage, 4, seen, categories);
+    expect(needs).toEqual([
+      { left: 6, owed: { filmy: 0, cricket: 1, khana: 0, safar: 1, tyohar: 1 } },
+      { left: 16, owed: { filmy: 0, cricket: 2, khana: 1, safar: 2, tyohar: 2 } },
+    ]);
+    expect(owedCategories(byCategory.coverage, 9, seen, categories).map((n) => n.left)).toEqual([1, 11]);
+    expect(owedCategories(byCategory.coverage, 10, seen, categories).map((n) => n.left)).toEqual([10]);
+    expect(owedCategories(byCategory.coverage, 20, seen, categories)).toEqual([]);
+    expect(owedCategories(byCategory.coverage, 4, seen, { ...categories, tyohar: 0 })[0].owed.tyohar).toBe(0);
+  });
+
+  it('forces an owed category only when the levels left are just enough, with no category twice in a row', () => {
+    const one = { left: 1, owed: { tyohar: 1 } };
+    expect([keepsCoverage(one, 'tyohar'), keepsCoverage(one, 'filmy')]).toEqual([true, false]);
+    expect(keepsCoverage({ left: 2, owed: { tyohar: 1 } }, 'filmy')).toBe(true);
+    // One more tyohar word would be owed after this one, with no room for a gap before it.
+    expect(keepsCoverage({ left: 2, owed: { tyohar: 2 } }, 'tyohar')).toBe(false);
+    // Two words of one category need a word between them: with 3 levels left, one must go now.
+    expect(keepsCoverage({ left: 3, owed: { tyohar: 2 } }, 'filmy')).toBe(false);
+    expect(keepsCoverage({ left: 3, owed: { tyohar: 2 } }, 'tyohar')).toBe(true);
+    expect(keepsCoverage({ left: 4, owed: { tyohar: 2 } }, 'filmy')).toBe(true);
+    // Taking one of tyohar's here would leave khana's two with no gap between them.
+    expect(keepsCoverage({ left: 3, owed: { khana: 2, tyohar: 1 } }, 'tyohar')).toBe(false);
+    expect(keepsCoverage({ left: 3, owed: { khana: 2, tyohar: 1 } }, 'khana')).toBe(true);
   });
 });

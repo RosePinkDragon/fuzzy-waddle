@@ -7,7 +7,7 @@ import { ALPHABET, lettersOf } from '@/game/answer';
 import { visibleClues } from '@/game/difficulty';
 import { canUse, EXTRA_CLUE, REMOVE, REVEAL, UNDO, type PowerUpSlot } from '@/game/powerUps';
 import { lockedLetters, type RunState } from '@/game/run';
-import type { Difficulty, Rng, Word } from '@/game/types';
+import type { CategoryId, Difficulty, Rng, Word } from '@/game/types';
 
 import type { BoundRules } from './rules';
 
@@ -24,7 +24,12 @@ export interface PresetParams {
   readonly insight: Readonly<Record<Difficulty, number>>;
   /** Added to the chance for each clue level on screen (`clue` and `extraClue`; chips are ignored). */
   readonly clueBonus: number;
+  /** A category the player is bad at: its words take `WEAK_PENALTY` off the chance. */
+  readonly weak?: CategoryId;
 }
+
+/** How much less often a player finds a letter in a word of their weak category. An assumption like the presets. */
+export const WEAK_PENALTY = 0.2;
 
 /**
  * Assumptions, not player data. `casual` is a Bollywood-familiar player who gets most words from
@@ -61,7 +66,8 @@ export function insightChance(run: RunState, params: PresetParams): number {
   const play = run.current!;
   const clues = visibleClues(run.difficulty, play.cluesRevealed);
   const levels = (clues.clue ? 1 : 0) + (clues.extraClue ? 1 : 0);
-  return Math.min(1, params.insight[play.word.difficulty] + params.clueBonus * levels);
+  const penalty = play.word.category === params.weak ? WEAK_PENALTY : 0;
+  return Math.max(0, Math.min(1, params.insight[play.word.difficulty] + params.clueBonus * levels - penalty));
 }
 
 /**
@@ -69,8 +75,8 @@ export function insightChance(run: RunState, params: PresetParams): number {
  * guesses the first letter of the answer still hidden, in letter order. Otherwise it
  * guesses the first letter it can still press, in letter order.
  */
-export function presetPlayer(name: PresetName, order: readonly string[]): Player {
-  return playerFromParams(name, PRESETS[name], order);
+export function presetPlayer(name: PresetName, order: readonly string[], weak?: CategoryId): Player {
+  return playerFromParams(name, { ...PRESETS[name], weak }, order);
 }
 
 /** A letter-level player with any parameters (the presets use this; tests do too). */
@@ -80,6 +86,7 @@ export function playerFromParams(name: string, params: PresetParams, order: read
     describe: [
       `insight (easy ${params.insight.easy}, medium ${params.insight.medium}, hard ${params.insight.hard}): chance per guess of a letter that is in the answer, by the word's tier`,
       `clueBonus ${params.clueBonus}: added for each clue level on screen (clue, extraClue; chips ignored)`,
+      ...(params.weak ? [`weak at ${params.weak}: ${WEAK_PENALTY} taken off the chance on its words`] : []),
       'one roll per guess: under the chance it guesses the first hidden letter in letter order, else the first letter still pressable',
       `letter order: ${order.join('')}`,
     ],

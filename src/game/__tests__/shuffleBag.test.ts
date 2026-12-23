@@ -448,6 +448,75 @@ describe('adventure draw', () => {
     expect(calls).toBe(1);
   });
 
+  describe('by category (#243)', () => {
+    const categories = { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 };
+    const every = (tier: Difficulty) => Object.fromEntries(CATS.map((c) => [c, weights(tier)])) as Record<CategoryId, ReturnType<typeof weights>>;
+    const byCategory = { tiers: { ...every('easy'), khana: weights('hard') }, coverage: [] };
+
+    it('picks the category first, then the tier by that category\'s own weights, with two rng calls', () => {
+      const pool = mixed();
+      const seen = new Set<CategoryId>();
+      for (let seed = 0; seed < 100; seed += 1) {
+        const base = seededRng(seed);
+        let calls = 0;
+        const r = drawAdventure(all(pool), pool, () => ((calls += 1), base()), { boss: false, weights: weights('medium'), categories, byCategory });
+        const category = catOf(pool, r.id);
+        seen.add(category);
+        expect(tierOf(pool, r.id)).toBe(category === 'khana' ? 'hard' : 'easy');
+        expect(calls).toBe(2);
+      }
+      expect(seen.size).toBe(5);
+    });
+
+    it('takes the nearest tier inside the picked category when its own tier is used up', () => {
+      const pool = mixed(['filmy', 'khana']);
+      const bag = { remaining: pool.map((w) => w.id).filter((id) => !(catOf(pool, id) === 'khana' && tierOf(pool, id) === 'hard')) };
+      const r = drawAdventure(bag, pool, seededRng(1), { boss: false, weights: weights('easy'), categories, byCategory, avoid: 'filmy' });
+      expect([catOf(pool, r.id), tierOf(pool, r.id)]).toEqual(['khana', 'medium']);
+    });
+
+    it('gives a boss word the category share but no tier weights', () => {
+      const pool = mixed();
+      for (let seed = 0; seed < 40; seed += 1) {
+        const draw = (tier: Difficulty) =>
+          drawAdventure(all(pool), pool, seededRng(seed), { boss: true, candidates: 2, weights: weights(tier), categories, byCategory: { tiers: every(tier), coverage: [] } });
+        expect(draw('easy')).toEqual(draw('hard'));
+        expect(tierOf(pool, draw('easy').id)).toBe('hard');
+      }
+      const onlyKhana = { filmy: 0, cricket: 0, khana: 1, safar: 0, tyohar: 0 };
+      expect(catOf(pool, drawAdventure(all(pool), pool, seededRng(2), { boss: true, weights: weights('easy'), categories: onlyKhana, byCategory }).id)).toBe('khana');
+    });
+
+    it('draws an owed category when only just enough levels are left, on a boss word too', () => {
+      const pool = mixed();
+      const coverage = [{ left: 1, owed: { tyohar: 1 } }];
+      for (let seed = 0; seed < 40; seed += 1) {
+        for (const boss of [false, true]) {
+          const r = drawAdventure(all(pool), pool, seededRng(seed), { boss, weights: weights('easy'), categories, avoid: 'filmy', byCategory: { ...byCategory, coverage } });
+          expect(catOf(pool, r.id)).toBe('tyohar');
+        }
+      }
+    });
+
+    it('owes nothing for a category with no word left, and never draws the previous category to pay a debt', () => {
+      const pool = mixed();
+      const noTyohar = { remaining: pool.map((w) => w.id).filter((id) => catOf(pool, id) !== 'tyohar') };
+      const coverage = [{ left: 1, owed: { tyohar: 2 } }];
+      const drawn = new Set<CategoryId>();
+      for (let seed = 0; seed < 100; seed += 1) {
+        drawn.add(catOf(pool, drawAdventure(noTyohar, pool, seededRng(seed), { boss: false, weights: weights('easy'), categories, byCategory: { ...byCategory, coverage } }).id));
+        const r = drawAdventure(all(pool), pool, seededRng(seed), { boss: false, weights: weights('easy'), categories, avoid: 'tyohar', byCategory: { ...byCategory, coverage } });
+        expect(catOf(pool, r.id)).not.toBe('tyohar');
+      }
+      expect(drawn.size).toBe(4);
+      // The word tyohar can't be paid doesn't stop khana's from being forced.
+      const both = { ...byCategory, coverage: [{ left: 1, owed: { tyohar: 1, khana: 1 } }] };
+      for (let seed = 0; seed < 40; seed += 1) {
+        expect(catOf(pool, drawAdventure(noTyohar, pool, seededRng(seed), { boss: false, weights: weights('easy'), categories, byCategory: both }).id)).toBe('khana');
+      }
+    });
+  });
+
   describe('with category weights', () => {
     const categories = { filmy: 35, cricket: 30, khana: 15, safar: 12, tyohar: 8 };
 

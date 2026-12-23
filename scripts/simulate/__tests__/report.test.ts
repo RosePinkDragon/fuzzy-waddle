@@ -569,6 +569,21 @@ describe('Adventure summary, checked against hand-computed values', () => {
     expect(s.adventure!.bands.map((b) => [b.band, b.draws])).toEqual([['1-10', 13], ['11-20', 1], ['21+', 0]]);
   });
 
+  it('counts coverage by words 10 and 20 among the runs that drew that many', () => {
+    const tens = (last: CategoryId) => [F, K, S, C, F, K, S, C, F, last];
+    const covered = summarize(
+      { ...result, records: [rec(tens(T)), rec(tens(K)), rec([...tens(T), ...tens(T)]), rec([...tens(T), ...tens(K)]), rec([F, K, S, C, T])] },
+      CTX,
+    );
+    expect(covered.adventure!.coverage).toEqual([
+      { each: 1, by: 10, runs: 4, met: 3, share: 0.75 },
+      { each: 2, by: 20, runs: 2, met: 1, share: 0.5 },
+    ]);
+    expect(metric(covered, 'adventure.coverage10')).toBe(0.75);
+    expect(metric(covered, 'adventure.coverage20')).toBe(0.5);
+    expect(renderText(covered)).toContain('Every category 2+ times in the first 20 words: 50.0% of the 2 runs that got there');
+  });
+
   it('averages the run score over the words of each band, under fixed bands', () => {
     const scored = summarize(
       { ...result, records: [{ ...rec([F, K]), scores: [0.5, 0.7] }, { ...rec([F, K, S]), levels: [10, 11, 21], scores: [0.9, 0.4, 0.2] }] },
@@ -691,7 +706,7 @@ describe('runCli', () => {
     expect(r.code).toBe(0);
     const json = JSON.parse(r.out);
     expect(json.header).toMatchObject({ theme: 'all (Adventure)', difficulty: 'adventure', bags: 'reset' });
-    expect(json.header.adventure).toMatchObject({ rules: 'medium', keep: 20 });
+    expect(json.header.adventure).toMatchObject({ rules: 'medium', keep: ADVENTURE_RULES.byCategory.keep });
     expect(json.header.pool.size).toBe(poolFor('adventure', 'medium', ['easy', 'medium', 'hard']).length);
     expect(json.header.flags).toEqual([]);
     expect(json.adventure.bands.map((b: { band: string }) => b.band)).toEqual(['1-10', '11-20', '21+']);
@@ -704,6 +719,27 @@ describe('runCli', () => {
     expect(run([...small, '--difficulty', 'adventure', '--compare', 'current', 'current']).code).toBe(0);
   });
 
+  it('adds the category rule with --words category, and a weak category with --weak', () => {
+    const args = [...small, '--difficulty', 'adventure', '--cap', '30', '--json'].filter((a, i) => !(i === 4 || i === 5));
+    const json = (extra: string[]) => JSON.parse(run([...args, ...extra]).out);
+    const category = json(['--words', 'category']);
+    expect(category.header.adventure.byCategory).toEqual(expect.objectContaining({ minWords: 2, window: 3 }));
+    expect(category.header.adventure.keep).toBe(60);
+    expect(category.adventure.coverage[0].share).toBe(1);
+    const adaptive = json(['--words', 'adaptive']);
+    expect(adaptive.header.adventure.byCategory).toBeUndefined();
+    expect(adaptive.header.adventure.keep).toBe(20);
+    expect(adaptive.adventure.coverage[0].share).toBeLessThan(1);
+    const weak = json(['--words', 'category', '--weak', 'filmy']);
+    expect(weak.header.player.lines).toContain('weak at filmy: 0.2 taken off the chance on its words');
+    expect(weak.hits.p50).toBeLessThan(category.hits.p50);
+    expect(run([...small, '--difficulty', 'adventure']).out).toContain(
+      'by category from 2 words (newest 3): weak <= 0.34 score -0.3 share x0.7, strong >= 0.75 score +0.1 share x1.15; each category 1 by word 9, 2 by word 19',
+    );
+    expect(run([...small, '--weak', 'filmy']).err).toContain('--weak can only be used with --difficulty adventure');
+    expect(run([...args, '--weak', 'masala']).code).toBe(1);
+  });
+
   it('plays the schedule or the adaptive words, and compares them on the same seeds', () => {
     const args = [...small, '--difficulty', 'adventure', '--cap', '30', '--json'].filter((a, i) => !(i === 4 || i === 5));
     const json = (extra: string[]) => JSON.parse(run([...args, ...extra]).out);
@@ -713,8 +749,8 @@ describe('runCli', () => {
     expect(schedule.header.adventure.adaptive).toBeUndefined();
     expect(adaptive.header.adventure.adaptive).toMatchObject({ kind: 'adaptive', window: 5 });
     expect(adaptive.header.adventure.schedule).toBeUndefined();
-    // Without the flag the live switch decides.
-    expect(json([])).toEqual(ADVENTURE_RULES.adaptive.enabled ? adaptive : schedule);
+    // Without the flag the live switches decide.
+    expect(json([])).toEqual(json(['--words', 'category']));
     const both = json(['--words', 'both']);
     expect(both.a).toEqual(schedule);
     expect(both.b).toEqual(adaptive);
@@ -785,7 +821,7 @@ describe('runCli', () => {
       [['--difficulty', 'classic', '--theme', 'masala'], '--theme'],
       [['--words', 'adaptive'], '--words can only be used with --difficulty adventure'],
       [['--difficulty', 'classic', '--words', 'both'], '--words can only be used with --difficulty adventure'],
-      [['--difficulty', 'adventure', '--words', 'fast'], '--words must be one of schedule, adaptive, both'],
+      [['--difficulty', 'adventure', '--words', 'fast'], '--words must be one of schedule, adaptive, category, both'],
       [['--difficulty', 'adventure', '--words', 'both', '--compare', 'current', 'current'], '--words both and --compare cannot be used together'],
       [['--difficulty', 'adventure', '--theme', 'filmy'], '--theme cannot be used with --difficulty adventure'],
       [['--theme', 'filmy', '--difficulty', 'adventure'], '--theme cannot be used with --difficulty adventure'],

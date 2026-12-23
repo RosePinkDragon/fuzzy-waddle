@@ -1,14 +1,14 @@
 import { poolFor, wordById } from '@/data/words';
 
-import { tierWeights, type AdventureDraw } from '../adventure';
+import { keepsCoverage, owedCategories, tierWeights, type AdventureDraw } from '../adventure';
 import { lettersOf } from '../answer';
-import { DIFFICULTY_ORDER } from '../config';
+import { ADVENTURE_RULES, DIFFICULTY_ORDER } from '../config';
 import { beginWord, startRun } from '../run';
 import { reduce, startDoc, type SessionEnv } from '../runSession';
 import { adventureRules, ladderOf, parseDoc, serializeDoc, type SlotDoc } from '../runSnapshot';
 import { seededRng } from '../rng';
 import { drawAdventure, emptyBag } from '../shuffleBag';
-import type { TierStep } from '../types';
+import type { CategoryId, TierStep } from '../types';
 
 /**
  * One Adventure run on the real word bank and the real ladder (no test ladder), by a perfect solver.
@@ -52,6 +52,21 @@ const DRAW_BEFORE_31: AdventureDraw = {
       { from: 1, tier: 'easy' },
       { from: 11, tier: 'medium' },
       { from: 21, tier: 'hard' },
+    ],
+  },
+};
+
+/** Before #243, and what the category switch off still draws: the adaptive rule, tier first, 20 records. */
+const rows = (...w: [number, number, number][]) => [0.2, 0.5, 0.85].map((score, i) => ({ score, weights: { easy: w[i][0], medium: w[i][1], hard: w[i][2] } }));
+const DRAW_BEFORE_243: AdventureDraw = {
+  ...DRAW_BEFORE_31,
+  after: {
+    kind: 'adaptive',
+    window: 5,
+    grading: { points: { clean: 1, okay: 0.5, struggled: 0 }, cleanMaxWrong: 1, okayMaxWrong: 3, okayMaxHelps: 1, struggledMaxLives: 2 },
+    bands: [
+      { from: 1, rows: rows([70, 30, 0], [30, 70, 0], [0, 80, 20]) },
+      { from: 21, rows: rows([70, 30, 0], [20, 60, 20], [0, 40, 60]) },
     ],
   },
 };
@@ -146,9 +161,70 @@ describe('an Adventure run through the whole word bank', () => {
     expect(steps.flatMap((s, i) => (s.boss ? [i + 1] : [])).slice(0, 3)).toEqual([10, 20, 35]);
   });
 
-  it('draws the first 24 words of seed 7 as it did when the adaptive words were switched on (golden)', () => {
-    expect(doc.rules.draw).toEqual(adventureRules(undefined, true).draw);
+  it('draws the first 24 words of seed 7 as it did when the category rule was switched on (golden)', () => {
+    expect(doc.rules.draw).toEqual(adventureRules(undefined, true, true).draw);
     expect(steps.slice(0, 24).map((s) => s.id)).toEqual(GOLDEN_SEED_7);
+  });
+});
+
+describe('every category, early in a run (#243)', () => {
+  const ids = Object.keys(ADVENTURE_RULES.categories) as CategoryId[];
+
+  /** Twenty words, solving every one, with `wrong` misses first on each word of `weak`. */
+  function play(seed: number, weak: CategoryId | null, start: (env: SessionEnv) => SlotDoc = startLive) {
+    const env = envFor(seed);
+    let doc = start(env);
+    const words = [doc.run.current!.word];
+    let bossForced = false;
+    for (let level = 2; level <= 20; level += 1) {
+      const { word } = doc.run.current!;
+      const misses = word.category === weak ? [...'QZXJVWFY'].filter((l) => !word.answer.includes(l)).slice(0, 4) : [];
+      for (const letter of [...misses, ...lettersOf(word.answer)]) {
+        const r = reduce(doc, { type: 'guess', letter }, env);
+        if (r.kind === 'changed') doc = r.doc;
+      }
+      const r = reduce(doc, { type: 'continue' }, env);
+      if (r.kind !== 'changed') throw new Error(`seed ${seed} level ${level}: continue was ${r.kind}`);
+      doc = r.doc;
+      words.push(doc.run.current!.word);
+      if (doc.run.current!.isBoss && doc.rules.draw.kind === 'adventure' && doc.rules.draw.byCategory) {
+        const { history } = doc.assessment!;
+        const needs = owedCategories(doc.rules.draw.byCategory.coverage, level, history, doc.rules.draw.categories!);
+        const previous = history[history.length - 1].category;
+        if (ids.some((c) => c !== previous && !needs.every((n) => keepsCoverage(n, c)))) bossForced = true;
+      }
+    }
+    return { words, bossForced };
+  }
+
+  const timesBy = (words: { category: CategoryId }[], by: number) => Math.min(...ids.map((c) => words.slice(0, by).filter((w) => w.category === c).length));
+
+  it.each([null, 'filmy', 'tyohar'] as const)('has all five by word 9 and each twice by word 19, weak at %s', (weak) => {
+    for (let seed = 1; seed <= 150; seed += 1) {
+      const { words, bossForced } = play(seed, weak);
+      expect(`seed ${seed}: ${timesBy(words, 9) >= 1} ${timesBy(words, 19) >= 2}`).toBe(`seed ${seed}: true true`);
+      expect(new Set(words.map((w) => w.id)).size).toBe(20);
+      expect(words.filter((w, i) => i && w.category === words[i - 1].category)).toEqual([]);
+      expect(words.slice(0, 9).map((w) => w.difficulty)).toEqual(Array(9).fill('easy'));
+      expect(bossForced).toBe(false);
+    }
+  });
+
+  it('often misses a category without the rule', () => {
+    const missed = Array.from({ length: 50 }, (_, i) => play(i + 1, null, (env) => startSaved(env, DRAW_BEFORE_243))).filter(
+      ({ words }) => timesBy(words, 9) < 1,
+    );
+    expect(missed.length).toBeGreaterThan(10);
+  });
+});
+
+describe('an Adventure run saved before #243, or with the category switch off', () => {
+  const { doc, steps } = playBank(7, (env) => startSaved(env, DRAW_BEFORE_243));
+
+  it('keeps its draw: the same words from the same random numbers (golden)', () => {
+    expect(doc.rules.draw).toEqual(DRAW_BEFORE_243);
+    expect(adventureRules(undefined, true, false).draw).toEqual(DRAW_BEFORE_243);
+    expect(steps.slice(0, 24).map((s) => s.id)).toEqual(GOLDEN_SEED_7_BEFORE_243);
   });
 });
 
@@ -241,8 +317,8 @@ const GOLDEN_SEED_7_BEFORE_31 = [
   'safar-019',
 ];
 
-// The live rule: easy only in levels 1-10, then the adaptive odds for a perfect solver.
-const GOLDEN_SEED_7 = [
+// Before #243: easy only in levels 1-10, then the adaptive odds for a perfect solver.
+const GOLDEN_SEED_7_BEFORE_243 = [
   'khana-004',
   'tyohar-013',
   'khana-008',
@@ -267,4 +343,32 @@ const GOLDEN_SEED_7 = [
   'cricket-032',
   'filmy-017',
   'safar-027',
+];
+
+// The live rule: coverage, then each category's own lean, for a perfect solver.
+const GOLDEN_SEED_7 = [
+  'khana-004',
+  'cricket-010',
+  'tyohar-013',
+  'cricket-001',
+  'safar-014',
+  'cricket-005',
+  'filmy-046',
+  'cricket-014',
+  'safar-003',
+  'filmy-069',
+  'cricket-023',
+  'filmy-024',
+  'khana-023',
+  'filmy-058',
+  'khana-049',
+  'filmy-017',
+  'safar-019',
+  'filmy-050',
+  'tyohar-022',
+  'khana-060',
+  'cricket-032',
+  'khana-019',
+  'cricket-020',
+  'tyohar-030',
 ];

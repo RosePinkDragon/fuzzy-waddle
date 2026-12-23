@@ -38,6 +38,31 @@ export interface OddsRow {
   weights: TierWeights;
 }
 
+/** Every category gets at least `each` words by level `by`. */
+export interface CoverageTarget {
+  each: number;
+  by: number;
+}
+
+/** What a category's score changes: `lean` is added to the run score for its tier odds, `share` multiplies its weight. */
+export interface Nudge {
+  lean: number;
+  share: number;
+}
+
+/** How Adventure covers every category and steers each one by its own words (#243). */
+export interface CategoryRule {
+  coverage: CoverageTarget[];
+  /** A category isn't nudged until this many of its words have finished. */
+  minWords: number;
+  /** How many of a category's newest words make its score. */
+  window: number;
+  /** For a score of `maxScore` or below. */
+  weak: Nudge & { maxScore: number };
+  /** For a score of `minScore` or above. */
+  strong: Nudge & { minScore: number };
+}
+
 export interface AdaptiveRule {
   kind: 'adaptive';
   /** How many of the newest word records make the run score. */
@@ -52,6 +77,7 @@ export interface AdaptiveRule {
  * Levels up to `calibration.levels` use `calibration.weights`; later levels follow `after`.
  * `categories` weights the category of every word; a run saved before #184 has none and draws from one combined pool.
  * `after` is a fixed `schedule`, or `adaptive` (#31), which draws by how the run has been going.
+ * `byCategory` (#243) needs `categories` and the `adaptive` rule; a run saved before it, or with it switched off, has none.
  */
 export interface AdventureDraw {
   kind: 'adventure';
@@ -60,6 +86,7 @@ export interface AdventureDraw {
   /** How many word records the run keeps, newest last. */
   keep: number;
   categories?: CategoryWeights;
+  byCategory?: CategoryRule;
 }
 
 /** One finished word, as the adaptive engine sees it. */
@@ -122,15 +149,15 @@ function weightsAt(rows: readonly OddsRow[], score: number): TierWeights {
 /**
  * The tier weights for a level, from the run's frozen rule and this run's history only.
  * The `schedule` rule ignores the history; the `adaptive` rule reads it. Throws on a level that is
- * not a whole number from 1.
+ * not a whole number from 1. `lean` is added to the run score of the `adaptive` rule (a category's nudge).
  */
-export function tierWeights(rule: AdventureDraw, level: number, history: readonly WordRecord[]): TierWeights {
+export function tierWeights(rule: AdventureDraw, level: number, history: readonly WordRecord[], lean = 0): TierWeights {
   if (!Number.isSafeInteger(level) || level < 1) throw new Error(`Not a level: ${level}`);
   if (level <= rule.calibration.levels) return { ...rule.calibration.weights };
   const { after } = rule;
   if (after.kind === 'adaptive') {
     const band = after.bands.filter((b) => b.from <= level).at(-1)!;
-    return weightsAt(band.rows, runScore(history, after));
+    return weightsAt(band.rows, runScore(history, after) + lean);
   }
   const tier = tierForLevel(after.steps, level);
   return { easy: 0, medium: 0, hard: 0, [tier]: 1 };
@@ -221,4 +248,89 @@ export function noteCompleted(assessment: Assessment, record: WordRecord, keep: 
 /** The category of the last finished word, which the next draw avoids. Undefined before the first word ends. */
 export function previousCategory(history: readonly WordRecord[]): CategoryId | undefined {
   return history.length ? history[history.length - 1].category : undefined;
+}
+
+/**
+ * A category's score from 0 to 1: the average points of its newest `window` finished words, boss words
+ * included. Null until it has `minWords` of them.
+ */
+export function categoryScore(
+  history: readonly WordRecord[],
+  category: CategoryId,
+  { minWords, window }: Pick<CategoryRule, 'minWords' | 'window'>,
+  grading: Grading,
+): number | null {
+  const recent = history.filter((r) => r.category === category).slice(-window);
+  if (recent.length < minWords) return null;
+  return recent.reduce((sum, r) => sum + grading.points[gradeOf(r, grading)], 0) / recent.length;
+}
+
+/** The words still owed to each category for one coverage target, and the levels left for them, this one included. */
+export interface CoverageNeed {
+  left: number;
+  owed: Partial<Record<CategoryId, number>>;
+}
+
+/** What each target that is still open at `level` needs. A category of weight 0 is owed nothing. */
+export function owedCategories(
+  targets: readonly CoverageTarget[],
+  level: number,
+  history: readonly WordRecord[],
+  categories: CategoryWeights,
+): CoverageNeed[] {
+  const seen = (id: CategoryId) => history.filter((r) => r.category === id).length;
+  return targets
+    .filter(({ by }) => by >= level)
+    .map(({ each, by }) => ({
+      left: by - level + 1,
+      owed: Object.fromEntries(
+        (Object.keys(categories) as CategoryId[]).map((id) => [id, categories[id] > 0 ? Math.max(0, each - seen(id)) : 0]),
+      ),
+    }));
+}
+
+/** True when, after a word of `category` now, the words still owed fit the levels left with no category twice in a row. */
+export function keepsCoverage({ left, owed }: CoverageNeed, category: CategoryId): boolean {
+  const mine = Math.max(0, (owed[category] ?? 0) - 1);
+  const counts = Object.values({ ...owed, [category]: mine });
+  const total = counts.reduce((sum, n) => sum + n, 0);
+  // Its own owed words need a gap before each; another's need one between each.
+  return Math.max(total, 2 * Math.max(...counts) - 1, 2 * mine) <= left - 1;
+}
+
+/** Everything the draw of the word at `level` reads from the run's rule and history (all but the boss decision). */
+export interface AdventureWordOptions {
+  /** The run's tier odds; `byCategory.tiers` replaces them when present. */
+  weights: TierWeights;
+  categories?: CategoryWeights;
+  avoid?: CategoryId;
+  /** Present under `byCategory` (#243): the category is then picked before the tier. */
+  byCategory?: { tiers: Record<CategoryId, TierWeights>; coverage: CoverageNeed[] };
+}
+
+const NO_NUDGE: Nudge = { lean: 0, share: 1 };
+
+/** The draw of the next word, for `drawAdventure`. Shared by the saved-run core and the simulator. */
+export function adventureDrawOptions(rule: AdventureDraw, level: number, history: readonly WordRecord[]): AdventureWordOptions {
+  const weights = tierWeights(rule, level, history);
+  const avoid = previousCategory(history);
+  const { byCategory, categories, after } = rule;
+  if (!byCategory || !categories || after.kind !== 'adaptive') return { weights, categories, avoid };
+  const nudge = (id: CategoryId): Nudge => {
+    const score = categoryScore(history, id, byCategory, after.grading);
+    if (score === null) return NO_NUDGE;
+    if (score <= byCategory.weak.maxScore) return byCategory.weak;
+    return score >= byCategory.strong.minScore ? byCategory.strong : NO_NUDGE;
+  };
+  const each = <T>(valueOf: (id: CategoryId) => T) =>
+    Object.fromEntries((Object.keys(categories) as CategoryId[]).map((id) => [id, valueOf(id)])) as Record<CategoryId, T>;
+  return {
+    weights,
+    avoid,
+    categories: each((id) => categories[id] * nudge(id).share),
+    byCategory: {
+      tiers: each((id) => tierWeights(rule, level, history, nudge(id).lean)),
+      coverage: owedCategories(byCategory.coverage, level, history, categories),
+    },
+  };
 }

@@ -9,7 +9,7 @@
  *
  * Pure TypeScript: randomness, ids and the word bank are injected.
  */
-import { noteCompleted, previousCategory, recordOf, tierWeights, type WordRecord } from './adventure';
+import { adventureDrawOptions, noteCompleted, recordOf, type WordRecord } from './adventure';
 import { ADVENTURE_RULES, CLASSIC_RULES } from './config';
 import { tierForLevel } from './difficulty';
 import { applyPowerUp, EXTRA_CLUE, REMOVE, REVEAL, type PowerUpEffect, type PowerUpSlot } from './powerUps';
@@ -77,7 +77,7 @@ export function isNewBest(doc: Pick<SlotDoc, 'run' | 'bestAtStart'>): boolean {
 
 /**
  * Draws the next word under the saved rules and starts it. Null when the pool is empty. `history` is an
- * Adventure run's finished words (empty for the other modes), whose last record names the category to avoid.
+ * Adventure run's finished words (empty for the other modes), which steer its next draw.
  */
 function drawInto(
   run: RunState,
@@ -104,9 +104,7 @@ function drawInto(
       drawn = drawAdventure(bag, pool, env.rng, {
         boss,
         candidates: rules.config.bossCandidates,
-        weights: tierWeights(rules.draw, run.hits + 1, history),
-        categories: rules.draw.categories,
-        avoid: previousCategory(history),
+        ...adventureDrawOptions(rules.draw, run.hits + 1, history),
       });
       break;
     default: {

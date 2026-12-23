@@ -6,7 +6,7 @@ import { CATEGORY_IDS, poolFor } from '@/data/words';
 import { ADVENTURE_RULES, CLASSIC_RULES, DIFFICULTY_ORDER } from '@/game/config';
 import { defaultGameConfig } from '@/game/gameConfig';
 import { adventureRules } from '@/game/runSnapshot';
-import type { Difficulty, RunScope, ThemeId } from '@/game/types';
+import type { CategoryId, Difficulty, RunScope, ThemeId } from '@/game/types';
 
 import { letterOrder, POLICIES, POLICY_NAMES, PRESET_NAMES, presetPlayer, type Policy, type PresetName } from './players';
 import { compare, deepestClub, renderCompare, renderJson, renderText, summarize, type ReportContext } from './report';
@@ -26,8 +26,11 @@ const THEMES: readonly string[] = [...CATEGORY_IDS];
 const BAG_MODES: readonly BagMode[] = ['carry', 'reset'];
 /** The simulator plays the difficulties, Classic and Adventure. */
 type SimMode = Difficulty | 'classic' | 'adventure';
-/** How Adventure picks tiers after its calibration levels; `both` compares the two on the same seeds. */
-const WORD_RULES = ['schedule', 'adaptive', 'both'] as const;
+/**
+ * How Adventure picks its words: tiers by `schedule` or by `adaptive` after the calibration, or `category`, which is
+ * `adaptive` with the category rule (#243). `both` compares schedule with adaptive on the same seeds.
+ */
+const WORD_RULES = ['schedule', 'adaptive', 'category', 'both'] as const;
 type WordRule = (typeof WORD_RULES)[number];
 const MODES: readonly SimMode[] = [...DIFFICULTY_ORDER, 'classic', 'adventure'];
 
@@ -39,8 +42,10 @@ export interface CliOptions {
   preset: PresetName;
   powerUps: Policy['name'];
   bags: BagMode;
-  /** Adventure only; null follows the live switch. */
+  /** Adventure only; null follows the live switches. */
   words: WordRule | null;
+  /** Adventure only: a category the simulated player is bad at. */
+  weak: CategoryId | null;
   cap: number | null;
   config: string | null;
   compare: [string, string] | null;
@@ -49,6 +54,12 @@ export interface CliOptions {
 }
 
 const LIMITS = { runs: [1, 100000], seed: [0, 4294967295], cap: [1, 10000] } as const;
+
+/** The word rule a new Adventure run takes. */
+function liveWords(): Exclude<WordRule, 'both'> {
+  if (!ADVENTURE_RULES.adaptive.enabled) return 'schedule';
+  return ADVENTURE_RULES.byCategory.enabled ? 'category' : 'adaptive';
+}
 
 export const USAGE = `Usage: npm run simulate:game -- [options]
 
@@ -64,8 +75,9 @@ Options:
   --preset <name>     ${PRESET_NAMES.join(' | ')} (default casual)
   --power-ups <name>  ${POLICY_NAMES.join(' | ')} (default greedy)
   --bags <mode>       ${BAG_MODES.join(' | ')} (default carry; not with adventure)
-  --words <rule>      ${WORD_RULES.join(' | ')} (adventure only; default ${ADVENTURE_RULES.adaptive.enabled ? 'adaptive' : 'schedule'}, as the game is set;
-                      both compares schedule with adaptive on the same seeds)
+  --words <rule>      ${WORD_RULES.join(' | ')} (adventure only; default ${liveWords()}, as the game is set;
+                      category is adaptive plus the category rule; both compares schedule with adaptive on the same seeds)
+  --weak <category>   the player is worse at this category's words (adventure only)
   --cap <n>           word cap per run, ${LIMITS.cap[0]} to ${LIMITS.cap[1]} (default: first rung past the ladder, plus 10)
   --config <file>     simulate a proposed config (JSON) instead of the live rules
   --compare <a> <b>   compare two configs, each "current" or a JSON file, on the same seeds
@@ -102,6 +114,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     powerUps: 'greedy',
     bags: 'carry',
     words: null,
+    weak: null,
     cap: null,
     config: null,
     compare: null,
@@ -166,6 +179,10 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         o.words = oneOf(flag, take(flag, i), WORD_RULES);
         i += 1;
         break;
+      case '--weak':
+        o.weak = oneOf(flag, take(flag, i), THEMES) as CategoryId;
+        i += 1;
+        break;
       case '--config':
         o.config = take(flag, i);
         i += 1;
@@ -180,6 +197,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (o.config !== null && o.compare !== null) throw new UsageError('--config and --compare cannot be used together');
   if (o.words !== null && o.difficulty !== 'adventure') throw new UsageError('--words can only be used with --difficulty adventure');
+  if (o.weak !== null && o.difficulty !== 'adventure') throw new UsageError('--weak can only be used with --difficulty adventure');
   if (o.words === 'both' && o.compare !== null) throw new UsageError('--words both and --compare cannot be used together');
   return o;
 }
@@ -221,22 +239,23 @@ export function runCli(argv: readonly string[], io: Io): number {
     let sides = sources.map((s) => loadSide(s, io));
     // Classic plays Medium's lives and clues over every word tier, on the schedule. `--theme` already accepts categories only.
     // Adventure does the same over every category's words, as `startDoc` sets it up (its saved rules name the tiers and the draw).
-    const rule = o.words ?? (ADVENTURE_RULES.adaptive.enabled ? 'adaptive' : 'schedule');
-    const rulesFor = (adaptive: boolean) => (o.difficulty === 'adventure' ? adventureRules(undefined, adaptive) : null);
-    const draws = (rule === 'both' ? [false, true] : [rule === 'adaptive']).map((adaptive) => {
-      const draw = rulesFor(adaptive)?.draw;
+    const rule = o.words ?? liveWords();
+    const rulesFor = (words: Exclude<WordRule, 'both'>) =>
+      o.difficulty === 'adventure' ? adventureRules(undefined, words !== 'schedule', words === 'category') : null;
+    const draws = (rule === 'both' ? (['schedule', 'adaptive'] as const) : [rule]).map((words) => {
+      const draw = rulesFor(words)?.draw;
       return draw?.kind === 'adventure' ? draw : null;
     });
     // `both` is one config played under each later rule; otherwise every side plays the same rule.
     if (rule === 'both' && draws[0]) sides = [sides[0], sides[0]];
-    const saved = rulesFor(false);
+    const saved = rulesFor('schedule');
     const difficulty: Difficulty = o.difficulty === 'adventure' ? ADVENTURE_RULES.rules : o.difficulty === 'classic' ? CLASSIC_RULES.rules : o.difficulty;
     const schedule = o.difficulty === 'classic' ? CLASSIC_RULES.schedule : null;
     const scope: RunScope = saved ? 'adventure' : o.theme;
     const words = saved ? poolFor(scope, difficulty, saved.pool) : schedule ? poolFor(scope, difficulty, DIFFICULTY_ORDER) : poolFor(scope, difficulty);
     if (!words.length) throw new UsageError(`no words to draw for ${scope} ${o.difficulty}`);
     const pool = makePool(words);
-    const player = presetPlayer(o.preset, letterOrder(words));
+    const player = presetPlayer(o.preset, letterOrder(words), o.weak ?? undefined);
     const cap = o.cap ?? Math.max(...sides.map((s) => defaultCap(s.rules)));
     const git = io.gitInfo();
     const gitSha = git ? `${git.sha}${git.dirty ? '+dirty' : ''}` : 'unknown';
