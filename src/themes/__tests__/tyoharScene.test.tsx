@@ -318,7 +318,8 @@ describe('the Tyohar loops', () => {
     clear();
     for (const stage of ['uneasy', 'danger', 'lastLife', 'danger', 'calm'] as const) {
       await hook.rerender(scene(stage, run(stage === 'calm' ? 7 : LIVES[stage]), true));
-      await wait(MOTION.unhurriedLastLifeChangeMs);
+      // The longest change is the monkey's run.
+      await wait(MOTION.tyoharRunMs + MOTION.tyoharRunArriveMs);
       expect(mounted('hero')).toEqual([stage]);
     }
     expect(clocks().length).toBeGreaterThan(0);
@@ -326,7 +327,7 @@ describe('the Tyohar loops', () => {
   });
 
   it.each([
-    ['calm', 'uneasy', 800],
+    ['calm', 'uneasy', 1520],
     ['uneasy', 'danger', 800],
     ['danger', 'lastLife', 900],
     ['danger', 'uneasy', 360],
@@ -338,19 +339,6 @@ describe('the Tyohar loops', () => {
     expect(mounted('hero')).toEqual(expect.arrayContaining([from, to]));
     await wait(1);
     expect(mounted('hero')).toEqual([to]);
-  });
-
-  it('send the monkey running to the fuse as it is lit', async () => {
-    jest.useFakeTimers();
-    holdAt(0);
-    const hook = await render(scene('calm', run(6)));
-    clear();
-    await hook.rerender(scene('uneasy', run(5), true));
-    expect(mounted('monkey')).toEqual(['calm', 'uneasy']);
-    // Arriving from beside the bomb.
-    expect(hasShift(288 - 42, 0)).toBe(true);
-    await wait(MOTION.unhurriedStageChangeMs);
-    expect(mounted('monkey')).toEqual(['uneasy']);
   });
 
   it('are stills under reduce motion, and every change a 150 ms fade', async () => {

@@ -328,7 +328,8 @@ describe('a Safar stage change', () => {
     await hook.rerender(scene(to, true));
     expect(ms).toBeLessThanOrEqual(900);
     expect(mounted('hero')).toEqual([from, to]);
-    expect(new Set(fades())).toEqual(new Set([ms]));
+    // A step to a worse stage swaps its art in 200 ms and travels for the whole change (#236).
+    expect(new Set(fades())).toEqual(new Set(ms > MOTION.reliefMs ? [ms, MOTION.stageCrossfadeMs] : [ms]));
     await act(async () => void jest.advanceTimersByTime(ms));
     expect(mounted('hero')).toEqual([to]);
     for (const slot of ['friends', 'rail', 'goat']) expect(mounted(slot)).toEqual([to]);

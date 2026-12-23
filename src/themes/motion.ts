@@ -50,6 +50,11 @@ export const MOTION = Object.freeze({
   /** The same two steps in Safar and Tyohar, about half as fast (#236). */
   unhurriedStageChangeMs: 800,
   unhurriedLastLifeChangeMs: 900,
+  /** In those two, a step to a worse stage swaps its art this fast, from its start; what travels takes the whole. */
+  stageCrossfadeMs: 200,
+  /** Tyohar's monkey running to the fuse as it is lit (#236), and then swapping to the next stage's art on the spot. */
+  tyoharRunMs: 1400,
+  tyoharRunArriveMs: 120,
   /**
    * One round of each stage's clock, and of the sky's (#192). A part may make several whole cycles in a round
    * (`Loop.cycles`), and no cycle is shorter than a second, so nothing flashes.

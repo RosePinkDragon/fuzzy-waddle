@@ -40,8 +40,9 @@ describe('MOTION', () => {
   // Not beats that every hold must fit: the win plays in the solved pause, the Undo hold blocks nothing
   // (#205), Safar's train and its gaps are background that runs under play (#214), and Safar's fall has
   // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
-  // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236).
-  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs'];
+  // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236), and a flop or
+  // solve cuts the monkey's run short.
+  const named: readonly string[] = ['winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
   const shortestHold = Math.min(...categories.map((c) => flopDelayMs(c, true)));
 

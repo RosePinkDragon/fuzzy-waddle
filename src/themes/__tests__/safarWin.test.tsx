@@ -251,6 +251,25 @@ describe('the win as designed', () => {
     expect(W(want[want.length - 1].to)).toBe(MOTION.safarWinBeatMs);
   });
 
+  // On the real clock (#236): what comes in as the stage picture goes, and calm's deck once the planks are home.
+  it.each([
+    ['danger', 'goat', 150],
+    ['danger', 'friends', 150],
+    ['lastLife', 'goat', 75],
+    ['lastLife', 'newRail', 75],
+    ['lastLife', 'newDeck', 475],
+  ] as const)('from %s brings the %s in at %i ms', async (from, slot, ms) => {
+    const shown = async (at_: number) => {
+      const hook = await at(from, at_);
+      const count = visible(screen.getByTestId(`safar-win-${slot}-cast`).toJSON()).length;
+      await hook.unmount();
+      jest.clearAllTimers();
+      return count;
+    };
+    expect(await shown(ms - 1)).toBe(0);
+    expect(await shown(ms)).toBeGreaterThan(0);
+  });
+
   // The storyboard frames: the layers, their order and where each one is. The goat's feet and the bridge included.
   it.each([
     ['danger', '', 220],
