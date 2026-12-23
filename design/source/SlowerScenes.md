@@ -42,7 +42,7 @@ Cricket and Filmy keep 1100 and 900, and Cricket keeps `winBeatMs` 1100. Each be
 | He flies out of the top | 130-480 | 320-860 |
 | Lights go out, night comes | 180-460 | 397-829 |
 | Last sparks gone (`tyoharFailSparksGoneMs`) | 640 | 1114 |
-| Shells at rest (`SHELLS_REST_MS`) | 700 | 1204 |
+| Shells at rest (`SHELLS_REST_MS`) | 700 | 1210 |
 | He falls into the hole | 480-870 | 860-1480 |
 | Thud and dust; monkey peeks | 850-1090; 860 | 1448-1827; 1464 |
 | Ghost rises | 890-1180 | 1512-1968 |
