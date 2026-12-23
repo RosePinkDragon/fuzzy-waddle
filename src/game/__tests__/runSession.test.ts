@@ -1056,6 +1056,25 @@ describe('Adventure', () => {
       expect(history(act(solved, { type: 'newRun' }, env))).toEqual([]);
     });
 
+    it('reads the live switch only when a run starts: off gives the schedule, and a run in progress stays adaptive', () => {
+      const rule = (doc: SlotDoc) => (doc.rules.draw as { after: { kind: string } }).after.kind;
+      const live = ADVENTURE_RULES.adaptive.enabled;
+      try {
+        ADVENTURE_RULES.adaptive.enabled = true;
+        const env = mixedEnv(5);
+        const running = start(env);
+        expect(rule(running)).toBe('adaptive');
+
+        ADVENTURE_RULES.adaptive.enabled = false;
+        expect(rule(start(mixedEnv(6)))).toBe('schedule');
+        const resumed = next(roundtrip(running), env);
+        expect(rule(resumed)).toBe('adaptive');
+        expect(rule(act(resumed, { type: 'newRun' }, env))).toBe('schedule');
+      } finally {
+        ADVENTURE_RULES.adaptive.enabled = live;
+      }
+    });
+
     it.each([
       ['a window of 0', (a: any) => (a.window = 0)],
       ['a window longer than the history kept', (a: any) => (a.window = 21)],
