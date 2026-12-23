@@ -188,13 +188,7 @@ describe('the Khana stages', () => {
     expect(shapes().length).toBeLessThanOrEqual(limit);
   });
 
-  it('keeps the last life once the lives are gone, label and all', async () => {
-    const hook = await render(scene('lastLife'));
-    const last = paths();
-    await hook.rerender(scene('out', true));
-    expect(paths()).toEqual(last);
-    expect(mounted('hero')).toEqual(['lastLife']);
-    expect(THEMES.khana.scenes.gameLabelFor!('out')).toBe(mockupSvg('lastLife')[1]);
+  it('takes its label from the calm mockup, and its crop from the motion sheet', () => {
     expect(THEMES.khana.scenes.labels.game).toBe(mockupSvg('calm')[1]);
     expect(THEMES.khana.scenes.gameKeepTop).toBe(SHEET.gameKeepTop);
   });
@@ -467,9 +461,8 @@ describe('the Khana game screen', () => {
     [4, 'danger'],
     [5, 'danger'],
     [6, 'lastLife'],
-    [7, 'lastLife'],
   ] as const)('after %i misses draws %s', async (livesLost, stage) => {
-    await render(view({ ...start(), livesLost, status: livesLost === 7 ? 'over' : 'playing' }));
+    await render(view({ ...start(), livesLost }));
     expect(mounted('hero')).toEqual([stage]);
   });
 

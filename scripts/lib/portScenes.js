@@ -102,7 +102,6 @@ const SCENES = [
     name: 'KhanaLastLife',
     parts: ['tint', 'splats', 'cat', 'flames', 'steam', 'dal', 'cooker', 'floorLadle', 'hero'],
   },
-  { source: 'KhanaLose', name: 'KhanaLose' },
   { source: 'KhanaUneasy', name: 'KhanaUneasy', parts: ['cat', 'steam', 'dal', 'cooker', 'effects', 'hero'] },
   // The cooker blast (#249): what the last life's still doesn't have, from the first frame that has it, unposed for the
   // app's tracks. KhanaFlop is the last frame 20 units lower under more sky, so only that sky and its label are ported.

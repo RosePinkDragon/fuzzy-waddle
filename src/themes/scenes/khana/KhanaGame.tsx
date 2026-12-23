@@ -2,8 +2,8 @@
  * The Khana game scene by danger stage (#248): a pressure cooker that gets angrier as lives are lost, with each
  * stage's cat, flames, steam, dal and hero from the ported mockups. Each stage loops steadily and a stage change
  * plays between two of them (design/source/KhanaStageMotion). The shared stage player draws it, over the
- * kitchen's own clock. Nothing changes size. A lost word (`out`) keeps the last life's picture, and a solved one
- * keeps its stage.
+ * kitchen's own clock. Nothing changes size. A lost word (`out`) blows the cooker up (`./KhanaFail`, #249), and a
+ * solved one keeps its stage.
  */
 import { memo, type ComponentType } from 'react';
 
@@ -16,6 +16,7 @@ import { steadyClock, type Loop, type Offset } from '../hero/motion';
 import { drawn, saferThan, useStages, type Drawn, type StagedScene, type Travel } from '../hero/stages';
 import { Still, type MoveProps } from '../move';
 import * as P from '../ported';
+import { KhanaFail } from './KhanaFail';
 
 type Slot = 'tint' | 'splats' | 'cat' | 'thali' | 'flames' | 'steam' | 'dal' | 'cooker' | 'effects' | 'floorLadle' | 'hero';
 type Point = readonly [number, number];
@@ -256,7 +257,7 @@ export const KhanaBackdrop = memo(function KhanaBackdrop() {
 
 /** What the scene is called to screen readers. */
 export function khanaGameLabel(stage: DangerStage): string {
-  return STILLS[drawn(stage)].label;
+  return stage === 'out' ? P.KhanaFlopSceneLabel : STILLS[drawn(stage)].label;
 }
 
 function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boolean; reduced: boolean }) {
@@ -281,18 +282,23 @@ function KhanaStages({ shown, animate, reduced }: { shown: Drawn; animate: boole
 
 /**
  * Only the stage changes the picture, and `animate` matters only as the stage does, so a guess that keeps the
- * stage doesn't re-render the art.
+ * stage doesn't re-render the art. `out` draws as the last life does until its blast, so the stage is compared
+ * as it is.
  */
 const KhanaArt = memo(
   function KhanaArt({ stage, animate }: Pick<SceneProps, 'stage' | 'animate'>) {
     const reduced = useReduceMotion();
     return (
       <Kitchen.Clock running={!reduced}>
-        <KhanaStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+        {stage === 'out' ? (
+          <KhanaFail animate={animate} reduced={reduced} kitchen={<P.KhanaCalmKitchenScene Move={Kitchen.Move} />} />
+        ) : (
+          <KhanaStages shown={drawn(stage)} animate={animate} reduced={reduced} />
+        )}
       </Kitchen.Clock>
     );
   },
-  (was, next) => drawn(was.stage) === drawn(next.stage),
+  (was, next) => was.stage === next.stage,
 );
 
 export function KhanaGame({ stage, animate }: SceneProps) {

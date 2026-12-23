@@ -26,7 +26,6 @@ export * from './FilmyFailGoneScene';
 export * from './KhanaCalmScene';
 export * from './KhanaDangerScene';
 export * from './KhanaLastLifeScene';
-export * from './KhanaLoseScene';
 export * from './KhanaUneasyScene';
 export * from './KhanaFailBangScene';
 export * from './KhanaFailFallScene';

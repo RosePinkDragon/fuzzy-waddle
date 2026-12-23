@@ -42,7 +42,7 @@ describe('MOTION', () => {
   // Safar's own, longer flop hold (#215), as has Tyohar's blast (#225). Tyohar's firework frame, first waits and
   // gaps are background too (#224). The slower Safar and Tyohar beats have their own holds (#236), and a flop or
   // solve cuts the monkey's run short. Cricket's and Filmy's fail beat has their own hold too (#239).
-  const named: readonly string[] = ['failBeatMs', 'winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
+  const named: readonly string[] = ['failBeatMs', 'winBeatMs', 'undoHoldMs', 'safarTrainRunMs', 'safarTrainGapMinMs', 'safarTrainGapMaxMs', 'safarFailBeatMs', 'tyoharFailBeatMs', 'khanaFailBeatMs', 'fireworkFrameMs', 'fireworkFirstLeftMs', 'fireworkFirstRightMs', 'fireworkGapMinMs', 'fireworkGapMaxMs', 'safarWinBeatMs', 'tyoharWinBeatMs', 'tyoharFailSparksGoneMs', 'tyoharRunMs'];
   const categories = [...new Set(ALL_WORDS.map((w) => w.category))];
   const shortestHold = Math.min(...categories.map((c) => flopDelayMs(c, true)));
 
@@ -66,6 +66,10 @@ describe('MOTION', () => {
 
   it("plays Tyohar's blast through the whole of Tyohar's flop hold (#225)", () => {
     expect(MOTION.tyoharFailBeatMs).toBe(flopDelayMs('tyohar'));
+  });
+
+  it("plays Khana's blast through the whole of Khana's flop hold, no longer under reduce motion (#249)", () => {
+    expect([MOTION.khanaFailBeatMs, flopDelayMs('khana'), flopDelayMs('khana', true)]).toEqual([2000, 2000, 900]);
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
@@ -110,10 +114,8 @@ describe('the slower Safar and Tyohar timings', () => {
     expect([flopDelayMs(category, true), solvedPauseMs(category, true)]).toEqual([1200, 1100]);
   });
 
-  it('leave khana as it was', () => {
-    for (const reduced of [false, true]) {
-      expect([flopDelayMs('khana', reduced), solvedPauseMs('khana', reduced)]).toEqual([900, 1100]);
-    }
+  it("leave khana's solved word as it was", () => {
+    for (const reduced of [false, true]) expect(solvedPauseMs('khana', reduced)).toBe(1100);
   });
 
   // #239: only the loss is slower, and under reduce motion nothing waits longer.

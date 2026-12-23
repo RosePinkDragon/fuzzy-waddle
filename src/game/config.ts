@@ -222,6 +222,8 @@ export const FLOP_DELAY_BY_CATEGORY: Partial<Record<CategoryId, number>> = {
   safar: 2000,
   // The bomb bangs, he flies and falls, and his ghost rises (#225, #236).
   tyohar: 2000,
+  // The cooker bursts, the lid lands on the jars and his ghost rises (#249).
+  khana: 2000,
   // The ball bowls him, and he lands seeing stars (#204, #239).
   cricket: 1200,
   // He falls to the crocodile, which grins (#189, #239).

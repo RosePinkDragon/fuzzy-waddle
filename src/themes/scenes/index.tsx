@@ -9,6 +9,7 @@ import { CricketFlop } from './cricket/CricketFail';
 import { CricketGame, cricketGameLabel, cricketLoseLabel, cricketStatus } from './cricket/CricketGame';
 import { CricketStadium } from './cricket/CricketGround';
 import { FilmyGame, filmyGameLabel } from './filmy/FilmyGame';
+import { KhanaFlop } from './khana/KhanaFail';
 import { KhanaBackdrop, KhanaGame, khanaGameLabel } from './khana/KhanaGame';
 import * as P from './ported';
 import { SafarFlop } from './safar/SafarFail';
@@ -35,9 +36,11 @@ export const khanaScenes: ThemeScenes = {
   Game: KhanaGame,
   Backdrop: KhanaBackdrop,
   Win: P.KhanaWinScene,
-  Lose: P.KhanaLoseScene,
-  labels: labels(khanaGameLabel('calm'), P.KhanaWinSceneLabel, P.KhanaLoseSceneLabel),
+  Lose: KhanaFlop,
+  labels: labels(khanaGameLabel('calm'), P.KhanaWinSceneLabel, khanaGameLabel('out')),
   gameLabelFor: khanaGameLabel,
+  // Nothing may grow or shrink in the blast (#249).
+  failUnzoomed: true,
   // Above the steam, the thali on its hook and the whistle at every stage (the crop line of KhanaStages700).
   gameKeepTop: 62,
 };

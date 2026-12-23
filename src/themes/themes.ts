@@ -79,7 +79,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       win: { bg: '#2E1A0C', border: { width: 1, color: '#6B3A16' } },
       lose: { bg: '#2E1A0C' },
     },
-    stamp: STAMP,
+    stamp: { ...STAMP, loseAtTop: true },
     lives: {
       kind: 'marks',
       width: 10,
