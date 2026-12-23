@@ -25,7 +25,7 @@ export function FilmyLastLifeCrocodileScene({ Move = Still }: MoveProps) {
           <Ellipse cx="200" cy="154" rx="30" ry="7" fill="#3E7B45" />
           <Path d="M184 148 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
           <G transform="translate(188 148) rotate(16)">
-            <Polygon points="4,0 -46,0 -39.3,-23.9 4,-4" fill="#7A1B24" />
+            <Path d="M2 -1 Q-10 -5 -20 -6 Q-28 -6.5 -33 -11 Q-38 -14.5 -40 -10.5 Q-41 -3 -30 2 L2 2 Z" fill="#E0343F" />
             <Path d="M-10 1 l4 -5 l4 5 l4 -5 l4 5 M-40 1 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5" fill="#FFF4DC" />
             <Polygon points="4,0 -46,0 -44,6 4,8" fill="#3E7B45" />
             <G transform="rotate(30)">

@@ -15,7 +15,7 @@ export function FilmyDangerCrocodileScene({ Move = Still }: MoveProps) {
           <Ellipse cx="210" cy="153" rx="30" ry="7" fill="#3E7B45" />
           <Path d="M194 147 l4 -4 l4 4 l4 -4 l4 4 l4 -4 l4 4" fill="#2C5A32" />
           <G transform="translate(200 150) rotate(0)">
-            <Polygon points="4,0 -46,0 -42.3,-18.2 4,-4" fill="#7A1B24" />
+            <Path d="M2 -1 Q-12 -5 -22 -6 Q-30 -6 -36 -10 Q-41 -12 -42 -8 Q-42 -3 -30 2 L2 2 Z" fill="#E0343F" />
             <Path d="M-10 1 l4 -5 l4 5 l4 -5 l4 5 M-40 1 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5" fill="#FFF4DC" />
             <Polygon points="4,0 -46,0 -44,6 4,8" fill="#3E7B45" />
             <Move name="jaw">

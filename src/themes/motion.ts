@@ -60,6 +60,7 @@ export const MOTION = Object.freeze({
    * (`Loop.cycles`), and no cycle is shorter than a second, so nothing flashes.
    */
   skyLoopMs: 12000,
+  /** Filmy's are one cycle of the hero and his stage; its clock's round is longer (`FILMY_CROC_PACE`). */
   calmLoopMs: 9600,
   uneasyLoopMs: 2000,
   dangerLoopMs: 1400,
@@ -115,6 +116,12 @@ export const MOTION = Object.freeze({
 });
 
 export type MotionKey = keyof typeof MOTION;
+
+/**
+ * Filmy's crocodile takes 8/5 (1.6) times as long over its loops as they were drawn for (#200). So a stage's
+ * round is 8 of the stage's own cycles (`MOTION.*LoopMs`), in which the crocodile makes only 5.
+ */
+export const FILMY_CROC_PACE = Object.freeze({ stage: 8, croc: 5 });
 
 /** A beat's old times and the new ones they move to, straight lines between (design/source/SlowerScenes.md). */
 export type TimeTable = readonly (readonly [old: number, now: number])[];
