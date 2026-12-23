@@ -48,11 +48,11 @@ describe('ADVENTURE_RULES', () => {
     expect(ADVENTURE_RULES.keep).toBe(20);
   });
 
-  it('has the adaptive numbers of the game design (#31), switched off', () => {
+  it('has the adaptive numbers of the game design (#31), switched on', () => {
     const odds = (easy: number, medium: number, hard: number) => ({ easy, medium, hard });
     const rows = (...w: ReturnType<typeof odds>[]) => [0.2, 0.5, 0.85].map((score, i) => ({ score, weights: w[i] }));
     expect(ADVENTURE_RULES.adaptive).toEqual({
-      enabled: false,
+      enabled: true,
       window: 5,
       grading: { points: { clean: 1, okay: 0.5, struggled: 0 }, cleanMaxWrong: 1, okayMaxWrong: 3, okayMaxHelps: 1, struggledMaxLives: 2 },
       bands: [

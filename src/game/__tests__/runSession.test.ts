@@ -755,6 +755,8 @@ describe('Adventure', () => {
   /** The document with a ladder no run reaches, so no boss round is in play. */
   const noBosses = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, config: { ...doc.rules.config, ladder: FAR } } });
   const next = (doc: SlotDoc, env: SessionEnv) => act(solve(doc, env), { type: 'continue' }, env);
+  /** The document on the schedule rule, as with the adaptive switch off. */
+  const scheduled = (doc: SlotDoc): SlotDoc => ({ ...doc, rules: { ...doc.rules, draw: adventureRules(undefined, false).draw } });
   const history = (doc: SlotDoc) => doc.assessment!.history;
   /** Plays a perfect solver through `levels` words; each step has the unused words the draw chose from. */
   function playThrough(first: SlotDoc, env: SessionEnv, levels: number) {
@@ -779,14 +781,14 @@ describe('Adventure', () => {
     expect(doc.rules.draw).toEqual({
       kind: 'adventure',
       calibration: ADVENTURE_RULES.calibration,
-      after: { kind: 'schedule', steps: ADVENTURE_RULES.schedule },
+      after: { kind: 'adaptive', window: ADVENTURE_RULES.adaptive.window, grading: ADVENTURE_RULES.adaptive.grading, bands: ADVENTURE_RULES.adaptive.bands },
       keep: ADVENTURE_RULES.keep,
       categories: ADVENTURE_RULES.categories,
     });
-    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { steps: unknown }; categories: unknown };
+    const draw = doc.rules.draw as { calibration: { weights: unknown }; after: { bands: unknown }; categories: unknown };
     expect(draw.categories).not.toBe(ADVENTURE_RULES.categories);
     expect(draw.calibration.weights).not.toBe(ADVENTURE_RULES.calibration.weights);
-    expect(draw.after.steps).not.toBe(ADVENTURE_RULES.schedule);
+    expect(draw.after.bands).not.toBe(ADVENTURE_RULES.adaptive.bands);
     // Adventure plays Medium's rules, so retuning Medium retunes it: this pins the link.
     expect(ADVENTURE_RULES.rules).toBe('medium');
   });
@@ -800,10 +802,10 @@ describe('Adventure', () => {
     expect(fresh.bag.remaining).toHaveLength(MIXED_WORDS.length - 1);
   });
 
-  it('draws easy words in levels 1-10, then the schedule, with the nearest-tier fallback', () => {
+  it('draws easy words in levels 1-10, then the schedule with the switch off, with the nearest-tier fallback', () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const env = mixedEnv(seed);
-      const steps = playThrough(noBosses(start(env)), env, MIXED_WORDS.length);
+      const steps = playThrough(noBosses(scheduled(start(env))), env, MIXED_WORDS.length);
       steps.forEach(({ doc, unused, level }, i) => {
         const prev = i ? steps[i - 1].doc.run.current!.word.category : undefined;
         const others = unused.filter((id) => MIXED_WORDS.find((w) => w.id === id)!.category !== prev);
@@ -1092,7 +1094,7 @@ describe('Adventure', () => {
 
   describe('validation of a saved Adventure run', () => {
     const env = mixedEnv(14);
-    let played = start(env);
+    let played = scheduled(start(env));
     for (let i = 0; i < 3; i += 1) played = next(played, env);
     const lost = loseLives(played, 7, env);
     const parseWith = (base: SlotDoc, fn: (d: any) => void, theme: RunScope = 'adventure', mode: RunMode = 'adventure') => {

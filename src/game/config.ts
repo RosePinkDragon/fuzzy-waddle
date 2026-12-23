@@ -92,7 +92,7 @@ export const ADVENTURE_RULES: {
     { from: 21, tier: 'hard' },
   ],
   adaptive: {
-    enabled: false,
+    enabled: true,
     window: 5,
     grading: { points: { clean: 1, okay: 0.5, struggled: 0 }, cleanMaxWrong: 1, okayMaxWrong: 3, okayMaxHelps: 1, struggledMaxLives: 2 },
     // Rows are struggling, steady and flying. The first band starts after the calibration levels.
