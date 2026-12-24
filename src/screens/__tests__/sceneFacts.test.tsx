@@ -13,6 +13,8 @@ import { GameView } from '@/screens/GameView';
 import { THEMES } from '@/themes/themes';
 import type { SceneProps, Theme } from '@/themes/types';
 
+import { acceptChallenge } from './acceptChallenge';
+
 let mockParams: Record<string, string> = {};
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -103,7 +105,7 @@ describe('the facts a scene gets', () => {
     // The tiles aren't shown yet: a score would give away the letter count.
     expect(seen.game).toBe('none');
 
-    await fireEvent.press(screen.getByTestId('accept-challenge'));
+    await acceptChallenge();
     expect(seen.game).toMatchObject({ openTiles: 0, livesLost: 0 });
 
     const inAnswer = lettersOf(challenged.answer);

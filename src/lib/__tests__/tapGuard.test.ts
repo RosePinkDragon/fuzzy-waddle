@@ -1,4 +1,4 @@
-/** #258: the short hold on a board's buttons, on the fake timers' clock. */
+/** #258: the short hold on a board's letter keys and power-ups, on the fake timers' clock. */
 import { MOTION } from '@/themes/motion';
 
 import { guardTaps, tapsGuarded } from '../tapGuard';
@@ -12,20 +12,18 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it(`holds the guarded buttons, and no others, for ${MOTION.tapGuardMs}ms`, () => {
-  guardTaps('keys');
-  expect(tapsGuarded('keys')).toBe(true);
-  expect(tapsGuarded('powerUps')).toBe(false);
+it(`holds for ${MOTION.tapGuardMs}ms from the last tap, then lets go`, () => {
+  expect(tapsGuarded()).toBe(false);
+  guardTaps();
+  expect(tapsGuarded()).toBe(true);
   jest.setSystemTime(TAPPED + MOTION.tapGuardMs - 1);
-  expect(tapsGuarded('keys')).toBe(true);
+  expect(tapsGuarded()).toBe(true);
   jest.setSystemTime(TAPPED + MOTION.tapGuardMs);
-  expect(tapsGuarded('keys')).toBe(false);
+  expect(tapsGuarded()).toBe(false);
 });
 
 it('lets go when the device clock is set back, rather than staying on until it catches up', () => {
-  guardTaps('keys');
-  guardTaps('powerUps');
+  guardTaps();
   jest.setSystemTime(TAPPED - 60 * 60 * 1000);
-  expect(tapsGuarded('keys')).toBe(false);
-  expect(tapsGuarded('powerUps')).toBe(false);
+  expect(tapsGuarded()).toBe(false);
 });

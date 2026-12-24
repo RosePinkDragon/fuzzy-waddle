@@ -13,6 +13,8 @@ import { seededRng } from '@/game/rng';
 import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
 import type { RawRead } from '@/lib/storage';
 
+import { acceptChallenge } from './acceptChallenge';
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
@@ -112,7 +114,7 @@ describe('the hold before the result screen', () => {
     const word = ALL_WORDS.find((w) => w.category === category && w.difficulty === 'easy')!;
     mockParams = { wordId: word.id };
     await render(<ChallengeRoute />);
-    await fireEvent.press(screen.getByTestId('accept-challenge'));
+    await acceptChallenge();
     // An easy word has 9 lives.
     const wrong = wrongLetters(word.answer);
     for (const l of wrong.slice(0, 8)) await press(l);

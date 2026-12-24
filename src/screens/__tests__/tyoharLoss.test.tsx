@@ -12,6 +12,7 @@ import { transitionMs } from '@/lib/transition';
 import { DEFAULT_TRANSITION } from '@/themes/motion';
 import { THEMES } from '@/themes/themes';
 
+import { acceptChallenge } from './acceptChallenge';
 import { FlopView } from '../FlopView';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -51,7 +52,7 @@ describe('a lost Tyohar challenge', () => {
     const lost = ALL_WORDS.find((w) => w.category === 'tyohar' && w.difficulty === 'hard')!;
     mockParams = { wordId: lost.id };
     await render(<ChallengeRoute />);
-    await fireEvent.press(screen.getByTestId('accept-challenge'));
+    await acceptChallenge();
     // A hard word has 5 lives.
     const wrong = ALPHABET.filter((l) => !lettersOf(lost.answer).has(l));
     for (const l of wrong.slice(0, 4)) await fireEvent.press(screen.getByTestId(`key-${l}`));

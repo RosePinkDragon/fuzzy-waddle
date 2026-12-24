@@ -110,6 +110,8 @@ export default function Home() {
     navigated.current = true;
     if (holdTimer.current) clearTimeout(holdTimer.current);
     holdTimer.current = setTimeout(release, HOLD_MS);
+    // Every way from here into a run. A double tap's second half must not land on its board (#258, #262).
+    guardTaps();
     router.push(h.mode === 'adventure' ? '/play/adventure' : `/play/${h.scope}`);
   };
 
@@ -177,12 +179,6 @@ export default function Home() {
     if (!play) handledPlay.current = null;
   }, [play]);
 
-  const tapAdventure = (h: HomeCard) => {
-    // A double tap's second half lands on the board, where its power-ups are (#258).
-    guardTaps('powerUps');
-    void tap(h);
-  };
-
   const byKey = (scope: string) => cards?.find((c) => c.scope === scope);
   const adv = byKey('adventure');
   const shown = prompt ? promptText(nameOf(prompt), prompt) : null;
@@ -231,7 +227,7 @@ export default function Home() {
           <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>
             {home.adventureHeading}
           </Txt>
-          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => tapAdventure(adv)} />}
+          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => void tap(adv)} />}
           <View style={[styles.spacer, compact && styles.spacerCompact]} />
           <Txt size={12} lh={1.35} color={SHELL.muted} align="center">
             {home.footnote(RUN_LIVES_MARKS)}

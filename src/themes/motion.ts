@@ -8,8 +8,8 @@
  */
 export const MOTION = Object.freeze({
   /**
-   * How long a board's buttons ignore taps after a tap that can be doubled onto them (#258, `lib/tapGuard`):
-   * letter keys after "Play Level N", power-ups after the Adventure card. The default transition's length.
+   * How long a board's letter keys and power-ups ignore taps after a tap that opens it under the finger (#258,
+   * #262, `lib/tapGuard`). The default transition's length.
    * Not motion: reduce motion keeps it.
    */
   tapGuardMs: 280,

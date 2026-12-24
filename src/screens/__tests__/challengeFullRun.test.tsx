@@ -10,6 +10,8 @@ import { ALL_WORDS } from '@/data/words';
 import { lettersOf } from '@/game/answer';
 import { THEME_ORDER } from '@/themes/themes';
 
+import { acceptChallenge } from './acceptChallenge';
+
 let mockParams: Record<string, string> = {};
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -34,7 +36,7 @@ describe('Play a full run on a challenge result', () => {
     const word = ALL_WORDS.find((w) => w.category === category)!;
     mockParams = { wordId: word.id, from: 'Asha' };
     await render(<ChallengeRoute />);
-    await fireEvent.press(screen.getByTestId('accept-challenge'));
+    await acceptChallenge();
     for (const letter of lettersOf(word.answer)) await fireEvent.press(screen.getByTestId(`key-${letter}`));
     await fireEvent.press(await screen.findByTestId('full-run'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith(`/?play=${category}`);

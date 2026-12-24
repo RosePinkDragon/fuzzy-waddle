@@ -28,6 +28,7 @@ import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useChallenge } from '@/hooks/useChallenge';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
 import { challengeUrl } from '@/lib/share';
+import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { FLOP_STAMP } from '@/screens/FlopView';
 import { GameView } from '@/screens/GameView';
 import { wordFacts } from '@/screens/MilestoneView';
@@ -56,6 +57,12 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
   const Sky = theme.scenes.Sky;
+
+  // A double tap on "Accept challenge" must not reach the board it brought up (#262).
+  const accept = () => {
+    guardTaps();
+    setAccepted(true);
+  };
 
   const challengeBack = () => {
     const others = challengePool(word.category).filter((w) => w.id !== word.id);
@@ -101,7 +108,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
           </View>
         </View>
         <View style={styles.buttons}>
-          <PrimaryButton label={challenge.accept} onPress={() => setAccepted(true)} testID="accept-challenge" />
+          <PrimaryButton label={challenge.accept} onPress={accept} testID="accept-challenge" />
           <LinkButton label={challenge.home} onPress={home} />
         </View>
       </Screen>
@@ -112,8 +119,12 @@ function Challenge({ word, from }: { word: Word; from: string }) {
         theme={theme}
         run={run}
         mode="challenge"
-        onPress={game.press}
-        onPower={game.usePower}
+        onPress={(letter) => {
+          if (!tapsGuarded()) game.press(letter);
+        }}
+        onPower={(slot) => {
+          if (!tapsGuarded()) game.usePower(slot);
+        }}
         powerEnabled={game.powerEnabled}
         onBack={home}
         beat={game.beat}

@@ -53,24 +53,29 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   const showFlop = useFlopDelay(run?.status === 'over', category);
 
   const home = () => router.dismissTo('/');
-  // A double tap on "Play Level N" or the Adventure card must not reach the board it brought up (#258).
+  // A double tap on a button that opens a board must not reach that board (#258, #262).
   const { press: guess, usePower: spend } = game;
   const press = useCallback(
     (letter: string) => {
-      if (!tapsGuarded('keys')) void guess(letter);
+      if (!tapsGuarded()) void guess(letter);
     },
     [guess],
   );
   const power = useCallback(
     (slot: PowerUpSlot) => {
-      if (!tapsGuarded('powerUps')) void spend(slot);
+      if (!tapsGuarded()) void spend(slot);
     },
     [spend],
   );
-  const keepPlaying = () => {
-    guardTaps('keys');
-    void game.keepPlaying();
+  /** For a button that puts a board under the finger. */
+  const opensBoard = (action: () => unknown) => () => {
+    guardTaps();
+    void action();
   };
+  const keepPlaying = opensBoard(game.keepPlaying);
+  const restart = opensBoard(game.restart);
+  const acknowledgeRecovery = opensBoard(game.acknowledgeRecovery);
+  const dismissNotice = opensBoard(game.dismissNotice);
 
   // Android back with nothing behind this screen (a cold link into a run) goes home instead of exiting the app.
   // With history it falls through to the stack, and a sheet's own Modal handles back before this does.
@@ -112,13 +117,13 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
       <NoticeSheet
         theme={theme}
         visible
-        onRequestClose={game.acknowledgeRecovery}
+        onRequestClose={acknowledgeRecovery}
         title={recovery.title(mode)}
         icon="warning"
         testID="recovery-sheet"
       >
         <SheetLine text={recovery.body(!!game.recovery?.best)} />
-        <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
+        <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={acknowledgeRecovery} testID="recovery-ok" />
       </NoticeSheet>
     );
   } else if (game.phase === 'loading' || !run?.current || !doc) {
@@ -143,7 +148,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
         runMode={mode}
         best={game.best}
         isNewBest={game.isNewBest}
-        onRestart={game.restart}
+        onRestart={restart}
         onGoHome={home}
         onBack={home}
         share={share}
@@ -173,7 +178,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
       <NoticeSheet
         theme={theme}
         visible={!!migration}
-        onRequestClose={game.dismissNotice}
+        onRequestClose={dismissNotice}
         title={wordReplaced.title}
         icon="swap"
         testID="word-replaced"
@@ -192,7 +197,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
               </View>
             ))}
         </View>
-        <ChoiceButton label={wordReplaced.cta} variant="primary" height={52} onPress={game.dismissNotice} testID="word-replaced-ok" />
+        <ChoiceButton label={wordReplaced.cta} variant="primary" height={52} onPress={dismissNotice} testID="word-replaced-ok" />
       </NoticeSheet>
     );
   }
