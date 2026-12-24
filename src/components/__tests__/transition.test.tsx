@@ -2,19 +2,36 @@
  * #257: which card and which way. The layers are given a card animation by hand, with the focus and route
  * key mocked, and their opacity is read back.
  */
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { CardAnimationContext, type StackCardInterpolationProps } from 'expo-router/js-stack';
 import { Animated, Easing, Platform, StyleSheet, Text } from 'react-native';
 
 import { moveStore } from '@/lib/transition';
 import { DEFAULT_TRANSITION } from '@/themes/motion';
 
-import { TransitionLayers, transitionStackOptions } from '../transition';
+import { TransitionLayers, transitionStackOptions, ViewTransition } from '../transition';
 
 let mockFocused = true;
 let mockKey = 'a';
 let mockReduced = false;
-jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused, useRoute: () => ({ key: mockKey }) }));
+const mockFocusListeners = new Set<() => void>();
+/** A focus change that reaches every screen reading it, as the real one does, even one that is not re-rendered. */
+const setFocus = (focused: boolean) =>
+  act(() => {
+    mockFocused = focused;
+    mockFocusListeners.forEach((tell) => tell());
+  });
+jest.mock('expo-router', () => ({
+  useIsFocused: () =>
+    jest.requireActual('react').useSyncExternalStore(
+      (tell: () => void) => {
+        mockFocusListeners.add(tell);
+        return () => mockFocusListeners.delete(tell);
+      },
+      () => mockFocused,
+    ),
+  useRoute: () => ({ key: mockKey }),
+}));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduced }));
 
 const RED = '#200000';
@@ -165,4 +182,28 @@ it('reads a jumped close from the progress that is left, on Android', async () =
   await draw(card(0.05), { color: RED });
   Platform.OS = os;
   expect(layers().opacity).toBeCloseTo(1 - 140 / 160);
+});
+
+// #258: on refocus both of a route's views report; only the one that stays may.
+it('takes the next move from the view that stays, not the one on its way out', async () => {
+  const value = card(1);
+  const views = (name: string, color: string) => (
+    <CardAnimationContext value={value}>
+      <ViewTransition view={name} color={color}>
+        <TransitionLayers key={name} color={color} testID={name}>
+          <Text>{name}</Text>
+        </TransitionLayers>
+      </ViewTransition>
+    </CardAnimationContext>
+  );
+  // The move between the views never ends here, so both stay mounted.
+  jest.useFakeTimers();
+  const view = await render(views('old', RED));
+  await view.rerender(views('new', BLUE));
+  await setFocus(false);
+  moveStore.arrive('elsewhere', BLUE);
+  await setFocus(true);
+  expect(screen.getByTestId('old', { includeHiddenElements: true })).toBeTruthy();
+  expect(moveStore.get().sameColor).toBe(true);
+  jest.useRealTimers();
 });
