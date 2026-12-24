@@ -391,8 +391,8 @@
       "Amritsar",
       "Punjab"
     ],
-    "clue": "Amritsar mein sone se chamakta mashhoor Gurudwara.",
-    "extraClue": "Harmandir Sahib. Maharaja Ranjit Singh ne sone ki parat chadhwayi.",
+    "clue": "Amritsar jaao toh is Gurudwara mein matha tekna banta hai.",
+    "extraClue": "Harmandir Sahib, jise Darbar Sahib bhi kehte hain.",
     "status": "draft"
   },
   {
@@ -439,8 +439,8 @@
       "Uttarakhand",
       "Hill station"
     ],
-    "clue": "Uttarakhand ka hill station, garmi mein sab yahin bhaagte hain.",
-    "extraClue": "Ise \"Queen of the Hills\" kehte hain.",
+    "clue": "Uttarakhand ka hill station jise pahaadon ki Rani kehte hain.",
+    "extraClue": "Angrezi mein ise \"Queen of the Hills\" kehte hain.",
     "status": "draft"
   },
   {
@@ -571,7 +571,7 @@
       "Karnataka",
       "Dasara"
     ],
-    "clue": "Karnataka ka shaahi mahal, jiske maidan mein Dasara manta hai.",
+    "clue": "Karnataka ki woh shaahi imaarat jiske maidan mein Dasara manta hai.",
     "extraClue": "Amba Vilas bhi kehte hain. Dasara mein haathiyon ka juloos.",
     "status": "draft"
   },
@@ -632,7 +632,7 @@
       "Bahai"
     ],
     "clue": "Delhi mein adhkhile phool jaisi Bahai imaarat.",
-    "extraClue": "27 sangemarmar wali pankhudiyan, kamal jaisa aakaar.",
+    "extraClue": "Bahai House of Worship, 27 sangemarmar wali pankhudiyan.",
     "status": "draft"
   },
   {

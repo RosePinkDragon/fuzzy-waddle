@@ -403,8 +403,8 @@
       "Feb–March",
       "Shiv ji"
     ],
-    "clue": "Feb-March ki woh badi raat jo Shiv ji ke naam hai.",
-    "extraClue": "Magha ya Phalguna mahine ki raat, Shiv bhakton ka bada parv.",
+    "clue": "Feb-March mein aane wala Shiv ji ka bada parv.",
+    "extraClue": "Magha ya Phalguna mahine mein, Shiv bhakton ka khaas din.",
     "status": "draft"
   },
   {
@@ -428,7 +428,7 @@
       "Saraswati Puja"
     ],
     "clue": "Jan-Feb mein aata hai, isi din Saraswati Puja hoti hai.",
-    "extraClue": "Magha mahine ke ujale pakh ki paanchvi tithi.",
+    "extraClue": "Magha mahine ke ujale pakh mein aata hai.",
     "status": "draft"
   },
   {
@@ -452,7 +452,7 @@
       "Hindu"
     ],
     "clue": "Ram ji ke param bhakt ka janmdin.",
-    "extraClue": "Bajrangbali ke janm ki khushi.",
+    "extraClue": "Sanjeevani booti laane wale ke janm ki khushi.",
     "status": "draft"
   },
   {
@@ -473,9 +473,9 @@
     "difficulty": "medium",
     "chips": [
       "June–July",
-      "Full moon"
+      "Ved Vyas"
     ],
-    "clue": "June-July ki full moon, Ved Vyas ji se juda din.",
+    "clue": "June-July mein aata hai, Ved Vyas ji se juda din.",
     "extraClue": "India, Nepal aur Bhutan mein Hindu, Sikh, Buddhist manate hain.",
     "status": "draft"
   },
@@ -488,7 +488,7 @@
       "Spring"
     ],
     "clue": "April-May mein Hindu aur Jain dono ka parv.",
-    "extraClue": "Vaisakh mahine ke ujale pakh ki teesri tithi.",
+    "extraClue": "Vaisakh mahine ke ujale pakh mein aata hai.",
     "status": "draft"
   }
 ]
