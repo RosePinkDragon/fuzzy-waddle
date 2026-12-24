@@ -3,6 +3,8 @@
  * bars and no `document`, so this renders nothing and must never touch one. Expo resolves the
  * `.web.tsx` file on web.
  */
-export function BrowserColor(props: { color: string }): null {
+import type { ScreenTransition } from '@/themes/motion';
+
+export function BrowserColor(props: { color: string; transition?: ScreenTransition }): null {
   return null;
 }

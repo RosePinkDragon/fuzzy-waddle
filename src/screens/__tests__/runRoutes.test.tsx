@@ -28,7 +28,7 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Medium: 'medium' },
 }));
 let mockCanGoBack = true;
-const mockRouter = { push: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: () => mockCanGoBack };
 const mockRedirects: string[] = [];
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -166,12 +166,12 @@ describe('/play/<theme>', () => {
 });
 
 describe('leaving a run', () => {
-  it('back goes to home with replace', async () => {
+  it('back goes to home by popping to it, so there is never a second home (#257)', async () => {
     mockParams = { theme: 'safar' };
     await render(<ClassicRoute />);
     await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
     fireEvent.press(screen.getByTestId('header-back'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
@@ -186,7 +186,7 @@ describe('leaving a run', () => {
     await waitFor(() => expect(screen.getByTestId('flop-screen')).toBeTruthy(), { timeout: 4000 });
     expect(screen.getByText(ui.goHome)).toBeTruthy();
     fireEvent.press(screen.getByTestId('go-home'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
   });
 
   describe('Android back', () => {
@@ -213,7 +213,7 @@ describe('leaving a run', () => {
       await render(<Route />);
       await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
       expect(back.press()).toBe(true);
-      expect(mockRouter.replace).toHaveBeenCalledWith('/');
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
     });
 
     it('with history behind the run leaves back to the stack', async () => {
@@ -223,7 +223,7 @@ describe('leaving a run', () => {
       await render(<ClassicRoute />);
       await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
       expect(back.press()).toBe(false);
-      expect(mockRouter.replace).not.toHaveBeenCalled();
+      expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     });
 
     it('stops listening when the run screen goes away', async () => {

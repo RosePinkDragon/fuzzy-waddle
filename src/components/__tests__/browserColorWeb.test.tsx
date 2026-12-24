@@ -7,6 +7,7 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { useEffect, useState } from 'react';
 
+import { DEFAULT_TRANSITION } from '@/themes/motion';
 import { THEMES } from '@/themes/themes';
 import type { ThemeId } from '@/game/types';
 
@@ -75,7 +76,11 @@ const layout = {
   adventure: Adventure,
 };
 
-const go = (move: () => void) => act(async () => move());
+/** Makes a move and waits past its swap, when the colour follows (#257). */
+const go = async (move: () => void) => {
+  await act(async () => move());
+  await act(async () => void jest.advanceTimersByTime(DEFAULT_TRANSITION.betweenThemes.swapMs));
+};
 
 describe('the page colour on web', () => {
   it('follows the screen on show, forward and back, and returns to the default', async () => {
@@ -90,8 +95,19 @@ describe('the page colour on web', () => {
     expect(pageColor()).toBe(bg('filmy'));
   });
 
+  it("changes with the screen's swap, not as the move starts (#257)", async () => {
+    await renderRouter(layout, { initialUrl: '/' });
+    await go(() => undefined);
+    await act(async () => router.push('/safar'));
+    await act(async () => void jest.advanceTimersByTime(DEFAULT_TRANSITION.betweenThemes.swapMs - 1));
+    expect(pageColor()).toBe(bg('filmy'));
+    await act(async () => void jest.advanceTimersByTime(1));
+    expect(pageColor()).toBe(bg('safar'));
+  });
+
   it('follows a theme change on the same screen, and a replace', async () => {
     await renderRouter(layout, { initialUrl: '/adventure' });
+    await go(() => undefined);
     expect(pageColor()).toBe(bg('cricket'));
     await go(() => setAdventure('tyohar'));
     expect(pageColor()).toBe(bg('tyohar'));

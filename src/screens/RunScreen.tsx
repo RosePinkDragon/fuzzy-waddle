@@ -13,6 +13,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { BrowserColor } from '@/components/BrowserColor';
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
+import { TransitionLayers } from '@/components/transition';
 import { Txt } from '@/components/Txt';
 import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
 import { livesLeft } from '@/game/run';
@@ -34,19 +35,21 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads).
   const category = scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope;
   const theme = themeFor(category);
+  // Filmy standing in for an Adventure word not loaded yet must not pass for a match with the screen left.
+  const known = scope !== 'adventure' || !!run?.current;
   const { share, prompt } = useChallengeShare(theme);
 
   // Hold the game screen briefly when the last life goes, then show the flop.
   const showFlop = useFlopDelay(run?.status === 'over', category);
 
-  const home = () => router.replace('/');
+  const home = () => router.dismissTo('/');
 
   // Android back with nothing behind this screen (a cold link into a run) goes home instead of exiting the app.
   // With history it falls through to the stack, and a sheet's own Modal handles back before this does.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (router.canGoBack()) return false;
-      router.replace('/');
+      router.dismissTo('/');
       return true;
     });
     return () => sub.remove();
@@ -58,7 +61,7 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
   if (game.phase === 'recoveryPending') {
     return (
-      <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-recovery">
+      <TransitionLayers color={theme.colors.bg} known={known} testID="run-recovery">
         <BrowserColor color={theme.colors.bg} />
         <NoticeSheet
           theme={theme}
@@ -71,15 +74,15 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
           <SheetLine text={recovery.body(!!game.recovery?.best)} />
           <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
         </NoticeSheet>
-      </View>
+      </TransitionLayers>
     );
   }
   // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
   if (game.phase === 'loading' || !run?.current || !doc) {
     return (
-      <View style={[styles.loading, { backgroundColor: theme.colors.bg }]} testID="run-loading">
+      <TransitionLayers color={theme.colors.bg} known={known} testID="run-loading">
         <BrowserColor color={theme.colors.bg} />
-      </View>
+      </TransitionLayers>
     );
   }
 
@@ -164,7 +167,6 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1 },
   lines: { gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
