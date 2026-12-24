@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BrowserColor } from '@/components/BrowserColor';
 import { LinkButton, OutlineButton, PrimaryButton } from '@/components/Buttons';
 import { CategoryChip, Chip } from '@/components/Chip';
 import { Header } from '@/components/Header';
@@ -14,7 +15,7 @@ import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Stamp } from '@/components/Stamp';
 import { Tiles } from '@/components/Tiles';
-import { ViewTransition } from '@/components/transition';
+import { TransitionLayers, ViewTransition } from '@/components/transition';
 import { Txt } from '@/components/Txt';
 import { GAME_NAME, challenge, challengeMessage } from '@/copy/strings';
 import { challengePool, wordById } from '@/data/words';
@@ -63,7 +64,14 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   };
 
   const { run } = game;
-  if (!run.current) return null;
+  // Never nothing: that would leave another theme's colour showing (#113).
+  if (!run.current) {
+    return (
+      <TransitionLayers color={colors.bg} transition={theme.transition} testID="challenge-loading">
+        <BrowserColor color={colors.bg} transition={theme.transition} />
+      </TransitionLayers>
+    );
+  }
   const done = run.status === 'solved' || (run.status === 'over' && flopReady);
   const won = run.status === 'solved';
   // The challenge's steps: each move between two of them is a transition (#258).

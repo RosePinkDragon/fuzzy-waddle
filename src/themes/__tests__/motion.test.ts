@@ -73,8 +73,8 @@ describe('MOTION', () => {
   });
 
   // A part may make several cycles in a round: filmyMotion.test.tsx holds each of those to a second too.
-  it('keeps every loop round a second or longer: four backgrounds and five themes of four stages (#189, #192, #203, #213, #223, #248)', () => {
-    expect(loops).toHaveLength(24);
+  it('keeps every loop round a second or longer: four backgrounds, five themes of four stages and the two loading loops (#189, #192, #203, #213, #223, #248, #113)', () => {
+    expect(loops).toHaveLength(26);
     for (const k of loops) expect(MOTION[k]).toBeGreaterThanOrEqual(1000);
   });
 
@@ -86,6 +86,11 @@ describe('MOTION', () => {
   it('splits the whole fail beat into its frames, and fades it in time under reduce motion (#189)', () => {
     expect(FAIL_BEAT.reduce((sum, f) => sum + f.share, 0)).toBeCloseTo(1);
     for (const c of categories) expect(MOTION.failHoldReducedMs + MOTION.reducedFadeMs).toBeLessThanOrEqual(flopDelayMs(c, true));
+  });
+
+  it('waits 300 ms before a loading state, then keeps it as long, fading it in over 150 ms (#113)', () => {
+    expect([MOTION.loadingDelayMs, MOTION.loadingHoldMs, MOTION.loadingFadeMs]).toEqual([300, 300, 150]);
+    expect([MOTION.spinnerLoopMs, MOTION.scarfLoopMs]).toEqual([1000, 2400]);
   });
 
   it('keeps the relief beat within 400ms', () => {

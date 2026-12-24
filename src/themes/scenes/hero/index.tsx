@@ -123,6 +123,20 @@ export interface HeroPose {
   limbs: string | readonly string[];
 }
 
+/** At ease with his arms down, out of any scene: the cold-start and loading screens (#113). */
+export const HERO_STANDING: HeroPose = {
+  expression: 'calm',
+  head: [0, -36],
+  hands: [
+    [-18, 8],
+    [18, 8],
+  ],
+  limbs: 'M-4 -24 L-14 -6 L-18 8 M4 -24 L14 -6 L18 8 M0 -25 L0 11 M0 11 L-7 30 L-9 49 M0 11 L7 30 L9 49',
+};
+
+/** The box `HERO_STANDING` is drawn in. */
+export const HERO_STANDING_VIEWBOX = '-30 -50 60 110';
+
 /** The hero in one pose, bare: a theme draws its costume over him without changing the head or face. */
 export function HeroFigure({ expression, head: [x, y], hands, limbs }: HeroPose) {
   const look = HERO_LOOKS[expression];
