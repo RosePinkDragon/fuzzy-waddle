@@ -383,5 +383,281 @@
     "clue": "Purani gend hawa mein ulti taraf ghoome.",
     "extraClue": "Ek taraf chamak, doosri taraf khurdari.",
     "status": "draft"
+  },
+  {
+    "id": "cricket-033",
+    "answer": "RUN OUT",
+    "difficulty": "easy",
+    "chips": [
+      "Fielding",
+      "Law 38"
+    ],
+    "clue": "Batsman bhaaga, par crease tak pahunchne se pehle stumps ude.",
+    "extraClue": "Is wicket ka credit bowler ko nahi milta.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-034",
+    "answer": "WIDE BALL",
+    "difficulty": "easy",
+    "chips": [
+      "Bowling",
+      "Extra"
+    ],
+    "clue": "Gend itni door ki batsman pahunch hi na paaye.",
+    "extraClue": "Batting side ko ek extra run muft.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-035",
+    "answer": "TOSS",
+    "difficulty": "easy",
+    "chips": [
+      "Before play",
+      "Coin"
+    ],
+    "clue": "Match se pehle sikka uchhalta hai.",
+    "extraClue": "Ghar wala captain uchhale, mehmaan captain heads ya tails bole.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-036",
+    "answer": "UMPIRE",
+    "difficulty": "easy",
+    "chips": [
+      "Officiating",
+      "Appeals"
+    ],
+    "clue": "Maidan ka woh insaan jiska faisla chalta hai.",
+    "extraClue": "Over ki gendein ginta hai aur appeals par faisla deta hai.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-037",
+    "answer": "ALL ROUNDER",
+    "difficulty": "easy",
+    "chips": [
+      "Player type",
+      "Bat and bowl"
+    ],
+    "clue": "Batting bhi, bowling bhi, dono mein dum.",
+    "extraClue": "Ek khiladi, do kaam: bat aur gend dono se match jitaye.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-038",
+    "answer": "ASIA CUP",
+    "difficulty": "easy",
+    "chips": [
+      "Tournament",
+      "Since 1983"
+    ],
+    "clue": "ACC ka tournament, padosi deshon ki takkar.",
+    "extraClue": "India ne ise sabse zyada, nau baar jeeta hai.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-039",
+    "answer": "CHAMPIONS TROPHY",
+    "difficulty": "easy",
+    "chips": [
+      "ICC",
+      "ODI"
+    ],
+    "clue": "ICC ka ODI tournament, 1998 mein shuru hua.",
+    "extraClue": "India ne 2013 aur 2025 mein jeeta, 2002 mein share kiya.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-040",
+    "answer": "WICKET KEEPER",
+    "difficulty": "medium",
+    "chips": [
+      "Fielding",
+      "Gloves"
+    ],
+    "clue": "Gloves pehen ke stumps ke peeche khada rehta hai.",
+    "extraClue": "Akela fielder jise gloves aur leg guards allowed hain.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-041",
+    "answer": "THIRD UMPIRE",
+    "difficulty": "medium",
+    "chips": [
+      "Replays",
+      "DRS"
+    ],
+    "clue": "Replay dekh ke faisla sunane wala.",
+    "extraClue": "DRS maango toh faisla isi ke paas jaata hai.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-042",
+    "answer": "RUN RATE",
+    "difficulty": "medium",
+    "chips": [
+      "Scoring",
+      "Per over"
+    ],
+    "clue": "Batting team ki raftaar: har over ka average.",
+    "extraClue": "Total score ko overs se baanto, extras bhi gino.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-043",
+    "answer": "STRIKE RATE",
+    "difficulty": "medium",
+    "chips": [
+      "Batting",
+      "Per 100 balls"
+    ],
+    "clue": "Batsman kitni tezi se khel raha hai, uska number.",
+    "extraClue": "Har 100 gendon par kitne run.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-044",
+    "answer": "HIT WICKET",
+    "difficulty": "medium",
+    "chips": [
+      "Dismissal",
+      "Law 35"
+    ],
+    "clue": "Apne hi bat ya body se stumps gira diye.",
+    "extraClue": "Law 35: striker khud hi apne aap ko out kar baitha.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-045",
+    "answer": "COVER DRIVE",
+    "difficulty": "medium",
+    "chips": [
+      "Batting",
+      "Straight bat"
+    ],
+    "clue": "Seedhe bat se, gend ki line mein, ek classy stroke.",
+    "extraClue": "Off side mein, point ke aas-paas wali jagah ki taraf.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-046",
+    "answer": "HELICOPTER SHOT",
+    "difficulty": "medium",
+    "chips": [
+      "Batting",
+      "Wrists"
+    ],
+    "clue": "Bat sar ke upar gol ghoomta hai, yorker bhi udd jaaye.",
+    "extraClue": "Neeche wale haath ka flick, jaise rotor ghoom raha ho.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-047",
+    "answer": "CHINNASWAMY",
+    "difficulty": "medium",
+    "chips": [
+      "Bengaluru",
+      "Ground"
+    ],
+    "clue": "Bengaluru ka stadium, Cubbon Park ke paas.",
+    "extraClue": "Zyadatar bijli solar panels se lene wala pehla cricket stadium.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-048",
+    "answer": "MOTERA",
+    "difficulty": "medium",
+    "chips": [
+      "Ahmedabad",
+      "Ground"
+    ],
+    "clue": "Ahmedabad mein duniya ka sabse bada cricket stadium.",
+    "extraClue": "1,32,000 seats, aur 2023 World Cup final yahin hua.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-049",
+    "answer": "NIGHT WATCHMAN",
+    "difficulty": "hard",
+    "chips": [
+      "Batting",
+      "Tactic"
+    ],
+    "clue": "Din ke aakhir mein upar bheja gaya lower-order batsman.",
+    "extraClue": "Behtar batsmen ko bachaane ke liye bheja jaata hai.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-050",
+    "answer": "SLEDGING",
+    "difficulty": "hard",
+    "chips": [
+      "Mind game",
+      "On field"
+    ],
+    "clue": "Zubaani hamla, taaki saamne wale ka dhyaan toote.",
+    "extraClue": "Opponent ko taane maar ke darana ya beizzat karna.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-051",
+    "answer": "DULEEP TROPHY",
+    "difficulty": "hard",
+    "chips": [
+      "Domestic",
+      "Zonal"
+    ],
+    "clue": "India ka zonal teams wala first-class tournament.",
+    "extraClue": "Pehli baar 1961-62 mein khela gaya, zone vs zone.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-052",
+    "answer": "KOTLA",
+    "difficulty": "hard",
+    "chips": [
+      "Delhi",
+      "Ground"
+    ],
+    "clue": "Dilli ka purana cricket ground, 1883 se.",
+    "extraClue": "Ab Arun Jaitley Stadium. Naam paas ke qile se aaya.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-053",
+    "answer": "BRABOURNE",
+    "difficulty": "hard",
+    "chips": [
+      "Mumbai",
+      "Ground"
+    ],
+    "clue": "Mumbai mein Cricket Club of India ka stadium.",
+    "extraClue": "India ka pehla T20 International 2007 mein yahin hua.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-054",
+    "answer": "GREEN PARK",
+    "difficulty": "hard",
+    "chips": [
+      "Kanpur",
+      "Ground"
+    ],
+    "clue": "Kanpur ka stadium, Ganga ke kinaare.",
+    "extraClue": "India ka 500th Test yahin khela gaya.",
+    "status": "draft"
+  },
+  {
+    "id": "cricket-055",
+    "answer": "BIG BASH LEAGUE",
+    "difficulty": "hard",
+    "chips": [
+      "Australia",
+      "T20"
+    ],
+    "clue": "Australia ka T20 tamasha, aath shehron ki teams.",
+    "extraClue": "2011 mein shuru, December se February tak chalta hai.",
+    "status": "draft"
   }
 ]
