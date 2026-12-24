@@ -7,7 +7,7 @@ Platform versions, the helper commands, testing, building and the usual snags. R
 - Exact versions: [`package.json`](../../package.json). Config: [`app.config.ts`](../../app.config.ts) and [`eas.json`](../../eas.json).
 - Pipelines: [`.github/workflows/`](../../.github/workflows/). Release plan: [BRIEF.md section 8](../../BRIEF.md#8-release-pipeline-needs-accounts-first).
 
-*Last checked against `05b4774` plus #46 and #73 (2026-11-05).*
+*Last checked against `05b4774` plus #46 and #73 (2026-11-05); the navigation and web bundle notes are from #257.*
 
 ## Versions
 
@@ -17,6 +17,8 @@ Platform versions, the helper commands, testing, building and the usual snags. R
 - **Pinned dev tools:** `tsx` (runs the simulator) and `@types/node` are dev dependencies pinned to an exact version, which `expo install` can't do for dev dependencies. Add this kind with `npm install -D --save-exact <package>@<version>` and check there's no `^` in `package.json`. `expo install` puts them under `dependencies`.
 - **Native folders:** `ios/` and `android/` are generated (Continuous Native Generation). Configure native behaviour in `app.config.ts`, never by hand.
 - **Web:** a single-page app (`web.output: 'single'`). WhatsApp challenge links open it.
+- **One web bundle** (#257): async routes, on by default on web since SDK 58, are off (`asyncRoutes: { web: false }` on the `expo-router` plugin). A split route suspends on its first visit and React holds the empty fallback for about 300 ms, so the arriving screen misses its transition.
+- **Navigation is the JS stack** (`expo-router/js-stack`, #257), not the native one: it keeps both screens of a move mounted and gives their progress. Its default animation is off on web, so the options name `animation: 'default'`. On a move back, react-native-web's `box-none` wrappers would give the closing card its taps again: the `#root [aria-hidden='true'] *` rule in `public/index.html` stops that.
 
 ## Helper commands
 
