@@ -9,26 +9,32 @@
 import { useIsFocused, useRoute } from 'expo-router';
 import { CardAnimationContext, type StackCardInterpolationProps, type StackNavigationOptions } from 'expo-router/js-stack';
 import { use, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { backgroundCurve, contentCurve, moveMs, moveStore, transitionFor } from '@/lib/transition';
+import { backgroundCurve, closeEasing, contentCurve, INERT_ABOVE, moveMs, moveStore, transitionFor } from '@/lib/transition';
 import type { ScreenTransition } from '@/themes/motion';
 import { THEMES } from '@/themes/themes';
 
 /** How long every card's animation runs. */
 export const cardMs = (reduced: boolean): number => moveMs(reduced, Object.values(THEMES).map((t) => t.transition));
 
-/** The stack's options: a linear progress over the move, and no look of its own. The screens draw the move. */
+/**
+ * A close jumps to where the card under takes taps. Not on iOS: its swipe back changes focus only after the
+ * close has started, so the jump would flash, and the uncovered screen stays untappable until the move ends.
+ */
+const closeSpan = (): number => (Platform.OS === 'ios' ? 1 : INERT_ABOVE);
+
+/** The stack's options: an even progress over the move, and no look of its own. The screens draw the move. */
 export function transitionStackOptions(reduced: boolean): StackNavigationOptions {
-  const spec = { animation: 'timing' as const, config: { duration: cardMs(reduced), easing: Easing.linear } };
+  const spec = (easing: (x: number) => number) => ({ animation: 'timing' as const, config: { duration: cardMs(reduced), easing } });
   return {
     headerShown: false,
     // `float` keeps the card a plain full-height box on web.
     headerMode: 'float',
     // Named, because web's default is no animation at all.
     animation: 'default',
-    transitionSpec: { open: spec, close: spec },
+    transitionSpec: { open: spec(Easing.linear), close: spec(closeEasing(closeSpan())) },
     cardStyleInterpolator: () => ({}),
     cardStyle: { backgroundColor: 'transparent' },
     cardOverlayEnabled: false,
@@ -77,7 +83,7 @@ function MovingLayers({ card, color, known = true, transition, testID, contentSt
 
   const { opacity, translateX, background } = useMemo(() => {
     const timing = transitionFor(move.transition, reduced);
-    const side = { top, arriving: focused, sameColor: move.sameColor, timing, ms: cardMs(reduced) };
+    const side = { top, arriving: focused, sameColor: move.sameColor, timing, ms: cardMs(reduced), closeSpan: closeSpan() };
     const curve = contentCurve(side);
     const slide = (top ? 1 : -1) * timing.slidePx;
     return {

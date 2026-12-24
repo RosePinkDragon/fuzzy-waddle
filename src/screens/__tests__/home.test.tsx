@@ -596,6 +596,32 @@ describe('?play=<category>', () => {
     if (value) expect(mockRouter.setParams).toHaveBeenCalledWith({ play: undefined });
   });
 
+  // `dismissTo` can land on a home that was already there (#257): its cards may be out of date.
+  describe('on a home already on screen', () => {
+    /** The link arrives after the cards were read and the run changed. */
+    async function arrive(change: () => Promise<unknown>) {
+      const view = await render(<Home />);
+      await screen.findByTestId('category-adventure');
+      await act(async () => undefined);
+      await act(async () => void (await change()));
+      mockParams = { play: 'khana' };
+      await view.rerender(<Home />);
+    }
+
+    it('asks about a run started since the cards were read', async () => {
+      await arrive(() => seed('khana', 'classic', { hits: 1 }));
+      await screen.findByTestId('resume-sheet');
+      expect(mockRouter.push).not.toHaveBeenCalled();
+    });
+
+    it('goes in when the run ended since the cards were read', async () => {
+      await seed('khana', 'classic', { hits: 1 });
+      await arrive(() => finish('khana', 'classic'));
+      await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/khana'));
+      expect(screen.queryByTestId('resume-sheet')).toBeNull();
+    });
+  });
+
   it('takes the first value of a repeated parameter', async () => {
     mockParams = { play: ['safar', 'khana'] };
     await render(<Home />);

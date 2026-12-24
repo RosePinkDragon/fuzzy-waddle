@@ -37,6 +37,8 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   const theme = themeFor(category);
   // Filmy standing in for an Adventure word not loaded yet must not pass for a match with the screen left.
   const known = scope !== 'adventure' || !!run?.current;
+  // The placeholders are what the move arrives at first, so they carry the theme's own transition too.
+  const transition = known ? theme.transition : undefined;
   const { share, prompt } = useChallengeShare(theme);
 
   // Hold the game screen briefly when the last life goes, then show the flop.
@@ -61,8 +63,8 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
   if (game.phase === 'recoveryPending') {
     return (
-      <TransitionLayers color={theme.colors.bg} known={known} testID="run-recovery">
-        <BrowserColor color={theme.colors.bg} />
+      <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-recovery">
+        <BrowserColor color={theme.colors.bg} transition={transition} />
         <NoticeSheet
           theme={theme}
           visible
@@ -80,8 +82,8 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
   if (game.phase === 'loading' || !run?.current || !doc) {
     return (
-      <TransitionLayers color={theme.colors.bg} known={known} testID="run-loading">
-        <BrowserColor color={theme.colors.bg} />
+      <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-loading">
+        <BrowserColor color={theme.colors.bg} transition={transition} />
       </TransitionLayers>
     );
   }

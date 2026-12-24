@@ -22,7 +22,22 @@ export interface Side {
   timing: ScreenTransition;
   /** How long the stack's card animation runs. */
   ms: number;
+  /** How much of a card's progress a close runs through: see `closeEasing`. */
+  closeSpan: number;
 }
+
+/** The JS stack takes no taps on the card under another while that one's progress is above this (`CardContainer`). */
+export const INERT_ABOVE = 0.1;
+
+/**
+ * The close's easing: the first frame jumps to `span` of progress left, and the rest runs evenly. With
+ * `INERT_ABOVE` the card uncovered takes taps at once; the curves read time back out of what is left. A
+ * span of 1 is linear.
+ */
+export const closeEasing =
+  (span: number) =>
+  (x: number): number =>
+    x <= 0 ? 0 : 1 - span * (1 - x);
 
 /** Narrow enough that no frame lands inside it, so a background is never part-way. */
 const STEP = 1e-6;
@@ -44,7 +59,7 @@ export function transitionFor(themed: ScreenTransition | undefined, reduced: boo
 }
 
 /** Content opacity over the card's progress: the old one goes out linearly, the new one comes in easing out. */
-export function contentCurve({ top, arriving, sameColor, timing, ms }: Side): Curve {
+export function contentCurve({ top, arriving, sameColor, timing, ms, closeSpan }: Side): Curve {
   // Time against opacity.
   const points: [number, number][] = [];
   if (arriving) {
@@ -57,19 +72,20 @@ export function contentCurve({ top, arriving, sameColor, timing, ms }: Side): Cu
     points.push([0, 1], [sameColor ? timing.sameTheme.outMs : timing.betweenThemes.swapMs, 0], [ms, 0]);
   }
   // A top card arrives as its progress rises and leaves as it falls; the card under it is the other way round.
+  // Rising is a card opening; falling is one closing, from `closeSpan` down (above that it is the start).
   const rising = top === arriving;
   const unique = [...new Map(points)];
   if (!rising) unique.reverse();
-  return { inputRange: unique.map(([t]) => (rising ? t / ms : 1 - t / ms)), outputRange: unique.map(([, o]) => o) };
+  return { inputRange: unique.map(([t]) => (rising ? t / ms : closeSpan * (1 - t / ms))), outputRange: unique.map(([, o]) => o) };
 }
 
 /**
  * The background of the card on top (the one under it is always painted). Between two colours it changes in one
  * frame at `swapMs`. With one colour it is only painted at rest, so the content below shows through.
  */
-export function backgroundCurve({ arriving, sameColor, timing, ms }: Omit<Side, 'top'>): Curve {
+export function backgroundCurve({ arriving, sameColor, timing, ms, closeSpan }: Omit<Side, 'top'>): Curve {
   const swap = timing.betweenThemes.swapMs / ms;
-  const from = sameColor ? 1 - STEP : arriving ? swap : 1 - swap + STEP;
+  const from = sameColor ? 1 - STEP : arriving ? swap : closeSpan * (1 - swap) + STEP;
   const at = Math.min(Math.max(from, 2 * STEP), 1);
   return { inputRange: [0, at - STEP, at, 1], outputRange: [0, 0, 1, 1] };
 }
@@ -88,7 +104,8 @@ export interface MoveStore {
   subscribe(fn: () => void): () => void;
   /**
    * The focused screen of route `key` reports itself. A new key starts a move; the same key only updates the
-   * colour for the next one. A `null` colour (not known yet) counts as a different one.
+   * colour for the next one, and gives the move its transition if the theme wasn't known until now. A `null`
+   * colour (not known yet) counts as a different one.
    */
   arrive(key: string, color: string | null, transition?: ScreenTransition): void;
   settle(): void;
@@ -110,7 +127,9 @@ export function createMoveStore(): MoveStore {
     },
     arrive(key, color, transition) {
       if (front?.key === key) {
+        const learnt = front.color === null && color !== null;
         front.color = color;
+        if (learnt && transition !== move.transition) set({ ...move, transition });
         return;
       }
       const from = front;

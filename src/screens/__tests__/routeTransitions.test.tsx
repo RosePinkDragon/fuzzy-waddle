@@ -1,18 +1,34 @@
 /**
  * #257: moving between routes, through the real root layout (the JS stack and its options), with plain
  * screens standing in for the app's. The frames themselves are watched in a browser; this holds the wiring:
- * one move per tap, who takes taps, and that going home is a move back.
+ * one move per tap, who takes taps, that going home is a move back, and what a run route's placeholder hands on.
  */
-import { act, screen } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { StyleSheet, Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
+import AdventureRoute from '@/app/play/adventure';
+import ClassicRoute from '@/app/play/[theme]';
 import { Screen } from '@/components/Screen';
 import { moveMs, moveStore } from '@/lib/transition';
+import { DEFAULT_TRANSITION } from '@/themes/motion';
 import { THEMES } from '@/themes/themes';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+// The run routes and `RunScreen` are real; the board stands in as the themed `Screen` it is.
+jest.mock('@/screens/GameView', () => {
+  const { Screen } = jest.requireActual('@/components/Screen');
+  return {
+    GameView: ({ theme }: { theme: unknown }) => <Screen theme={theme} testID="game-screen" />,
+  };
+});
+// Never shown here, and they need Reanimated, which this testing library can't load.
+jest.mock('@/screens/MilestoneView', () => ({ MilestoneView: () => null }));
+jest.mock('@/screens/FlopView', () => ({ FlopView: () => null }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 // No scene is drawn here; `expo-router/testing-library` can't load them all.
 jest.mock('@/themes/scenes/filmy/FilmyGame', () => ({ FilmyGame: () => null, filmyGameLabel: () => '' }));
@@ -113,4 +129,30 @@ it('goes home once for a double tap, with one home', async () => {
   expect(count('home')).toBe(1);
   expect(count('safar')).toBe(0);
   expect(screen).toHavePathname('/');
+});
+
+describe('arriving at a run, which shows a placeholder while it loads', () => {
+  const themed = { ...DEFAULT_TRANSITION, slidePx: 24 };
+  const runs = { _layout: RootLayout, index: layout.index, 'play/[theme]': ClassicRoute, 'play/adventure': AdventureRoute };
+
+  async function enter(path: '/play/safar' | '/play/adventure') {
+    await renderRouter(runs, { initialUrl: '/' });
+    await go(() => router.push(path));
+    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+  }
+
+  afterEach(() => {
+    for (const theme of Object.values(THEMES)) delete theme.transition;
+  });
+
+  it.each(['/play/safar', '/play/adventure'] as const)("keeps the theme's own transition at %s", async (path) => {
+    for (const theme of Object.values(THEMES)) theme.transition = themed;
+    await enter(path);
+    expect(moveStore.get().transition).toBe(themed);
+  });
+
+  it('does not take Adventure, its theme not known yet, to match the home it came from', async () => {
+    await enter('/play/adventure');
+    expect(moveStore.get().sameColor).toBe(false);
+  });
 });

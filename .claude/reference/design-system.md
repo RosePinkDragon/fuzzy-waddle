@@ -108,7 +108,7 @@ The approved storyboard is `design/source/DefaultTransition.dc.html` (#109, #257
 - **Back is the mirror:** same timing, sliding the other way. Going home is always back.
 - **Reduce motion:** no slide, 150ms; between colours the swap is at 75ms.
 - **A theme's own:** `Theme.transition` (none yet, #115); the arriving theme's wins. The stack runs every move for the longest one.
-- **Taps:** the arriving screen takes them from its first frame; the one being left takes none. On a phone the JS stack also holds the screen uncovered by a move back until the move ends (read from its source, not checked on a device).
+- **Taps:** the arriving screen takes them from its first frame; the one being left takes none. The JS stack also takes no taps on the screen uncovered by a move back while the closing card's progress is above 0.1, so a close jumps below that on its first frame and the curves read time from what is left (`closeEasing`). Not on iOS, where the swipe back needs a linear close: there the uncovered screen is untappable for about 250ms. Read from the stack's source; not checked on a device.
 - **Web page colour** (`BrowserColor.web.tsx`) changes at the swap.
 - **Not moved yet:** the views that change inside one route (game, win, flop, challenge steps) are #258.
 

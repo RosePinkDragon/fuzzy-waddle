@@ -68,6 +68,7 @@ export default function Home() {
     // A store that throws must not leave a home with no cards, and so no way in.
     const found = await inspectHome().catch(() => unavailableHome());
     if (seq === loadSeq.current) setCards(found);
+    return found;
   }, []);
 
   /** Lets the next tap through: at the end of a choice, when the home is focused again, or after a timeout. */
@@ -158,15 +159,19 @@ export default function Home() {
     if (!busyRef.current) setPromptSlot(null);
   };
 
-  // `?play=<category>`: one tap on that card, once the cards are known, then the parameter is cleared.
+  // `?play=<category>`: one tap on that card, then the parameter is cleared. The cards are read again first:
+  // this home may have been on screen already (`dismissTo`), holding cards from before the run changed.
   useEffect(() => {
-    if (!play || !cards || handledPlay.current === play) return;
+    if (!play || handledPlay.current === play) return;
     handledPlay.current = play;
     router.setParams({ play: undefined });
-    const target = isThemeId(play) ? cards.find((c) => c.scope === play && c.mode === 'classic') : undefined;
-    if (target) void tap(target, true);
+    if (!isThemeId(play)) return;
+    void refresh().then((found) => {
+      const target = found.find((c) => c.scope === play && c.mode === 'classic');
+      if (target) void tap(target, true);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, cards]);
+  }, [play]);
   useEffect(() => {
     if (!play) handledPlay.current = null;
   }, [play]);

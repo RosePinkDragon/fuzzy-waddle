@@ -4,7 +4,7 @@
  */
 import { render, screen } from '@testing-library/react-native';
 import { CardAnimationContext, type StackCardInterpolationProps } from 'expo-router/js-stack';
-import { Animated, Easing, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text } from 'react-native';
 
 import { moveStore } from '@/lib/transition';
 import { DEFAULT_TRANSITION } from '@/themes/motion';
@@ -127,11 +127,42 @@ it('is drawn at rest outside a stack', async () => {
   expect(screen.getByText('content')).toBeTruthy();
 });
 
-// The screens turn a card's progress back into time, which only works if the stack runs it linearly, this long.
-it.each([
-  ['', false, 280],
-  [' and 150 ms under reduce motion', true, 150],
-])('has the stack run every move linearly over 280 ms%s', (_, reduced, duration) => {
-  const spec = { animation: 'timing', config: { duration, easing: Easing.linear } };
-  expect(transitionStackOptions(reduced)).toMatchObject({ animation: 'default', transitionSpec: { open: spec, close: spec } });
+// The screens turn a card's progress back into time, which only works if the stack runs it this way.
+describe('the stack options', () => {
+  const os = Platform.OS;
+  afterEach(() => {
+    Platform.OS = os;
+  });
+  const spec = (reduced = false) => transitionStackOptions(reduced).transitionSpec!;
+  const eased = (side: 'open' | 'close', x: number) => (spec()[side].config as { easing(x: number): number }).easing(x);
+
+  it('run every move over 280 ms, and 150 ms under reduce motion', () => {
+    expect(transitionStackOptions(false).animation).toBe('default');
+    for (const side of ['open', 'close'] as const) {
+      expect(spec()[side]).toMatchObject({ animation: 'timing', config: { duration: 280 } });
+      expect(spec(true)[side]).toMatchObject({ config: { duration: 150 } });
+    }
+    expect(spec().open.config).toMatchObject({ easing: Easing.linear });
+  });
+
+  it.each(['android', 'web'] as const)('jump a close on %s, so the screen uncovered takes taps at once', (name) => {
+    Platform.OS = name;
+    expect(1 - eased('close', 1 / 17)).toBeLessThanOrEqual(0.1);
+  });
+
+  it('keep it linear on iOS, for the swipe back', () => {
+    Platform.OS = 'ios';
+    expect(eased('close', 0.25)).toBeCloseTo(0.25);
+  });
+});
+
+it('reads a jumped close from the progress that is left, on Android', async () => {
+  const os = Platform.OS;
+  Platform.OS = 'android';
+  mockFocused = false;
+  // Halfway through the move back, the closing card has 0.05 of its progress left. From one red to another.
+  moveStore.arrive('before', RED);
+  await draw(card(0.05), { color: RED });
+  Platform.OS = os;
+  expect(layers().opacity).toBeCloseTo(1 - 140 / 160);
 });

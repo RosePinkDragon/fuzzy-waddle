@@ -1,21 +1,22 @@
 /**
  * #257: the maths of a move. The curves are read through React Native's own interpolation, which also rejects
  * a bad input range. A move is walked as the stack runs it: forward, the new card's progress goes 0 to 1;
- * back, the closing card's goes 1 to 0. Both screens read that one number.
+ * back, the closing card's goes 1 to 0 through `closeEasing`. Both screens read that one number.
  */
+import { readFileSync } from 'fs';
 import { Animated } from 'react-native';
 
-import { backgroundCurve, contentCurve, createMoveStore, moveMs, transitionFor, type Curve } from '@/lib/transition';
+import { backgroundCurve, closeEasing, contentCurve, createMoveStore, INERT_ABOVE, moveMs, transitionFor, type Curve } from '@/lib/transition';
 import { DEFAULT_TRANSITION, REDUCED_TRANSITION, type ScreenTransition } from '@/themes/motion';
 
 const at = (curve: Curve, progress: number): number =>
   (new Animated.Value(progress).interpolate({ ...curve, extrapolate: 'clamp' }) as unknown as { __getValue(): number }).__getValue();
 
 /** What is on show `t` ms into a move: each screen's content opacity and the top card's background. */
-function frame(t: number, back: boolean, sameColor: boolean, timing: ScreenTransition = DEFAULT_TRANSITION) {
+function frame(t: number, back: boolean, sameColor: boolean, timing: ScreenTransition = DEFAULT_TRANSITION, closeSpan = INERT_ABOVE) {
   const ms = moveMs(timing === REDUCED_TRANSITION);
-  const progress = back ? 1 - t / ms : t / ms;
-  const side = { sameColor, timing, ms };
+  const progress = back ? 1 - closeEasing(closeSpan)(t / ms) : t / ms;
+  const side = { sameColor, timing, ms, closeSpan };
   // Forward, the top card arrives. Back, it leaves.
   const top = at(contentCurve({ ...side, top: true, arriving: !back }), progress);
   const under = at(contentCurve({ ...side, top: false, arriving: back }), progress);
@@ -56,10 +57,36 @@ describe.each(moves)('a move %s', (_, back, sameColor) => {
   ] as const)('never shows content over another colour, or half a background (%s)', (_name, timing) => {
     for (const t of times(moveMs(timing === REDUCED_TRANSITION))) {
       const f = frame(t, back, sameColor, timing);
-      expect([0, 1]).toContain(f.topBg);
+      // All or nothing: a frame exactly on the swap may be off by float error, far below one shade.
+      expect(f.topBg).toBeCloseTo(Math.round(f.topBg), 6);
       if (sameColor) continue;
       if (f.top > 0.001) expect([t, f.topBg]).toEqual([t, 1]);
       if (f.under > 0.001) expect([t, f.topBg]).toEqual([t, 0]);
+    }
+  });
+});
+
+// The JS stack keeps the uncovered card deaf while the closing card's progress is above 0.1 (#257).
+describe('a close', () => {
+  it('drops under what the stack blocks taps at on its first frame, then runs evenly to nothing', () => {
+    const left = (x: number) => 1 - closeEasing(INERT_ABOVE)(x);
+    expect(left(0)).toBe(1);
+    for (const x of [0.001, 1 / 17, 0.5, 1]) expect(left(x)).toBeLessThanOrEqual(INERT_ABOVE);
+    expect(left(0.5)).toBeCloseTo(0.05);
+    expect(left(1)).toBe(0);
+  });
+
+  it('matches the threshold in the installed stack', () => {
+    const file = require.resolve('expo-router/package.json').replace('package.json', 'build/react-navigation/stack/views/Stack/CardContainer.js');
+    expect(readFileSync(file, 'utf8')).toContain(`const EPSILON = ${INERT_ABOVE};`);
+  });
+
+  // iOS keeps a linear close, for its swipe back.
+  it.each([false, true])('draws the same frames linear as jumped (one colour: %s)', (sameColor) => {
+    for (const t of [0, 40, 100, 119, 121, 200, 280]) {
+      const jumped = frame(t, true, sameColor);
+      const linear = frame(t, true, sameColor, DEFAULT_TRANSITION, 1);
+      expect([t, jumped.old, jumped.new, jumped.topBg]).toEqual([t, expect.closeTo(linear.old), expect.closeTo(linear.new), linear.topBg]);
     }
   });
 });
@@ -126,6 +153,18 @@ describe('the move store', () => {
     expect(store.get().sameColor).toBe(false);
     store.arrive('home', RED);
     expect(store.get().sameColor).toBe(true);
+  });
+
+  it("takes the transition of a theme that wasn't known when the move started, and no later change", () => {
+    const store = createMoveStore();
+    const themed = { ...DEFAULT_TRANSITION, slidePx: 24 };
+    const other = { ...DEFAULT_TRANSITION, slidePx: 8 };
+    store.arrive('home', RED);
+    store.arrive('adventure', null);
+    store.arrive('adventure', BLUE, themed);
+    expect(store.get()).toMatchObject({ sameColor: false, transition: themed });
+    store.arrive('adventure', RED, other);
+    expect(store.get().transition).toBe(themed);
   });
 
   it('starts no move when the screen on show reports itself again', () => {
