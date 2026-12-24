@@ -17,8 +17,8 @@ import { backdropForPath } from '@/themes/themes';
  * claims before the old one lets go, and that release must not undo the new colour.
  */
 const claims: { color: string }[] = [];
-/** The colour the page has: at first the template's (`public/index.html`). */
-let painted = backdropForPath(undefined);
+/** The colour the page has: at first what `public/index.html` gave it, which follows a play link's theme (#113). */
+let painted = backdropForPath(globalThis.location?.pathname);
 let pending: ReturnType<typeof setTimeout> | undefined;
 
 /** A new colour waits for the move's swap (#257), so the bars change with the screen, not before it. */

@@ -44,11 +44,69 @@
       #root [aria-hidden='true'] * {
         pointer-events: none !important;
       }
+      /* The cold start (#113): the hero, drawn before any JavaScript, over the app until its fonts are in. */
+      #cold-start {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      #cold-start .scarf {
+        animation: cold-scarf 2400ms ease-in-out infinite;
+      }
+      @keyframes cold-scarf {
+        50% {
+          transform: rotate(-14deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #cold-start .scarf {
+          animation: none;
+        }
+      }
     </style>
   </head>
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
+    <script>
+      // A play link starts in its own colours, as the app will (`backdropForPath`). Every other path is Filmy.
+      (function () {
+        var colors = { filmy: '#2A0710', khana: '#2B1606', safar: '#0F1E3D', cricket: '#0B2A1A', tyohar: '#2A0E3A' };
+        var match = /^\/play\/([^/?#]+)/.exec(window.location.pathname);
+        if (!match || !Object.prototype.hasOwnProperty.call(colors, match[1])) return;
+        var color = colors[match[1]];
+        document.documentElement.style.backgroundColor = color;
+        document.body.style.backgroundColor = color;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', color);
+      })();
+    </script>
     <div id="root"></div>
+    <!-- `HERO_STANDING` as `HeroFigure` draws it; a test holds the two together. -->
+    <div id="cold-start" aria-hidden="true">
+      <svg width="54" height="90" viewBox="-30 -50 60 110">
+        <path d="M-4 -24 L-14 -6 L-18 8 M4 -24 L14 -6 L18 8 M0 -25 L0 11 M0 11 L-7 30 L-9 49 M0 11 L7 30 L9 49" fill="none" stroke="#1A0409" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="0" cy="-36" r="10.5" fill="#1A0409" />
+        <circle cx="-18" cy="8" r="5.5" fill="#1A0409" />
+        <circle cx="18" cy="8" r="5.5" fill="#1A0409" />
+        <!-- The loop turns the path inside, about where the scarf ties on: CSS would replace an outer transform. -->
+        <g transform="translate(-4 -24)">
+          <path class="scarf" d="M0 0 Q 10 3 20 12 Q 14 13 10 16 Q 6 9 0 5 Z" fill="#E0343F" />
+        </g>
+        <path d="M-4 -24 L-14 -6 L-18 8 M4 -24 L14 -6 L18 8 M0 -25 L0 11 M0 11 L-7 30 L-9 49 M0 11 L7 30 L9 49" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="-18" cy="8" r="4" fill="#FFF4DC" />
+        <circle cx="18" cy="8" r="4" fill="#FFF4DC" />
+        <circle cx="0" cy="-36" r="9" fill="#FFF4DC" />
+        <circle cx="-3" cy="-37" r="1.3" fill="#1A0409" />
+        <circle cx="3" cy="-37" r="1.3" fill="#1A0409" />
+        <path d="M-4 -32 q4 3 8 0" fill="none" stroke="#1A0409" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
   </body>
 </html>

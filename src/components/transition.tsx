@@ -228,9 +228,12 @@ interface ViewTransitionProps {
 /**
  * The default transition between views that change inside one route (#258). The view being left stays mounted
  * under the new one until that is in place: as it last was, deaf to taps and hidden from screen readers.
+ *
+ * One inside another has no say until it has a move of its own, so the outer move reaches the screens in it (#113).
  */
 export function ViewTransition({ view, color, transition, apart = false, children }: ViewTransitionProps) {
   const reduced = useReduceMotion();
+  const outer = use(ViewMoveContext);
   const [shown, setShown] = useState({ view, color, id: 0, move: null as ViewMove | null, from: null as number | null });
 
   // During render, so no frame shows the new view in place.
@@ -267,7 +270,10 @@ export function ViewTransition({ view, color, transition, apart = false, childre
 
   // A bare placeholder has nothing to move.
   const bare = shown.view === null;
-  const value = useMemo(() => (bare ? undefined : { move, moving: from !== null }), [bare, move, from]);
+  const value = useMemo(() => {
+    if (outer && !move) return outer;
+    return bare ? undefined : { move, moving: from !== null };
+  }, [outer, bare, move, from]);
 
   return (
     <ViewMoveContext value={value}>
