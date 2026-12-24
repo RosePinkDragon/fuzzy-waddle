@@ -14,4 +14,8 @@ export function guardTaps(buttons: GuardedButtons): void {
   until[buttons] = Date.now() + MOTION.tapGuardMs;
 }
 
-export const tapsGuarded = (buttons: GuardedButtons): boolean => Date.now() < until[buttons];
+export function tapsGuarded(buttons: GuardedButtons): boolean {
+  const left = until[buttons] - Date.now();
+  // Never more than its own length: a device clock set back must not leave the buttons dead.
+  return left > 0 && left <= MOTION.tapGuardMs;
+}

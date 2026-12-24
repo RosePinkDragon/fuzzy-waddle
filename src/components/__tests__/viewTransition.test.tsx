@@ -4,7 +4,7 @@
  */
 import { act, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { TransitionLayers, useViewLeaving, ViewTransition } from '../transition';
 
@@ -88,6 +88,23 @@ it('keeps the view left, as it was, hidden and deaf, under the new one until tha
   expect(drawn('milestone')).toEqual({ opacity: 1, bg: 1 });
   // The view left was never mounted again, so nothing in it could replay.
   expect(mounts).toEqual(['game', 'milestone']);
+});
+
+// A focused button on the view left would still take Enter. `inert` is set straight on the node, so it is
+// caught on the way in.
+it('makes the view left inert on web, and only that one', async () => {
+  const made: string[] = [];
+  Object.defineProperty(View.prototype, 'inert', {
+    configurable: true,
+    set(this: { props: { testID: string } }) {
+      made.push(this.props.testID);
+    },
+  });
+  const view = await render(at('game'));
+  expect(made).toEqual([]);
+  await view.rerender(at('milestone'));
+  delete (View.prototype as { inert?: unknown }).inert;
+  expect(made).toEqual(['view-leaving']);
 });
 
 it('draws the view left with what it last had, not with what the new one is given', async () => {
