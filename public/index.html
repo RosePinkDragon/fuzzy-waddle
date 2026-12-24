@@ -40,6 +40,10 @@
         height: 100%;
         flex: 1;
       }
+      /* A screen being left is aria-hidden: nothing in it takes a tap, so the one arriving does (#257). */
+      #root [aria-hidden='true'] * {
+        pointer-events: none !important;
+      }
     </style>
   </head>
 

@@ -47,7 +47,9 @@ const config: ExpoConfig = {
     backgroundColor: '#2A0710',
   },
   plugins: [
-    'expo-router',
+    // One web bundle (#257): a route split off suspends on its first visit, and React holds the empty
+    // fallback for about 300 ms, so the arriving screen would miss its own transition.
+    ['expo-router', { asyncRoutes: { web: false } }],
     'expo-font',
     [
       'expo-splash-screen',

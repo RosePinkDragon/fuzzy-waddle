@@ -67,3 +67,17 @@ describe('web page head', () => {
     expect(tags.join('\n')).not.toMatch(/answer|word=|\/c\//i);
   });
 });
+
+// #257: react-native-web's `box-none` wrappers would give a closing screen its taps back.
+describe('the screen being left', () => {
+  it('has a rule that keeps taps out of everything inside it', () => {
+    expect(html).toMatch(/#root \[aria-hidden='true'\] \* \{\s*pointer-events: none !important;/);
+  });
+});
+
+describe('the web bundle (#257)', () => {
+  it('is not split by route, so a first visit has its screen ready to move in', () => {
+    const config = readFileSync(join(ROOT, 'app.config.ts'), 'utf8');
+    expect(config).toContain("['expo-router', { asyncRoutes: { web: false } }]");
+  });
+});
