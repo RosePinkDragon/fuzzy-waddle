@@ -232,6 +232,8 @@ describe('a double tap on a button that opens a board', () => {
     const home = await render(<Home />);
     for (const testID of taps) {
       await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
+      // The sheet holds "Start fresh" for a moment after it opens.
+      if (testID === 'start-fresh') jest.setSystemTime(Date.now() + MOTION.tapGuardMs);
       await press(testID);
     }
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalled());

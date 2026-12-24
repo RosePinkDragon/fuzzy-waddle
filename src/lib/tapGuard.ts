@@ -1,14 +1,14 @@
 /**
- * The one exception to an arriving board taking taps at once (#258, #262): the second tap of a double tap must not
- * spend a life or a power-up on the board its first tap brought up. Whatever opens a board under the finger calls
- * `guardTaps`; the board asks `tapsGuarded` before it acts. Module state, because the two can be on different
- * routes. Plain TypeScript, no React.
+ * The one exception to what arrives taking taps at once (#258, #262): the second tap of a double tap must not spend
+ * a life or a power-up on the board its first tap brought up, or end a run from the home's resume sheet. Whatever
+ * brings one of those up under the finger calls `guardTaps`; the board, and the sheet's "Start fresh", ask
+ * `tapsGuarded` before acting. Module state, because the two can be on different routes. Plain TypeScript, no React.
  */
 import { MOTION } from '@/themes/motion';
 
 let until = 0;
 
-/** The board's letter keys and power-ups ignore taps for the next `MOTION.tapGuardMs`. */
+/** The guarded buttons ignore taps for the next `MOTION.tapGuardMs`. */
 export function guardTaps(): void {
   until = Date.now() + MOTION.tapGuardMs;
 }

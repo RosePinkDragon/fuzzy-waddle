@@ -23,7 +23,7 @@ import { adventure, GAME_NAME, home, unsaved } from '@/copy/strings';
 import { RUN_LIVES_MARKS } from '@/game/config';
 import { subscribeLifecycle } from '@/lib/device';
 import { adventureChip, cardView, promptText, savingOff } from '@/lib/homeView';
-import { guardTaps } from '@/lib/tapGuard';
+import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { chooseSlot, enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
 import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
 import type { RunMode, RunScope, ThemeId } from '@/game/types';
@@ -132,8 +132,11 @@ export default function Home() {
     exclusive(async () => {
       // A link must never reach `newRun`: it asks about a saved run and otherwise just goes in.
       const entry = fromLink ? (chooseSlot(h.card).kind === 'prompt' ? 'prompt' : 'navigate') : await enterSlot(h.scope, h.mode, h.card);
-      if (entry === 'prompt') setPromptSlot({ scope: h.scope, mode: h.mode });
-      else if (entry === 'navigate') go(h);
+      if (entry === 'prompt') {
+        // The sheet comes up under the finger: a double tap must not end the run with "Start fresh" (#262).
+        guardTaps();
+        setPromptSlot({ scope: h.scope, mode: h.mode });
+      } else if (entry === 'navigate') go(h);
       else {
         setPromptSlot(null);
         await refresh();
@@ -247,7 +250,9 @@ export default function Home() {
           busy={busy}
           onClose={closePrompt}
           onResume={() => void resume()}
-          onStartFresh={() => void startFreshRun()}
+          onStartFresh={() => {
+            if (!tapsGuarded()) void startFreshRun();
+          }}
         />
       )}
     </>
