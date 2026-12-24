@@ -52,11 +52,11 @@
     "answer": "NO BALL",
     "difficulty": "easy",
     "chips": [
-      "Umpiring",
+      "Bowling",
       "Extra"
     ],
     "clue": "Bowler ka pair line ke bahar. Agli gend free hit.",
-    "extraClue": "Umpire ka haath seedha bahar.",
+    "extraClue": "Iske ishaare mein ek haath seedha bahar.",
     "status": "draft"
   },
   {
@@ -149,10 +149,10 @@
     "answer": "LBW",
     "difficulty": "easy",
     "chips": [
-      "Umpiring",
+      "Dismissal",
       "Out"
     ],
-    "clue": "Ball pad pe, aur umpire ki ungli upar.",
+    "clue": "Ball pad pe lagi, appeal hui, aur ungli upar.",
     "extraClue": "Leg before ka short form.",
     "status": "draft"
   },
@@ -189,7 +189,7 @@
       "Spin"
     ],
     "clue": "Leg spin jaisi dikhti, par ulti ghoomti.",
-    "extraClue": "Batsman confuse, keeper khush.",
+    "extraClue": "Batsman confuse, bowler khush.",
     "status": "draft"
   },
   {
@@ -245,11 +245,11 @@
     "answer": "STUMPED",
     "difficulty": "medium",
     "chips": [
-      "Wicketkeeping",
+      "Behind stumps",
       "Out"
     ],
-    "clue": "Keeper ne bails udaayi, batsman crease ke bahar.",
-    "extraClue": "Spinner aur keeper ka combo.",
+    "clue": "Glove wale ne bails udaayi, batsman crease ke bahar.",
+    "extraClue": "Spinner ki gend, peeche se phurti, aur batsman gaya.",
     "status": "draft"
   },
   {
@@ -317,10 +317,10 @@
     "answer": "DEAD BALL",
     "difficulty": "hard",
     "chips": [
-      "Umpiring",
+      "Laws",
       "Rule"
     ],
-    "clue": "Umpire bole, is gend ka koi hisaab nahi.",
+    "clue": "Is gend ka koi hisaab nahi, jaise phenki hi na gayi ho.",
     "extraClue": "Na run, na wicket.",
     "status": "draft"
   },
