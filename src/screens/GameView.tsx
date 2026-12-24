@@ -11,6 +11,7 @@ import { ProgressRow } from '@/components/ProgressRow';
 import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Tiles } from '@/components/Tiles';
+import { useViewLeaving } from '@/components/transition';
 import { Txt } from '@/components/Txt';
 import { Notice } from '@/components/Notice';
 import { useBeatMotion, useSceneAnimate } from '@/components/useBeatMotion';
@@ -77,16 +78,17 @@ export function GameView({ theme, run, mode, onPress, onPower, powerEnabled, onB
     return 'open';
   };
 
-  // Physical keyboards (web, tablets with keyboards).
+  // Physical keyboards (web, tablets with keyboards). A board on its way out stops listening.
+  const leaving = useViewLeaving();
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (leaving || Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (/^[a-z]$/i.test(e.key)) onPress(e.key.toUpperCase());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onPress]);
+  }, [onPress, leaving]);
 
   const reached = rungs.reached(run.hits);
   const Scene = theme.scenes.Game;

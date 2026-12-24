@@ -8,6 +8,8 @@ import { ALL_WORDS } from '@/data/words';
 import { ALPHABET, lettersOf } from '@/game/answer';
 import { word } from '@/game/__tests__/helpers';
 import { beginWord, startRun } from '@/game/run';
+import { transitionMs } from '@/lib/transition';
+import { DEFAULT_TRANSITION } from '@/themes/motion';
 import { THEMES } from '@/themes/themes';
 
 import { FlopView } from '../FlopView';
@@ -57,6 +59,8 @@ describe('a lost Tyohar challenge', () => {
     await fireEvent.press(screen.getByTestId(`key-${wrong[4]}`));
     await act(async () => void jest.advanceTimersByTime(flopDelayMs('tyohar')));
     expect(screen.getByTestId('challenge-result')).toBeTruthy();
+    // Past the move into it, when the board and its diyas are gone (#258).
+    await act(async () => void jest.advanceTimersByTime(transitionMs(DEFAULT_TRANSITION)));
     expect([bowls('diya-used'), bowls('diya-locked')]).toEqual([5, 4]);
   });
 });

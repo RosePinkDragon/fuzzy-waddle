@@ -4,7 +4,7 @@
  * built in the same visual language and flagged for design review.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LinkButton, OutlineButton, PrimaryButton } from '@/components/Buttons';
@@ -14,6 +14,7 @@ import { SceneBox } from '@/components/SceneBox';
 import { Screen, useScreenSize } from '@/components/Screen';
 import { Stamp } from '@/components/Stamp';
 import { Tiles } from '@/components/Tiles';
+import { ViewTransition } from '@/components/transition';
 import { Txt } from '@/components/Txt';
 import { GAME_NAME, challenge, challengeMessage } from '@/copy/strings';
 import { challengePool, wordById } from '@/data/words';
@@ -61,8 +62,16 @@ function Challenge({ word, from }: { word: Word; from: string }) {
     share((me) => challengeMessage(word.category, challengeUrl(next.id, me)));
   };
 
-  if (!accepted) {
-    return (
+  const { run } = game;
+  if (!run.current) return null;
+  const done = run.status === 'solved' || (run.status === 'over' && flopReady);
+  const won = run.status === 'solved';
+  // The challenge's steps: each move between two of them is a transition (#258).
+  const step = !accepted ? 'landing' : done ? 'result' : 'game';
+  let content: ReactNode;
+
+  if (step === 'landing') {
+    content = (
       <Screen theme={theme} testID="challenge-landing">
         <Header mark label={GAME_NAME.toUpperCase()} title={copy.name} onBack={home} backLabel={challenge.home} />
         <SceneBox artHeight={200} bg={theme.scene.game.bg} border={theme.scene.game.border} label={theme.scenes.labels.game} backdrop={Backdrop && <Backdrop />} sky={Sky && <Sky />} style={styles.scene}>
@@ -89,14 +98,8 @@ function Challenge({ word, from }: { word: Word; from: string }) {
         </View>
       </Screen>
     );
-  }
-
-  const { run } = game;
-  if (!run.current) return null;
-  const done = run.status === 'solved' || (run.status === 'over' && flopReady);
-
-  if (!done) {
-    return (
+  } else if (step === 'game') {
+    content = (
       <GameView
         theme={theme}
         run={run}
@@ -108,54 +111,62 @@ function Challenge({ word, from }: { word: Word; from: string }) {
         beat={game.beat}
       />
     );
+  } else {
+    const { Win, Lose } = theme.scenes;
+    const facts = sceneFacts(run);
+    content = (
+      <Screen theme={theme} testID="challenge-result">
+        <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
+        <SceneBox
+          artHeight={won ? 200 : 220}
+          bg={won ? theme.scene.win.bg : theme.scene.lose.bg}
+          border={won ? theme.scene.win.border : theme.scene.lose.border}
+          label={won ? theme.scenes.labels.win : (theme.scenes.loseLabelFor?.(facts) ?? theme.scenes.labels.lose)}
+          style={styles.resultScene}
+          overlay={
+            <Stamp
+              text={won ? copy.winStamp : copy.flopStamp}
+              color={won ? colors.winStamp : FLOP_STAMP}
+              bg={colors.bg}
+              size={won ? theme.stamp.winSize : theme.stamp.loseSize}
+              rotate={won ? theme.stamp.winRotate : 6}
+              placement={won ? 'bottom' : theme.stamp.loseAtTop ? 'sky' : 'center'}
+            />
+          }
+        >
+          {won ? <Win /> : <Lose facts={facts} marks={lifeMarks(run.difficulty, run.livesLost)} />}
+        </SceneBox>
+        <View style={styles.word}>
+          <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />
+          <Txt size={13} lh={1.4} color={colors.muted}>
+            {wordFacts(word)}
+          </Txt>
+        </View>
+        <View style={styles.center}>
+          <Txt display size={26} lh={1.2} color={colors.text} align="center">
+            {won ? challenge.solvedTitle : challenge.failedTitle}
+          </Txt>
+          <Txt size={14} lh={1.35} color={colors.muted} align="center">
+            {won ? challenge.solvedLine(from || undefined) : `${displayAnswer(word.answer, word.display)}. ${challenge.failedLine}`}
+          </Txt>
+        </View>
+        <View style={styles.buttons}>
+          <PrimaryButton label={challenge.challengeBack} icon="share" onPress={challengeBack} testID="challenge-back" />
+          <OutlineButton label={challenge.fullRun} onPress={() => router.dismissTo(`/?play=${word.category}`)} testID="full-run" />
+          <LinkButton label={challenge.home} onPress={home} />
+        </View>
+      </Screen>
+    );
   }
 
-  const won = run.status === 'solved';
-  const { Win, Lose } = theme.scenes;
-  const facts = sceneFacts(run);
   return (
-    <Screen theme={theme} testID="challenge-result">
-      <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
-      <SceneBox
-        artHeight={won ? 200 : 220}
-        bg={won ? theme.scene.win.bg : theme.scene.lose.bg}
-        border={won ? theme.scene.win.border : theme.scene.lose.border}
-        label={won ? theme.scenes.labels.win : (theme.scenes.loseLabelFor?.(facts) ?? theme.scenes.labels.lose)}
-        style={styles.resultScene}
-        overlay={
-          <Stamp
-            text={won ? copy.winStamp : copy.flopStamp}
-            color={won ? colors.winStamp : FLOP_STAMP}
-            bg={colors.bg}
-            size={won ? theme.stamp.winSize : theme.stamp.loseSize}
-            rotate={won ? theme.stamp.winRotate : 6}
-            placement={won ? 'bottom' : theme.stamp.loseAtTop ? 'sky' : 'center'}
-          />
-        }
-      >
-        {won ? <Win /> : <Lose facts={facts} marks={lifeMarks(run.difficulty, run.livesLost)} />}
-      </SceneBox>
-      <View style={styles.word}>
-        <Tiles answer={word.answer} shown="all" maxWidth={contentWidth} maxSize={34} aspect={42 / 34} lineGap={6} />
-        <Txt size={13} lh={1.4} color={colors.muted}>
-          {wordFacts(word)}
-        </Txt>
-      </View>
-      <View style={styles.center}>
-        <Txt display size={26} lh={1.2} color={colors.text} align="center">
-          {won ? challenge.solvedTitle : challenge.failedTitle}
-        </Txt>
-        <Txt size={14} lh={1.35} color={colors.muted} align="center">
-          {won ? challenge.solvedLine(from || undefined) : `${displayAnswer(word.answer, word.display)}. ${challenge.failedLine}`}
-        </Txt>
-      </View>
-      <View style={styles.buttons}>
-        <PrimaryButton label={challenge.challengeBack} icon="share" onPress={challengeBack} testID="challenge-back" />
-        <OutlineButton label={challenge.fullRun} onPress={() => router.dismissTo(`/?play=${word.category}`)} testID="full-run" />
-        <LinkButton label={challenge.home} onPress={home} />
-      </View>
+    <>
+      {/* A lost word's picture is the one the fail beat ended on, so the two never show at once. */}
+      <ViewTransition view={step} color={colors.bg} transition={theme.transition} apart={step === 'result' && !won}>
+        {content}
+      </ViewTransition>
       {prompt}
-    </Screen>
+    </>
   );
 }
 

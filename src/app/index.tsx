@@ -23,6 +23,7 @@ import { adventure, GAME_NAME, home, unsaved } from '@/copy/strings';
 import { RUN_LIVES_MARKS } from '@/game/config';
 import { subscribeLifecycle } from '@/lib/device';
 import { adventureChip, cardView, promptText, savingOff } from '@/lib/homeView';
+import { guardTaps } from '@/lib/tapGuard';
 import { chooseSlot, enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
 import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
 import type { RunMode, RunScope, ThemeId } from '@/game/types';
@@ -176,6 +177,12 @@ export default function Home() {
     if (!play) handledPlay.current = null;
   }, [play]);
 
+  const tapAdventure = (h: HomeCard) => {
+    // A double tap's second half lands on the board, where its power-ups are (#258).
+    guardTaps('powerUps');
+    void tap(h);
+  };
+
   const byKey = (scope: string) => cards?.find((c) => c.scope === scope);
   const adv = byKey('adventure');
   const shown = prompt ? promptText(nameOf(prompt), prompt) : null;
@@ -224,7 +231,7 @@ export default function Home() {
           <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>
             {home.adventureHeading}
           </Txt>
-          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => void tap(adv)} />}
+          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => tapAdventure(adv)} />}
           <View style={[styles.spacer, compact && styles.spacerCompact]} />
           <Txt size={12} lh={1.35} color={SHELL.muted} align="center">
             {home.footnote(RUN_LIVES_MARKS)}
