@@ -44,9 +44,17 @@ export async function save(key: string, value: unknown): Promise<void> {
 /** A read that says whether storage answered: `raw` is null only when the key is really absent. */
 export type RawRead = { ok: true; raw: string | null } | { ok: false };
 
+/** Test builds only: holds a read back by the page's own delay, so a slow load can be screenshotted (#113). */
+async function testReadDelay(): Promise<void> {
+  if (process.env.EXPO_PUBLIC_TEST_HOOKS !== '1') return;
+  const ms = (globalThis as Record<string, unknown>).__HANGMAN_READ_DELAY_MS__;
+  if (typeof ms === 'number') await new Promise((done) => setTimeout(done, ms));
+}
+
 /** Like `load`, but tells a missing key apart from a failed read. Parsing is the caller's job. */
 export async function readRaw(key: string): Promise<RawRead> {
   try {
+    await testReadDelay();
     return { ok: true, raw: await AsyncStorage.getItem(PREFIX + key) };
   } catch {
     return { ok: false };
