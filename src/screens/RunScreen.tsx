@@ -8,20 +8,22 @@
  * `key` at `scope:mode` (never the theme) so the controller doesn't remount for each Adventure word.
  */
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { BrowserColor } from '@/components/BrowserColor';
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
-import { TransitionLayers } from '@/components/transition';
+import { TransitionLayers, ViewTransition } from '@/components/transition';
 import { Txt } from '@/components/Txt';
 import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
 import { livesLeft } from '@/game/run';
 import { ladderOf } from '@/game/runSnapshot';
+import type { PowerUpSlot } from '@/game/powerUps';
 import type { RunScope } from '@/game/types';
 import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
 import { useRun } from '@/hooks/useRun';
+import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { themeFor } from '@/themes/themes';
 
 import { FlopView } from './FlopView';
@@ -45,6 +47,24 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   const showFlop = useFlopDelay(run?.status === 'over', category);
 
   const home = () => router.dismissTo('/');
+  // A double tap on "Play Level N" or the Adventure card must not reach the board it brought up (#258).
+  const { press: guess, usePower: spend } = game;
+  const press = useCallback(
+    (letter: string) => {
+      if (!tapsGuarded('keys')) void guess(letter);
+    },
+    [guess],
+  );
+  const power = useCallback(
+    (slot: PowerUpSlot) => {
+      if (!tapsGuarded('powerUps')) void spend(slot);
+    },
+    [spend],
+  );
+  const keepPlaying = () => {
+    guardTaps('keys');
+    void game.keepPlaying();
+  };
 
   // Android back with nothing behind this screen (a cold link into a run) goes home instead of exiting the app.
   // With history it falls through to the stack, and a sheet's own Modal handles back before this does.
@@ -60,80 +80,81 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   // With no word to play there is nothing to open.
   if (game.phase === 'empty') return <Redirect href="/" />;
 
+  // Which view of the run is on screen; each move between two of them is a transition (#258). Null is the bare
+  // background, which the stack's own move carries. Sheets and prompts are modals, so they stay outside it.
+  let view: string | null = null;
+  let content: ReactNode;
+  let sheet: ReactNode = null;
+
   // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
   if (game.phase === 'recoveryPending') {
-    return (
+    content = (
       <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-recovery">
         <BrowserColor color={theme.colors.bg} transition={transition} />
-        <NoticeSheet
-          theme={theme}
-          visible
-          onRequestClose={game.acknowledgeRecovery}
-          title={recovery.title(mode)}
-          icon="warning"
-          testID="recovery-sheet"
-        >
-          <SheetLine text={recovery.body(!!game.recovery?.best)} />
-          <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
-        </NoticeSheet>
       </TransitionLayers>
     );
-  }
-  // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
-  if (game.phase === 'loading' || !run?.current || !doc) {
-    return (
+    sheet = (
+      <NoticeSheet
+        theme={theme}
+        visible
+        onRequestClose={game.acknowledgeRecovery}
+        title={recovery.title(mode)}
+        icon="warning"
+        testID="recovery-sheet"
+      >
+        <SheetLine text={recovery.body(!!game.recovery?.best)} />
+        <ChoiceButton label={recovery.cta} variant="primary" height={52} onPress={game.acknowledgeRecovery} testID="recovery-ok" />
+      </NoticeSheet>
+    );
+  } else if (game.phase === 'loading' || !run?.current || !doc) {
+    // Hold the theme's own background while the saved run loads, so the stack's backdrop never shows through.
+    content = (
       <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-loading">
         <BrowserColor color={theme.colors.bg} transition={transition} />
       </TransitionLayers>
     );
-  }
-
-  if (run.status === 'milestone') {
-    return (
-      <>
-        <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={mode} onKeepPlaying={game.keepPlaying} onBack={home} share={share} />
-        {prompt}
-      </>
+  } else if (run.status === 'milestone') {
+    view = 'milestone';
+    content = (
+      <MilestoneView theme={theme} run={run} rules={doc.rules} runMode={mode} onKeepPlaying={keepPlaying} onBack={home} share={share} />
     );
-  }
-
-  if (run.status === 'over' && showFlop) {
-    return (
-      <>
-        <FlopView
-          theme={theme}
-          run={run}
-          rules={doc.rules}
-          runMode={mode}
-          best={game.best}
-          isNewBest={game.isNewBest}
-          onRestart={game.restart}
-          onGoHome={home}
-          onBack={home}
-          share={share}
-        />
-        {prompt}
-      </>
+  } else if (run.status === 'over' && showFlop) {
+    view = 'flop';
+    content = (
+      <FlopView
+        theme={theme}
+        run={run}
+        rules={doc.rules}
+        runMode={mode}
+        best={game.best}
+        isNewBest={game.isNewBest}
+        onRestart={game.restart}
+        onGoHome={home}
+        onBack={home}
+        share={share}
+      />
     );
-  }
-
-  const migration = game.notice?.migration;
-  const club = ladderOf(doc.rules).reached(run.hits);
-  return (
-    <>
+  } else {
+    // One game view per category: a new Adventure category is a new theme to move into.
+    view = `game:${category}`;
+    content = (
       <GameView
         theme={theme}
         run={run}
         rules={doc.rules}
         runMode={mode}
         mode="run"
-        onPress={game.press}
-        onPower={game.usePower}
+        onPress={press}
+        onPower={power}
         powerEnabled={game.powerEnabled}
         onBack={home}
         saved={game.saved}
         beat={game.beat}
       />
+    );
+    const migration = game.notice?.migration;
+    const club = ladderOf(doc.rules).reached(run.hits);
+    sheet = (
       <NoticeSheet
         theme={theme}
         visible={!!migration}
@@ -156,14 +177,19 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
               </View>
             ))}
         </View>
-        <ChoiceButton
-          label={wordReplaced.cta}
-          variant="primary"
-          height={52}
-          onPress={game.dismissNotice}
-          testID="word-replaced-ok"
-        />
+        <ChoiceButton label={wordReplaced.cta} variant="primary" height={52} onPress={game.dismissNotice} testID="word-replaced-ok" />
       </NoticeSheet>
+    );
+  }
+
+  return (
+    <>
+      {/* The flop's picture is the one the fail beat ended on, so the two never show at once. */}
+      <ViewTransition view={view} color={theme.colors.bg} transition={transition} apart={view === 'flop'}>
+        {content}
+      </ViewTransition>
+      {sheet}
+      {prompt}
     </>
   );
 }

@@ -135,7 +135,8 @@ describe('/play/adventure', () => {
       expect(screen.getByText(`ADVENTURE · ${THEMES[word.category].copy.label}`)).toBeTruthy();
       expect(screen.getByText(`Level ${level}`)).toBeTruthy();
       // Only the theme paints this: the screen wears the word's category, not Filmy or a fixed theme.
-      expect(bgOf(screen.getByTestId('game-screen'))).toBe(THEMES[word.category].colors.bg);
+      // The screen's background layer: the content over it moves on its own (#258).
+      expect(bgOf(screen.getByTestId('game-screen').children[0] as Element)).toBe(THEMES[word.category].colors.bg);
       await solve('adventure', 'adventure');
       await waitFor(
         async () => expect((await stored('adventure', 'adventure')).run.current!.word.id).not.toBe(word.id),
