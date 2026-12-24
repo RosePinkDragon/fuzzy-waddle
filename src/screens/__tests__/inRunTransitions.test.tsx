@@ -1,7 +1,7 @@
 /**
- * #258: the run and challenge screens move between their views, and the two places where a double tap must not
- * reach the board it brought up. The real routes and views run over a real store on an in-memory storage, with
- * the two-word test ladder. The tap guard's edge is set on the fake timers' clock.
+ * #258: the run and challenge screens move between their views. #262: after every button that opens a board under
+ * the finger, a double tap must not reach that board. The real routes and views run over a real store on an
+ * in-memory storage, with the two-word test ladder. The tap guard's edge is set on the fake timers' clock.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
@@ -69,8 +69,8 @@ class FakeStorage implements RawStorage {
 let actions: string[];
 /** Set to hold every save back until it resolves. */
 let held: Promise<void> | undefined;
-function useStore(words: Word[]) {
-  const inner = createRunStore({ storage: new FakeStorage(), rng: seededRng(3), content: scopedContent(words), newRunId: () => 'run-1' });
+function useStore(words: Word[], storage = new FakeStorage()) {
+  const inner = createRunStore({ storage, rng: seededRng(3), content: scopedContent(words), newRunId: () => 'run-1' });
   mockInner = {
     inspect: (s, m) => inner.inspect(s, m),
     open: (s, m) => inner.open(s, m),
@@ -125,6 +125,12 @@ const wrongLetter = async (scope: RunScope = 'safar', mode: RunMode = 'classic')
   const answer = lettersOf((await stored(scope, mode)).run.current!.word.answer);
   return ALPHABET.find((l) => !answer.has(l))!;
 };
+/** A letter the word on screen does not have, not yet tried. */
+async function unusedLetter() {
+  const current = (await stored()).run.current!;
+  const answer = lettersOf(current.word.answer);
+  return ALPHABET.find((l) => !answer.has(l) && !current.wrong.includes(l))!;
+}
 async function open() {
   mockParams = { theme: 'safar' };
   await render(<ClassicRoute />);
@@ -200,30 +206,140 @@ describe('the views of a run', () => {
   });
 });
 
-describe('after "Play Level N"', () => {
-  it(`ignores letter keys for ${MOTION.tapGuardMs}ms, then takes them`, async () => {
-    await toMilestone();
+describe('a double tap on a button that opens a board', () => {
+  const word = ALL_WORDS.find((w) => w.category === 'filmy' && w.difficulty === 'easy')!;
+  const modes = { safar: 'classic', adventure: 'adventure' } as const;
+  type Slot = keyof typeof modes;
+  /** When the tap that opened the board was, and a letter the board's word does not have. */
+  type Opened = { tapped: number; letter: string };
+
+  const onBoard = () => waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+  const inRun = async (tapped: number, scope: Slot = 'safar'): Promise<Opened> => {
+    await onBoard();
+    return { tapped, letter: await wrongLetter(scope, modes[scope]) };
+  };
+  /** Taps a button and notes when. */
+  async function tapAt(testID: string) {
     const tapped = Date.now();
-    await press('keep-playing');
-    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
-    const before = (await stored()).revision;
-    const letter = await wrongLetter();
+    await press(testID);
+    return tapped;
+  }
+  /** Shows the home, taps through `taps`, then mounts the route the last one pushed. `tapped` is the push. */
+  async function fromHome(taps: string[], scope: Slot = 'safar', play?: string) {
+    let tapped = 0;
+    mockRouter.push.mockImplementation(() => void (tapped = Date.now()));
+    mockParams = play ? { play } : {};
+    const home = await render(<Home />);
+    for (const testID of taps) {
+      await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
+      // The sheet holds "Start fresh" for a moment after it opens.
+      if (testID === 'start-fresh') jest.setSystemTime(Date.now() + MOTION.tapGuardMs);
+      await press(testID);
+    }
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalled());
+    await home.unmount();
+    mockParams = { theme: 'safar' };
+    await render(scope === 'adventure' ? <AdventureRoute /> : <ClassicRoute />);
+    return inRun(tapped, scope);
+  }
+  /** A run of Safar saved, and its screen left. */
+  async function saveRun() {
+    await open();
+    await screen.unmount();
+  }
+
+  const buttons: [string, () => Promise<Opened>][] = [
+    ['a Classic card', () => fromHome(['category-safar'])],
+    ['the Adventure card', () => fromHome(['category-adventure'], 'adventure')],
+    [
+      '"Resume"',
+      async () => {
+        await saveRun();
+        return fromHome(['category-safar', 'resume-run']);
+      },
+    ],
+    [
+      '"Start fresh"',
+      async () => {
+        await saveRun();
+        return fromHome(['category-safar', 'start-fresh']);
+      },
+    ],
+    // The challenge result's button only goes home with `?play=`, which goes on into the board by itself.
+    ['"Play a full run"', () => fromHome([], 'safar', 'safar')],
+    [
+      '"Accept challenge"',
+      async () => {
+        mockParams = { wordId: word.id };
+        await render(<ChallengeRoute />);
+        const tapped = await tapAt('accept-challenge');
+        return { tapped, letter: ALPHABET.find((l) => !lettersOf(word.answer).has(l))! };
+      },
+    ],
+    [
+      'the game-over restart',
+      async () => {
+        await open();
+        for (let n = 0; n < 9 && (await stored()).run.status === 'playing'; n += 1) await press(`key-${await unusedLetter()}`);
+        await wait(flopDelayMs('safar'));
+        await settle();
+        return inRun(await tapAt('restart'));
+      },
+    ],
+    [
+      '"Play Level N"',
+      async () => {
+        await toMilestone();
+        return inRun(await tapAt('keep-playing'));
+      },
+    ],
+    [
+      'the recovery notice\'s button',
+      async () => {
+        const storage = new FakeStorage();
+        useStore(mixedBank(['safar']), storage);
+        await saveRun();
+        for (const key of storage.data.keys()) storage.data.set(key, 'not json');
+        controller.resetRecoveryRegistry();
+        await render(<ClassicRoute />);
+        await waitFor(() => expect(screen.getByTestId('recovery-ok')).toBeTruthy());
+        return inRun(await tapAt('recovery-ok'));
+      },
+    ],
+    [
+      'the replaced-word notice\'s button',
+      async () => {
+        const storage = new FakeStorage();
+        useStore(mixedBank(['safar']), storage);
+        await saveRun();
+        const gone = (await stored()).run.current!.word.id;
+        useStore(mixedBank(['safar']).filter((w) => w.id !== gone), storage);
+        await render(<ClassicRoute />);
+        await waitFor(() => expect(screen.getByTestId('word-replaced-ok')).toBeTruthy());
+        return inRun(await tapAt('word-replaced-ok'));
+      },
+    ],
+  ];
+
+  const keyUsed = (letter: string) => !!screen.getByTestId(`key-${letter}`).props.accessibilityState.disabled;
+  /** The extra-clue power-up's label, which counts what is left of it. */
+  const clue = () => screen.getByTestId('powerup-1').props.accessibilityLabel as string;
+
+  it.each(buttons)(`after %s, takes no letter or power-up for ${MOTION.tapGuardMs}ms, then takes both`, async (_, openBoard) => {
+    const { tapped, letter } = await openBoard();
+    const before = clue();
 
     jest.setSystemTime(tapped + MOTION.tapGuardMs - 1);
     await press(`key-${letter}`);
-    expect((await stored()).revision).toBe(before);
+    await press('powerup-1');
+    expect(keyUsed(letter)).toBe(false);
+    expect(clue()).toBe(before);
 
     jest.setSystemTime(tapped + MOTION.tapGuardMs);
     await press(`key-${letter}`);
-    expect((await stored()).run.current!.wrong).toEqual([letter]);
-  });
-
-  it('leaves the power-ups live', async () => {
-    await toMilestone();
-    await press('keep-playing');
-    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
     await press('powerup-1');
-    expect((await stored()).run.current!.cluesRevealed).toBe(1);
+    expect(keyUsed(letter)).toBe(true);
+    expect(clue()).not.toBe(before);
   });
 
   it('draws one next word for a double tap', async () => {
@@ -235,51 +351,8 @@ describe('after "Play Level N"', () => {
     await press('keep-playing');
     await press('keep-playing');
     await act(async () => save());
-    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
+    await onBoard();
     expect(actions).toEqual(['continue']);
-  });
-});
-
-describe('after the Adventure card', () => {
-  async function fromHome(card: 'category-adventure' | 'category-safar') {
-    const home = await render(<Home />);
-    await waitFor(() => expect(screen.getByTestId(card)).toBeTruthy());
-    const tapped = Date.now();
-    await press(card);
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalled());
-    await home.unmount();
-    mockParams = { theme: 'safar' };
-    await render(card === 'category-adventure' ? <AdventureRoute /> : <ClassicRoute />);
-    await waitFor(() => expect(screen.getByTestId('game-screen')).toBeTruthy());
-    return tapped;
-  }
-
-  it('does not let the second tap of a double tap spend a power-up, and takes it after the guard', async () => {
-    const tapped = await fromHome('category-adventure');
-    const doc = () => stored('adventure', 'adventure');
-    const before = (await doc()).run.powerUps;
-
-    jest.setSystemTime(tapped + MOTION.tapGuardMs - 1);
-    await press('powerup-1');
-    expect((await doc()).run.powerUps).toEqual(before);
-    expect((await doc()).run.current!.cluesRevealed).toBe(0);
-
-    jest.setSystemTime(tapped + MOTION.tapGuardMs);
-    await press('powerup-1');
-    expect((await doc()).run.current!.cluesRevealed).toBe(1);
-  });
-
-  it('leaves the letter keys live', async () => {
-    await fromHome('category-adventure');
-    const letter = await wrongLetter('adventure', 'adventure');
-    await press(`key-${letter}`);
-    expect((await stored('adventure', 'adventure')).run.current!.wrong).toEqual([letter]);
-  });
-
-  it('guards nothing after a Classic card', async () => {
-    await fromHome('category-safar');
-    await press('powerup-1');
-    expect((await stored()).run.current!.cluesRevealed).toBe(1);
   });
 });
 

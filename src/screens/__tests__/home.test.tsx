@@ -15,6 +15,7 @@ import * as device from '@/lib/device';
 import type { RunMode, RunScope } from '@/game/types';
 import { createRunStore, type RawStorage, type RunStore } from '@/lib/runStore';
 import { keys, type RawRead } from '@/lib/storage';
+import { MOTION } from '@/themes/motion';
 import { THEME_ORDER, THEMES } from '@/themes/themes';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -129,6 +130,13 @@ async function finish(scope: RunScope, mode: RunMode) {
 
 const tapCard = (id: string) => fireEvent.press(screen.getByTestId(`category-${id}`));
 const newRuns = () => actions.filter((a) => a.endsWith(':newRun'));
+/** A tap on "Start fresh" once the sheet's guard is over (#262). */
+async function pressStartFresh(times = 1) {
+  const button = await screen.findByTestId('start-fresh');
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + MOTION.tapGuardMs);
+  for (let i = 0; i < times; i += 1) await fireEvent.press(button);
+  clock.mockRestore();
+}
 type Element = ReturnType<typeof screen.getByTestId>;
 /** The Modal around the sheet: the element that owns Android back (`onRequestClose`). */
 function modalOf(el: Element): Element {
@@ -409,7 +417,7 @@ describe('the Resume / Start fresh prompt', () => {
     await render(<Home />);
     await screen.findByText(home.runSaved);
     await tapCard('filmy');
-    await fireEvent.press(await screen.findByTestId('start-fresh'));
+    await pressStartFresh();
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/filmy'));
     expect(newRuns()).toEqual(['filmy:classic:newRun']);
     const fresh = await docOf('filmy', 'classic');
@@ -419,13 +427,44 @@ describe('the Resume / Start fresh prompt', () => {
     expect(screen.queryByTestId('resume-sheet')).toBeNull();
   });
 
+  it.each([
+    ['filmy', 'classic'],
+    ['adventure', 'adventure'],
+  ] as const)(`ignores Start fresh for ${MOTION.tapGuardMs}ms after the %s prompt opens, so a double tap keeps the run`, async (scope, mode) => {
+    const saved = await seed(scope, mode, { hits: 1 });
+    actions = [];
+    await render(<Home />);
+    await screen.findByTestId(`category-${scope}`);
+    jest.useFakeTimers({ now: 1_000_000, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      const tapped = Date.now();
+      await tapCard(scope);
+      await screen.findByTestId('resume-sheet');
+      const opened = Date.now();
+
+      jest.setSystemTime(tapped + MOTION.tapGuardMs - 1);
+      await fireEvent.press(screen.getByTestId('start-fresh'));
+      await act(async () => undefined);
+      expect(screen.getByTestId('resume-sheet')).toBeTruthy();
+      expect(newRuns()).toEqual([]);
+      expect((await docOf(scope, mode)).runId).toBe(saved.runId);
+
+      jest.setSystemTime(opened + MOTION.tapGuardMs);
+      await fireEvent.press(screen.getByTestId('start-fresh'));
+      await waitFor(() => expect(mockRouter.push).toHaveBeenCalledTimes(1));
+      expect(newRuns()).toEqual([`${scope}:${mode}:newRun`]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('Start fresh on Adventure starts a new Adventure run at Level 1', async () => {
     await seed('adventure', 'adventure', { hits: 2 });
     actions = [];
     await render(<Home />);
     await screen.findByText(adventure.chipSaved);
     await tapCard('adventure');
-    await fireEvent.press(await screen.findByTestId('start-fresh'));
+    await pressStartFresh();
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/play/adventure'));
     expect(newRuns()).toEqual(['adventure:adventure:newRun']);
     expect((await docOf('adventure', 'adventure')).run.hits).toBe(0);
@@ -437,11 +476,10 @@ describe('the Resume / Start fresh prompt', () => {
     await render(<Home />);
     await screen.findByText(home.runSaved);
     await tapCard('khana');
-    const fresh = await screen.findByTestId('start-fresh');
+    await screen.findByTestId('start-fresh');
     let release!: () => void;
     gate = new Promise((resolve) => (release = resolve));
-    await fireEvent.press(fresh);
-    await fireEvent.press(fresh);
+    await pressStartFresh(2);
     expect(mockRouter.push).not.toHaveBeenCalled();
     release();
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledTimes(1));
@@ -513,7 +551,7 @@ describe('the Resume / Start fresh prompt', () => {
     await tapCard('khana');
     let release!: () => void;
     gate = new Promise((resolve) => (release = resolve));
-    await fireEvent.press(await screen.findByTestId('start-fresh'));
+    await pressStartFresh();
     await fireEvent.press(screen.getByTestId('resume-close'));
     await fireEvent.press(screen.getByTestId('resume-scrim', { includeHiddenElements: true }));
     expect(screen.getByTestId('resume-sheet')).toBeTruthy();
@@ -531,7 +569,7 @@ describe('the Resume / Start fresh prompt', () => {
     const seen = await docOf('khana', 'classic');
     await mockInner.act('khana', 'classic', seen, { type: 'newRun' });
     actions = [];
-    await fireEvent.press(screen.getByTestId('start-fresh'));
+    await pressStartFresh();
     await waitFor(() => expect(screen.queryByTestId('resume-sheet')).toBeNull());
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(newRuns()).toEqual([]);

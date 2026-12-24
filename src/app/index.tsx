@@ -23,7 +23,7 @@ import { adventure, GAME_NAME, home, unsaved } from '@/copy/strings';
 import { RUN_LIVES_MARKS } from '@/game/config';
 import { subscribeLifecycle } from '@/lib/device';
 import { adventureChip, cardView, promptText, savingOff } from '@/lib/homeView';
-import { guardTaps } from '@/lib/tapGuard';
+import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { chooseSlot, enterSlot, inspectHome, startFresh, unavailableHome, type HomeCard } from '@/lib/runController';
 import { isThemeId, THEME_ORDER, THEMES } from '@/themes/themes';
 import type { RunMode, RunScope, ThemeId } from '@/game/types';
@@ -110,6 +110,8 @@ export default function Home() {
     navigated.current = true;
     if (holdTimer.current) clearTimeout(holdTimer.current);
     holdTimer.current = setTimeout(release, HOLD_MS);
+    // Every way from here into a run. A double tap's second half must not land on its board (#258, #262).
+    guardTaps();
     router.push(h.mode === 'adventure' ? '/play/adventure' : `/play/${h.scope}`);
   };
 
@@ -130,8 +132,11 @@ export default function Home() {
     exclusive(async () => {
       // A link must never reach `newRun`: it asks about a saved run and otherwise just goes in.
       const entry = fromLink ? (chooseSlot(h.card).kind === 'prompt' ? 'prompt' : 'navigate') : await enterSlot(h.scope, h.mode, h.card);
-      if (entry === 'prompt') setPromptSlot({ scope: h.scope, mode: h.mode });
-      else if (entry === 'navigate') go(h);
+      if (entry === 'prompt') {
+        // The sheet comes up under the finger: a double tap must not end the run with "Start fresh" (#262).
+        guardTaps();
+        setPromptSlot({ scope: h.scope, mode: h.mode });
+      } else if (entry === 'navigate') go(h);
       else {
         setPromptSlot(null);
         await refresh();
@@ -176,12 +181,6 @@ export default function Home() {
   useEffect(() => {
     if (!play) handledPlay.current = null;
   }, [play]);
-
-  const tapAdventure = (h: HomeCard) => {
-    // A double tap's second half lands on the board, where its power-ups are (#258).
-    guardTaps('powerUps');
-    void tap(h);
-  };
 
   const byKey = (scope: string) => cards?.find((c) => c.scope === scope);
   const adv = byKey('adventure');
@@ -231,7 +230,7 @@ export default function Home() {
           <Txt size={11} weight={800} em={0.14} lh={1.3} color={SHELL.accent} style={styles.heading}>
             {home.adventureHeading}
           </Txt>
-          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => tapAdventure(adv)} />}
+          {adv && <AdventureCard view={cardView(adventure.name, adv)} chip={adventureChip(adv)} compact={compact} disabled={busy} onPress={() => void tap(adv)} />}
           <View style={[styles.spacer, compact && styles.spacerCompact]} />
           <Txt size={12} lh={1.35} color={SHELL.muted} align="center">
             {home.footnote(RUN_LIVES_MARKS)}
@@ -251,7 +250,9 @@ export default function Home() {
           busy={busy}
           onClose={closePrompt}
           onResume={() => void resume()}
-          onStartFresh={() => void startFreshRun()}
+          onStartFresh={() => {
+            if (!tapsGuarded()) void startFreshRun();
+          }}
         />
       )}
     </>
