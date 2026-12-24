@@ -272,7 +272,7 @@
       "City"
     ],
     "clue": "Yoga, rafting aur Lakshman Jhula.",
-    "extraClue": "Ganga kinaare, Haridwar ke paas.",
+    "extraClue": "Uttarakhand mein Ganga kinaare, rafting ke liye mashhoor.",
     "status": "draft"
   },
   {
@@ -381,6 +381,270 @@
     ],
     "clue": "Brahmaputra ka bada nadi dweep.",
     "extraClue": "Satra aur mukhote banane ke liye mashhoor.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-033",
+    "answer": "GOLDEN TEMPLE",
+    "difficulty": "easy",
+    "chips": [
+      "Amritsar",
+      "Punjab"
+    ],
+    "clue": "Amritsar jaao toh is Gurudwara mein matha tekna banta hai.",
+    "extraClue": "Harmandir Sahib, jise Darbar Sahib bhi kehte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-034",
+    "answer": "UDAIPUR",
+    "difficulty": "easy",
+    "chips": [
+      "Rajasthan",
+      "City"
+    ],
+    "clue": "Rajasthan ka jheelon wala shehar.",
+    "extraClue": "Lake Pichola yahin hai. City of Lakes kehte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-035",
+    "answer": "JODHPUR",
+    "difficulty": "easy",
+    "chips": [
+      "Rajasthan",
+      "City"
+    ],
+    "clue": "Rajasthan ka Blue City.",
+    "extraClue": "Purana shehar Mehrangarh Fort ke chaaron taraf basa hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-036",
+    "answer": "NAINITAL",
+    "difficulty": "easy",
+    "chips": [
+      "Uttarakhand",
+      "Hill station"
+    ],
+    "clue": "Uttarakhand ka hill station, chhuttiyon ka favourite.",
+    "extraClue": "Uttarakhand ka High Court isi pahaadi shehar mein hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-037",
+    "answer": "MUSSOORIE",
+    "difficulty": "easy",
+    "chips": [
+      "Uttarakhand",
+      "Hill station"
+    ],
+    "clue": "Uttarakhand ka hill station jise pahaadon ki Rani kehte hain.",
+    "extraClue": "Angrezi mein ise \"Queen of the Hills\" kehte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-038",
+    "answer": "KANYAKUMARI",
+    "difficulty": "easy",
+    "chips": [
+      "Tamil Nadu",
+      "Southern tip"
+    ],
+    "clue": "Mainland India ka sabse dakshini shehar.",
+    "extraClue": "Cape Comorin. Samundar mein saamne Vivekananda Rock Memorial.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-039",
+    "answer": "AYODHYA",
+    "difficulty": "easy",
+    "chips": [
+      "Uttar Pradesh",
+      "City"
+    ],
+    "clue": "Saryu nadi ke kinaare, Ram Mandir wala shehar.",
+    "extraClue": "January 2024 mein yahan Ram Mandir ki pran pratishtha hui.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-040",
+    "answer": "HARIDWAR",
+    "difficulty": "easy",
+    "chips": [
+      "Uttarakhand",
+      "Ganga"
+    ],
+    "clue": "Uttarakhand mein Ganga snaan wala pavitra shehar.",
+    "extraClue": "Har Ki Pauri ghat yahin hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-041",
+    "answer": "VAISHNO DEVI",
+    "difficulty": "easy",
+    "chips": [
+      "Jammu & Kashmir",
+      "Temple"
+    ],
+    "clue": "Jammu-Kashmir mein Mata Rani ka darbar.",
+    "extraClue": "Katra ke paas, Trikuta pahaad par mandir.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-042",
+    "answer": "TIRUPATI",
+    "difficulty": "easy",
+    "chips": [
+      "Andhra Pradesh",
+      "Temple"
+    ],
+    "clue": "Andhra Pradesh mein Balaji ke darshan wala shehar.",
+    "extraClue": "Tirumala ki pahaadiyon par Venkateswara mandir.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-043",
+    "answer": "KEDARNATH",
+    "difficulty": "easy",
+    "chips": [
+      "Uttarakhand",
+      "Char Dham"
+    ],
+    "clue": "Uttarakhand ke pahaadon ka pavitra dhaam.",
+    "extraClue": "Chota Char Dham mein se ek, lagbhag 3,583 metre upar.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-044",
+    "answer": "STATUE OF UNITY",
+    "difficulty": "easy",
+    "chips": [
+      "Gujarat",
+      "Monument"
+    ],
+    "clue": "Gujarat mein Sardar Patel ki vishaal moorti.",
+    "extraClue": "182 metre, Narmada par, duniya ki sabse oonchi moorti.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-045",
+    "answer": "JAISALMER",
+    "difficulty": "medium",
+    "chips": [
+      "Rajasthan",
+      "Desert"
+    ],
+    "clue": "Rajasthan mein Thar registan ka sunehra shehar.",
+    "extraClue": "Ise Golden City kehte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-046",
+    "answer": "GANGTOK",
+    "difficulty": "medium",
+    "chips": [
+      "Sikkim",
+      "City"
+    ],
+    "clue": "Poorvi Himalaya mein 1,650 metre par basa shehar.",
+    "extraClue": "Sikkim ki rajdhani.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-047",
+    "answer": "GULMARG",
+    "difficulty": "medium",
+    "chips": [
+      "Kashmir",
+      "Gondola"
+    ],
+    "clue": "Kashmir mein Gondola ropeway wali mashhoor jagah.",
+    "extraClue": "Naam ka matlab: phoolon ka maidan.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-048",
+    "answer": "MYSORE PALACE",
+    "difficulty": "medium",
+    "chips": [
+      "Karnataka",
+      "Dasara"
+    ],
+    "clue": "Karnataka ki woh shaahi imaarat jiske maidan mein Dasara manta hai.",
+    "extraClue": "Amba Vilas bhi kehte hain. Dasara mein haathiyon ka juloos.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-049",
+    "answer": "LONAVALA",
+    "difficulty": "medium",
+    "chips": [
+      "Maharashtra",
+      "Hill station"
+    ],
+    "clue": "Mumbai aur Pune ke beech ka hill station.",
+    "extraClue": "Yahan ki chikki mashhoor hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-050",
+    "answer": "SHIRDI",
+    "difficulty": "medium",
+    "chips": [
+      "Maharashtra",
+      "Pilgrimage"
+    ],
+    "clue": "Maharashtra ka teerth shehar, Sainagar bhi kehte hain.",
+    "extraClue": "Sai Baba ka ghar maana jaata hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-051",
+    "answer": "ANDAMAN",
+    "difficulty": "medium",
+    "chips": [
+      "Islands",
+      "Union territory"
+    ],
+    "clue": "836 dweep, jinmein se sirf 31 par log rehte hain.",
+    "extraClue": "Nicobar ke saath milkar ek union territory.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-052",
+    "answer": "KAZIRANGA",
+    "difficulty": "medium",
+    "chips": [
+      "Assam",
+      "National park"
+    ],
+    "clue": "Assam ka national park, Brahmaputra ke kinaare.",
+    "extraClue": "Yahan Indian rhino milte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-053",
+    "answer": "LOTUS TEMPLE",
+    "difficulty": "medium",
+    "chips": [
+      "Delhi",
+      "Bahai"
+    ],
+    "clue": "Delhi mein adhkhile phool jaisi Bahai imaarat.",
+    "extraClue": "Bahai House of Worship, 27 sangemarmar wali pankhudiyan.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-054",
+    "answer": "SANCHI STUPA",
+    "difficulty": "hard",
+    "chips": [
+      "Madhya Pradesh",
+      "Monument"
+    ],
+    "clue": "Bhopal ke paas ek purana gumbad wala smarak.",
+    "extraClue": "Samrat Ashoka ne teesri sadi BCE mein banwana shuru kiya.",
     "status": "draft"
   }
 ]

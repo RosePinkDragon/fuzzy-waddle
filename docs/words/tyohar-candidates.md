@@ -1,6 +1,6 @@
 # Tyohar candidate ledger (issue #65, parent #36)
 
-Companion to [tyohar-feasibility.md](tyohar-feasibility.md). Candidates are **outside the playable banks**; nothing here is in `tyohar.json`. Agent research only, no human review yet. Source key: [S] Wikipedia REST summary, [F] MediaWiki plain-text extract (both fetched 2026-11-04). Familiarity (H high, M moderate, L low) is agent judgement for a broad casual Indian audience with no survey; letter burden (low, mid, high) is judged separately from familiarity.
+Companion to [tyohar-feasibility.md](tyohar-feasibility.md). Batch B1 (section A) was added to `tyohar.json` as `draft` in #255; the other candidates are **outside the playable banks**. Agent research only, no human fact review yet. Source key: [S] Wikipedia REST summary, [F] MediaWiki plain-text extract (both fetched 2026-11-04). Familiarity (H high, M moderate, L low) is agent judgement for a broad casual Indian audience with no survey; letter burden (low, mid, high) is judged separately from familiarity.
 
 Checks applied to every candidate answer with a scratch script (real `layoutTiles` and `answerProblem`, thresholds from `wordBank.test.ts`: longest part at most 11 letters, width 366, 3 lines, tile size at least 28): all pass, except the one-word spelling MAHASHIVRATRI (13 letters), which fails the 11-letter rule. No exact answer match in any of the five banks (so no Masala Mix exact collision). "Banned clue tokens" are answer words of 4 or more letters, which the giveaway test forbids in clue, extraClue and chips.
 

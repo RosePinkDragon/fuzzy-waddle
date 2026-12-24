@@ -20,7 +20,7 @@
       "Lights"
     ],
     "clue": "Diye, rangoli, patake, aur safai ka marathon.",
-    "extraClue": "Ram ji Ayodhya laute the.",
+    "extraClue": "Ram ji vanvaas se ghar laute the.",
     "status": "draft"
   },
   {
@@ -269,7 +269,7 @@
     "difficulty": "medium",
     "chips": [
       "March–April",
-      "Ayodhya"
+      "Ram ji"
     ],
     "clue": "Ram ji ka janmdin, Chaitra mahine mein.",
     "extraClue": "Chaitra Navratri ka aakhri din.",
@@ -356,7 +356,7 @@
       "Snaan"
     ],
     "clue": "Karodon log, ek nadi mein dubki.",
-    "extraClue": "Chaar jagah lagta: Prayagraj, Haridwar, Ujjain, Nashik.",
+    "extraClue": "Chaar jagah baari-baari, jinmein Prayagraj, Ujjain, Nashik.",
     "status": "draft"
   },
   {
@@ -381,6 +381,114 @@
     ],
     "clue": "Meghalaya ke Garo log, sau dhol ka festival.",
     "extraClue": "Fasal ke baad Surya devta ko dhanyavaad.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-033",
+    "answer": "DHANTERAS",
+    "difficulty": "easy",
+    "chips": [
+      "Oct–Nov",
+      "Diwali"
+    ],
+    "clue": "Oct-Nov mein, Diwali ka pehla din.",
+    "extraClue": "Nepal mein Tihar ki shuruaat bhi isi din se.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-034",
+    "answer": "MAHA SHIVRATRI",
+    "difficulty": "easy",
+    "chips": [
+      "Feb–March",
+      "Shiv ji"
+    ],
+    "clue": "Feb-March mein aane wala Shiv ji ka bada parv.",
+    "extraClue": "Magha ya Phalguna mahine mein, Shiv bhakton ka khaas din.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-035",
+    "answer": "BAKRID",
+    "difficulty": "easy",
+    "chips": [
+      "Islam",
+      "Lunar date"
+    ],
+    "clue": "Islam ke do sabse bade tyohaaron mein se ek.",
+    "extraClue": "Eid ul Adha, Dhu al-Hijja ki dasveen tareekh ko.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-036",
+    "answer": "BASANT PANCHAMI",
+    "difficulty": "medium",
+    "chips": [
+      "Jan–Feb",
+      "Saraswati Puja"
+    ],
+    "clue": "Jan-Feb mein aata hai, isi din Saraswati Puja hoti hai.",
+    "extraClue": "Magha mahine ke ujale pakh mein aata hai.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-037",
+    "answer": "RATH YATRA",
+    "difficulty": "medium",
+    "chips": [
+      "Puri",
+      "Odisha"
+    ],
+    "clue": "Puri mein Jagannath ji ki badi sawari.",
+    "extraClue": "Jagannath ke saath Balabhadra aur Subhadra bhi nikalte hain.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-038",
+    "answer": "HANUMAN JAYANTI",
+    "difficulty": "medium",
+    "chips": [
+      "Birthday",
+      "Hindu"
+    ],
+    "clue": "Ram ji ke param bhakt ka janmdin.",
+    "extraClue": "Sanjeevani booti laane wale ke janm ki khushi.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-039",
+    "answer": "BUDDHA PURNIMA",
+    "difficulty": "medium",
+    "chips": [
+      "Vesak",
+      "Asia"
+    ],
+    "clue": "Siddhartha Gautama ke janm ka tyohaar.",
+    "extraClue": "Ise Vesak bhi kehte hain, Asia ke kai deshon mein manate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-040",
+    "answer": "GURU PURNIMA",
+    "difficulty": "medium",
+    "chips": [
+      "June–July",
+      "Ved Vyas"
+    ],
+    "clue": "June-July mein aata hai, Ved Vyas ji se juda din.",
+    "extraClue": "India, Nepal aur Bhutan mein Hindu, Sikh, Buddhist manate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-041",
+    "answer": "AKSHAY TRITIYA",
+    "difficulty": "hard",
+    "chips": [
+      "April–May",
+      "Spring"
+    ],
+    "clue": "April-May mein Hindu aur Jain dono ka parv.",
+    "extraClue": "Vaisakh mahine ke ujale pakh mein aata hai.",
     "status": "draft"
   }
 ]

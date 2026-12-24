@@ -752,8 +752,10 @@ describe('runCli', () => {
     // Without the flag the live switches decide.
     expect(json([])).toEqual(json(['--words', 'category']));
     const both = json(['--words', 'both']);
-    expect(both.a).toEqual(schedule);
-    expect(both.b).toEqual(adaptive);
+    // A comparison adds empty club rows to the side that reached fewer clubs; the rest must be the single report.
+    const unpadded = (side: typeof both.a, alone: typeof both.a) => ({ ...side, clubs: side.clubs.slice(0, alone.clubs.length) });
+    expect(unpadded(both.a, schedule)).toEqual(schedule);
+    expect(unpadded(both.b, adaptive)).toEqual(adaptive);
     const text = run([...small, '--difficulty', 'adventure', '--words', 'both']).out;
     expect(text).toContain('then schedule easy from level 1, medium from level 11, hard from level 21');
     expect(text).toContain(
