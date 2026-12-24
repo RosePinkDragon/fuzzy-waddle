@@ -110,7 +110,9 @@ The approved storyboard is `design/source/DefaultTransition.dc.html` (#109, #257
 - **A theme's own:** `Theme.transition` (none yet, #115); the arriving theme's wins. The stack runs every move for the longest one.
 - **Taps:** the arriving screen takes them from its first frame; the one being left takes none. The JS stack also takes no taps on the screen uncovered by a move back while the closing card's progress is above 0.1, so a close jumps below that on its first frame and the curves read time from what is left (`closeEasing`). Not on iOS, where the swipe back needs a linear close: there the uncovered screen is untappable for about 250ms. Read from the stack's source; not checked on a device.
 - **Web page colour** (`BrowserColor.web.tsx`) changes at the swap.
-- **Not moved yet:** the views that change inside one route (game, win, flop, challenge steps) are #258.
+- **Views inside a route** (#258, `ViewTransition`): game, milestone and flop, the challenge's landing, game and result, and an Adventure word of another category (the same category doesn't move). All go forwards. The view left stays mounted under the new one until the move ends, as it was last drawn, deaf to taps, hidden from screen readers and no longer listening to a physical keyboard. A loading or recovery placeholder is nothing to move from, and sheets and prompts sit outside the move.
+- **Into the flop** (and a lost challenge's result) the old content is gone before the new comes in, on the between-themes times, though the colour is the same: fail beats end on the flop picture, so crossing them would show it twice (`apart`).
+- **The exception to instant taps** (`lib/tapGuard`, `MOTION.tapGuardMs`, 280ms, also under reduce motion): after "Play Level N" the letter keys ignore taps, and after the home's Adventure card all four power-ups do, so a double tap spends no life or power-up.
 
 ## Accessibility
 
