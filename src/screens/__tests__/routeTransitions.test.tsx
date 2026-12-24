@@ -29,6 +29,7 @@ jest.mock('@/screens/GameView', () => {
 // Never shown here, and they need Reanimated, which this testing library can't load.
 jest.mock('@/screens/MilestoneView', () => ({ MilestoneView: () => null }));
 jest.mock('@/screens/FlopView', () => ({ FlopView: () => null }));
+jest.mock('@/components/LoadingState', () => ({ LoadingState: () => null }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 // No scene is drawn here; `expo-router/testing-library` can't load them all.
 jest.mock('@/themes/scenes/filmy/FilmyGame', () => ({ FilmyGame: () => null, filmyGameLabel: () => '' }));

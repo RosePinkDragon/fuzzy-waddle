@@ -9,11 +9,12 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { transitionStackOptions } from '@/components/transition';
+import { TransitionLayers, transitionStackOptions, ViewTransition } from '@/components/transition';
 import { FONTS } from '@/components/Txt';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { moveStore } from '@/lib/transition';
+import { COLD_VIEW, leaveColdStart } from '@/lib/coldStart';
+import { moveStore, transitionFor } from '@/lib/transition';
 import { backdropForPath } from '@/themes/themes';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -32,22 +33,30 @@ export default function RootLayout() {
   const reduced = useReduceMotion();
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready]);
-
-  if (!ready) return <View style={{ flex: 1, backgroundColor: backdrop }} />;
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => undefined);
+    // Gone by the time the first screen's background is in.
+    leaveColdStart(transitionFor(undefined, reduced).betweenThemes.swapMs);
+  }, [ready, reduced]);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" />
-      <View style={{ flex: 1, backgroundColor: backdrop }}>
-        {/* The JS stack keeps both screens of a move mounted; `Screen` draws the move (#257). */}
-        <Stack screenOptions={transitionStackOptions(reduced)} screenListeners={{ transitionEnd: moveStore.settle }}>
-          {/* Going home is always a move back, even where there is no home to pop to. */}
-          <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
-        </Stack>
-      </View>
-      <WebAnalytics />
-    </SafeAreaProvider>
+    // The first screen moves in from the cold start (#113). `apart`: a link's theme swaps from Filmy in one frame.
+    <ViewTransition view={ready ? 'app' : COLD_VIEW} color={backdrop} apart>
+      {ready ? (
+        <SafeAreaProvider>
+          <StatusBar style="light" />
+          <View style={{ flex: 1, backgroundColor: backdrop }}>
+            {/* The JS stack keeps both screens of a move mounted; `Screen` draws the move (#257). */}
+            <Stack screenOptions={transitionStackOptions(reduced)} screenListeners={{ transitionEnd: moveStore.settle }}>
+              {/* Going home is always a move back, even where there is no home to pop to. */}
+              <Stack.Screen name="index" options={{ animationTypeForReplace: 'pop' }} />
+            </Stack>
+          </View>
+          <WebAnalytics />
+        </SafeAreaProvider>
+      ) : (
+        <TransitionLayers color={backdrop} testID="cold-start" />
+      )}
+    </ViewTransition>
   );
 }

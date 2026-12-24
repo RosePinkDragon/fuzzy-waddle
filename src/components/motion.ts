@@ -25,6 +25,13 @@ export function stampEntering(reduced: boolean) {
   return reduced ? REDUCED_FADE : STAMP_DROP;
 }
 
+const LOADING_FADE = FadeIn.duration(MOTION.loadingFadeMs).reduceMotion(ReduceMotion.Never);
+
+/** A slow load's loading state: the same short fade with reduce motion on or off. */
+export function loadingEntering() {
+  return LOADING_FADE;
+}
+
 /** Options for a later `withTiming(value, timing(ms))`, with Reanimated's own reduce-motion setting off. */
 export function timing(ms: number) {
   return { duration: ms, reduceMotion: ReduceMotion.Never };

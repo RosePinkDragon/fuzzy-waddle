@@ -330,6 +330,11 @@ export const a11y = {
   startFreshRun: (name: string) => `Start a fresh ${name} run`,
 };
 
+/** Under the hero while something slow loads (#113). For the fan review. */
+export const loading = {
+  run: 'Loading your run',
+};
+
 export const challenge = {
   from: (name: string) => `${name} ne challenge kiya!`,
   anonymous: 'Tujhe challenge mila hai!',

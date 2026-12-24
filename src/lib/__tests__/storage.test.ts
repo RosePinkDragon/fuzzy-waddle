@@ -11,6 +11,35 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
+describe('the test hook that slows a read (#113)', () => {
+  const delay = globalThis as { __HANGMAN_READ_DELAY_MS__?: number };
+  const hooks = process.env.EXPO_PUBLIC_TEST_HOOKS;
+  afterEach(() => {
+    delete delay.__HANGMAN_READ_DELAY_MS__;
+    if (hooks === undefined) delete process.env.EXPO_PUBLIC_TEST_HOOKS;
+    else process.env.EXPO_PUBLIC_TEST_HOOKS = hooks;
+    jest.useRealTimers();
+  });
+
+  /** Whether a read has answered after `ms`. */
+  async function answeredAfter(ms: number): Promise<boolean> {
+    let answered = false;
+    void readRaw('thing').then(() => (answered = true));
+    await jest.advanceTimersByTimeAsync(ms);
+    return answered;
+  }
+
+  it('holds a read back in a test build only', async () => {
+    jest.useFakeTimers();
+    delay.__HANGMAN_READ_DELAY_MS__ = 1000;
+    delete process.env.EXPO_PUBLIC_TEST_HOOKS;
+    expect(await answeredAfter(0)).toBe(true);
+    process.env.EXPO_PUBLIC_TEST_HOOKS = '1';
+    expect(await answeredAfter(999)).toBe(false);
+    await jest.advanceTimersByTimeAsync(1000);
+  });
+});
+
 describe('storage wrapper', () => {
   it('round-trips a value under the versioned prefix', async () => {
     await save('thing', { a: 1 });

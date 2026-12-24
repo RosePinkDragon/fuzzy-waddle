@@ -13,6 +13,18 @@ export const MOTION = Object.freeze({
    * Not motion: reduce motion keeps it.
    */
   tapGuardMs: 280,
+  /**
+   * A saved run that loads in less than `loadingDelayMs` shows only the plain background; a slower one fades the
+   * loading state in over `loadingFadeMs`, which then stays at least `loadingHoldMs`, so it never flickers (#113).
+   * Waits, not motion: reduce motion keeps them.
+   */
+  loadingDelayMs: 300,
+  loadingHoldMs: 300,
+  loadingFadeMs: 150,
+  /** One turn of the loading spinner. */
+  spinnerLoopMs: 1000,
+  /** One flutter of the hero's scarf on the cold-start screen; `public/index.html` writes it out. */
+  scarfLoopMs: 2400,
   /** A revealed answer tile pops in. */
   tilePopMs: 160,
   /** A win or flop stamp drops onto the scene. */

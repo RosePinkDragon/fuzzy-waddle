@@ -12,16 +12,18 @@ import { useCallback, useEffect, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { BrowserColor } from '@/components/BrowserColor';
+import { LoadingState } from '@/components/LoadingState';
 import { ChoiceButton, NoticeSheet, SheetLine } from '@/components/Notice';
 import { TransitionLayers, ViewTransition } from '@/components/transition';
 import { Txt } from '@/components/Txt';
-import { recovery, wordReplaced, type LevelMode } from '@/copy/strings';
+import { loading, recovery, wordReplaced, type LevelMode } from '@/copy/strings';
 import { livesLeft } from '@/game/run';
 import { ladderOf } from '@/game/runSnapshot';
 import type { PowerUpSlot } from '@/game/powerUps';
 import type { RunScope } from '@/game/types';
 import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
+import { useLoadingHold } from '@/hooks/useLoadingHold';
 import { useRun } from '@/hooks/useRun';
 import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { themeFor } from '@/themes/themes';
@@ -34,11 +36,15 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   const router = useRouter();
   const game = useRun(scope, mode);
   const { run, doc } = game;
-  // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads).
-  const category = scope === 'adventure' ? (run?.current?.word.category ?? 'filmy') : scope;
+  // A slow load shows the loading state, which stays its minimum even once the run is there (#113).
+  const slow = useLoadingHold(game.phase === 'loading');
+  const word = slow ? undefined : run?.current?.word;
+  // Adventure has no theme of its own: the screen wears the category of the word on screen (Filmy until one loads,
+  // and as long as the loading state shows, so that it keeps one set of colours).
+  const category = scope === 'adventure' ? (word?.category ?? 'filmy') : scope;
   const theme = themeFor(category);
   // Filmy standing in for an Adventure word not loaded yet must not pass for a match with the screen left.
-  const known = scope !== 'adventure' || !!run?.current;
+  const known = scope !== 'adventure' || !!word;
   // The placeholders are what the move arrives at first, so they carry the theme's own transition too.
   const transition = known ? theme.transition : undefined;
   const { share, prompt } = useChallengeShare(theme);
@@ -86,8 +92,17 @@ export function RunScreen({ scope, mode }: { scope: RunScope; mode: LevelMode })
   let content: ReactNode;
   let sheet: ReactNode = null;
 
-  // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
-  if (game.phase === 'recoveryPending') {
+  if (slow) {
+    // A view of its own, so the run moves in from it as from any other.
+    view = 'loading';
+    content = (
+      <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-loading">
+        <BrowserColor color={theme.colors.bg} transition={transition} />
+        <LoadingState theme={theme} label={loading.run} />
+      </TransitionLayers>
+    );
+  } else if (game.phase === 'recoveryPending') {
+    // Bad data waits for its notice, shown here over the theme's own background. Its button opens the next run.
     content = (
       <TransitionLayers color={theme.colors.bg} known={known} transition={transition} testID="run-recovery">
         <BrowserColor color={theme.colors.bg} transition={transition} />

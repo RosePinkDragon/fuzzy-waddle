@@ -104,7 +104,7 @@ Each category has one file: `src/data/words/filmy.json`, `khana.json`, `safar.js
 1. Add the word bank `src/data/words/<id>.json` and register it in `src/data/words/index.ts`.
 2. Add the ID to `CategoryId` in `src/game/types.ts`.
 3. Add its copy (`themeCopy`) in `src/copy/strings.ts`.
-4. Add its theme entry in `src/themes/themes.ts`: colours, lives-sign style, power-up icons and scenes. For scenes, add the three mockup files to `design/source/`, list them in `scripts/lib/portScenes.js` and run `npm run port-scenes`.
+4. Add its theme entry in `src/themes/themes.ts`: colours, lives-sign style, power-up icons and scenes. For scenes, add the three mockup files to `design/source/`, list them in `scripts/lib/portScenes.js` and run `npm run port-scenes`. Add its background colour to the script in `public/index.html` too, so a play link starts in it.
 5. Add a glyph for the home card in `src/themes/glyphs.tsx`.
 
 No new screens are needed.

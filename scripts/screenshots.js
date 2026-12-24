@@ -10,7 +10,7 @@
  *   npm run screenshots -- --skip-build                   # reuse the last build in dist-test/
  *   npm run screenshots -- --out /tmp/shots               # save somewhere else
  *
- * Screens: home, game, win, flop, challenge, prompt, recovery, unsaved, replaced. Games are the
+ * Screens: home, game, win, flop, challenge, prompt, recovery, unsaved, replaced, cold, loading. Games are the
  * Classic run at /play/<theme>. "home" is the mode-select home in five states, once (not per theme):
  * home-first-visit (nothing played), home (returning: a saved Filmy run, a Khana best, a saved Adventure
  * run), home-resume-prompt (the Resume / Start fresh sheet over the saved Filmy card),
@@ -26,6 +26,9 @@
  * starts from empty storage, because a run is resumed on reload.
  * "prompt" opens the first-share name prompt over the win, flop and challenge
  * result screens (no saved name) and checks the sheet sits inside the viewport.
+ * "cold" is /play/<theme> with the app's JavaScript blocked (<theme>-cold): what the page draws itself, its
+ * loop held at the start. "loading" is the same route with its saved run's read held back (<theme>-loading, and
+ * <theme>-loading-reduced under reduce motion, which has no spinner). Both use their own browser contexts.
  * It builds the web export into dist-test/ with the two test switches from the
  * README: EXPO_PUBLIC_TEST_LADDER=1, so the first milestone comes after two words
  * (progress copy shows that test ladder), and EXPO_PUBLIC_TEST_HOOKS=1, so it can
@@ -45,7 +48,7 @@ const ROOT = path.resolve(__dirname, '..');
 const BUILD = path.join(ROOT, 'dist-test');
 const WIDTH = 390;
 const HEIGHTS = [844, 700];
-const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery', 'unsaved', 'replaced'];
+const SCREENS = ['home', 'game', 'win', 'flop', 'challenge', 'prompt', 'recovery', 'unsaved', 'replaced', 'cold', 'loading'];
 const SETTLE_MS = 700;
 /** Themes whose game art changes with the danger stage, so each stage is shot too. */
 const STAGED_THEMES = ['filmy', 'khana', 'safar', 'cricket', 'tyohar'];
@@ -190,15 +193,15 @@ class Shooter {
     await sleep(SETTLE_MS);
   }
 
-  async shot(name, extra = []) {
+  async shot(name, extra = [], root = '#root', options = {}) {
     const png = path.join(this.opts.out, `${name}-${this.height}.png`);
     const shown = png.startsWith(ROOT + path.sep) ? path.relative(ROOT, png) : png;
     const problems = [
-      ...(await this.page.evaluate(findProblems, '#root')),
+      ...(await this.page.evaluate(findProblems, root)),
       ...(await this.page.evaluate(findScrollers)),
       ...extra,
     ];
-    await this.page.screenshot({ path: png });
+    await this.page.screenshot({ path: png, ...options });
     if (problems.length) this.failed++;
     this.report(problems.length ? 'PROBLEMS' : 'ok', name, shown, problems);
   }
@@ -548,6 +551,56 @@ class Shooter {
   }
 }
 
+/**
+ * The two states that are gone once the app is up: the page before its JavaScript (blocked here), and a
+ * saved run that is slow to read (held back through the test hook).
+ */
+async function runLoading(browser, height, opts, origin, words, want) {
+  let failed = 0;
+  const each = async (contextOptions, prepare, shoot) => {
+    const context = await browser.newContext({ viewport: { width: WIDTH, height }, deviceScaleFactor: 1, ...contextOptions });
+    await prepare(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(WAIT_MS);
+    const shooter = new Shooter(page, height, opts, origin, words);
+    try {
+      for (const theme of opts.themes) await shoot(shooter, theme);
+    } finally {
+      failed += shooter.failed;
+      await context.close();
+    }
+  };
+  if (want.has('cold')) {
+    await each(
+      {},
+      (context) => context.route('**/*.js', (route) => route.abort()),
+      (shooter, theme) =>
+        shooter.attempt(`${theme}-cold`, async () => {
+          await shooter.page.goto(`${origin}/play/${theme}`);
+          await shooter.page.waitForSelector('#cold-start svg');
+          // The scarf's loop is held at its start, so the picture doesn't change from run to run.
+          await shooter.shot(`${theme}-cold`, [], '#cold-start', { animations: 'disabled' });
+        }),
+    );
+  }
+  if (want.has('loading')) {
+    for (const [suffix, reducedMotion] of [['loading', 'no-preference'], ['loading-reduced', 'reduce']]) {
+      await each(
+        { reducedMotion },
+        (context) => context.addInitScript(() => (globalThis.__HANGMAN_READ_DELAY_MS__ = 60000)),
+        (shooter, theme) =>
+          shooter.attempt(`${theme}-${suffix}`, async () => {
+            await shooter.open(`/play/${theme}`, 'loading-state');
+            const spinners = await shooter.page.locator(byTestId('spinner')).count();
+            const expected = reducedMotion === 'reduce' ? 0 : 1;
+            await shooter.shot(`${theme}-${suffix}`, spinners === expected ? [] : [`${spinners} spinners, not ${expected}`]);
+          }),
+      );
+    }
+  }
+  return failed;
+}
+
 /** The unsaved states need storage that throws, so they get their own browser context. */
 async function runUnsaved(browser, height, opts, origin, words, want) {
   const context = await browser.newContext({ viewport: { width: WIDTH, height }, deviceScaleFactor: 1 });
@@ -616,6 +669,7 @@ async function main() {
         failed += shooter.failed;
         await context.close();
       }
+      failed += await runLoading(browser, height, opts, origin, words, want);
       if (want.has('unsaved') || want.has('home')) failed += await runUnsaved(browser, height, opts, origin, words, want);
     }
   } finally {
