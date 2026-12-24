@@ -50,7 +50,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   const { contentWidth } = useScreenSize();
   // A loss holds the game screen briefly; a win shows its result straight away.
   const flopReady = useFlopDelay(game.run.status === 'over', word.category);
-  const home = () => router.replace('/');
+  const home = () => router.dismissTo('/');
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
   const Sky = theme.scenes.Sky;
@@ -151,7 +151,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
       </View>
       <View style={styles.buttons}>
         <PrimaryButton label={challenge.challengeBack} icon="share" onPress={challengeBack} testID="challenge-back" />
-        <OutlineButton label={challenge.fullRun} onPress={() => router.replace(`/?play=${word.category}`)} testID="full-run" />
+        <OutlineButton label={challenge.fullRun} onPress={() => router.dismissTo(`/?play=${word.category}`)} testID="full-run" />
         <LinkButton label={challenge.home} onPress={home} />
       </View>
       {prompt}
@@ -164,7 +164,7 @@ function BadLink() {
   const theme = THEMES.filmy;
   return (
     <Screen theme={theme} testID="challenge-bad-link">
-      <Header mark label={GAME_NAME.toUpperCase()} title={challenge.label} onBack={() => router.replace('/')} backLabel={challenge.home} />
+      <Header mark label={GAME_NAME.toUpperCase()} title={challenge.label} onBack={() => router.dismissTo('/')} backLabel={challenge.home} />
       <View style={styles.badBody}>
         <Txt display size={26} lh={1.2} color={theme.colors.text} align="center">
           {challenge.badLinkTitle}
@@ -174,7 +174,7 @@ function BadLink() {
         </Txt>
       </View>
       <View style={styles.buttons}>
-        <PrimaryButton label={challenge.home} onPress={() => router.replace('/')} />
+        <PrimaryButton label={challenge.home} onPress={() => router.dismissTo('/')} />
       </View>
     </Screen>
   );

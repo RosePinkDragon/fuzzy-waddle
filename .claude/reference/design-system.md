@@ -99,6 +99,19 @@ One person in every theme's danger scenes (`CharacterSheet`; code in `src/themes
 - **Order on screen:** power-ups sit right above the keyboard. On win and flop, the buttons sit at the bottom, and there's one clear main action within thumb reach.
 - **Progress:** shown plainly, so players never do maths ("2 hits to go", not "8/10").
 
+## Screen transitions
+
+The approved storyboard is `design/source/DefaultTransition.dc.html` (#109, #257); its numbers are `DEFAULT_TRANSITION` in `src/themes/motion.ts`.
+
+- **Every screen is two layers** (`TransitionLayers`, which `Screen` uses): the background holds still and changes in one frame, and only the content fades and slides 16px. No route names: a screen knows whether it is the card on top, whether it is focused, and whether the screen it left had the same background colour. A colour not known yet (Adventure loading) counts as different.
+- **Same colour:** old content out 0-160ms, new in 80-280ms (easing out). **Different:** old out 0-120ms, the background swaps at 120ms, new in 120-280ms. Never a background cross-fade.
+- **Back is the mirror:** same timing, sliding the other way. Going home is always back.
+- **Reduce motion:** no slide, 150ms; between colours the swap is at 75ms.
+- **A theme's own:** `Theme.transition` (none yet, #115); the arriving theme's wins. The stack runs every move for the longest one.
+- **Taps:** the arriving screen takes them from its first frame; the one being left takes none. The JS stack also takes no taps on the screen uncovered by a move back while the closing card's progress is above 0.1, so a close jumps below that on its first frame and the curves read time from what is left (`closeEasing`). Not on iOS, where the swipe back needs a linear close: there the uncovered screen is untappable for about 250ms. Read from the stack's source; not checked on a device.
+- **Web page colour** (`BrowserColor.web.tsx`) changes at the swap.
+- **Not moved yet:** the views that change inside one route (game, win, flop, challenge steps) are #258.
+
 ## Accessibility
 
 - **Touch targets:** at least 44px. See the button and header styles in `Buttons.tsx` and `Header.tsx`.

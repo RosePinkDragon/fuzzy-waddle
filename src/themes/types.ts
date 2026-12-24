@@ -8,6 +8,7 @@ import type { ThemeId } from '@/game/types';
 import type { SceneMoment } from '@/hooks/useSceneMoment';
 
 import type { IconName } from './icons';
+import type { ScreenTransition } from './motion';
 
 export interface Pair {
   bg: string;
@@ -141,6 +142,8 @@ export interface Theme {
   flopLineSize?: number;
   powerUpIcons: [IconName, IconName, IconName, IconName];
   scenes: ThemeScenes;
+  /** Its own move between screens (#257), used when this theme's screen is the one arrived at. */
+  transition?: ScreenTransition;
   /** The category chip: how a category is shown on a challenge landing. */
   categoryChip: { bg: string; text: string; border: string };
 }

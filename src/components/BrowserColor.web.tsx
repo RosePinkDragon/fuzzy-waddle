@@ -7,6 +7,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { transitionFor } from '@/lib/transition';
+import type { ScreenTransition } from '@/themes/motion';
 import { backdropForPath } from '@/themes/themes';
 
 /**
@@ -14,25 +17,37 @@ import { backdropForPath } from '@/themes/themes';
  * claims before the old one lets go, and that release must not undo the new colour.
  */
 const claims: { color: string }[] = [];
+/** The colour the page has: at first the template's (`public/index.html`). */
+let painted = backdropForPath(undefined);
+let pending: ReturnType<typeof setTimeout> | undefined;
 
-function paint() {
+/** A new colour waits for the move's swap (#257), so the bars change with the screen, not before it. */
+function paint(delayMs: number) {
+  if (pending) clearTimeout(pending);
+  pending = undefined;
   const color = claims[claims.length - 1]?.color ?? backdropForPath(undefined);
-  document.documentElement.style.backgroundColor = color;
-  document.body.style.backgroundColor = color;
-  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
+  const apply = () => {
+    painted = color;
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
+  };
+  if (color === painted) apply();
+  else pending = setTimeout(apply, delayMs);
 }
 
-export function BrowserColor({ color }: { color: string }): null {
+export function BrowserColor({ color, transition }: { color: string; transition?: ScreenTransition }): null {
+  const delayMs = transitionFor(transition, useReduceMotion()).betweenThemes.swapMs;
   useFocusEffect(
     useCallback(() => {
       const claim = { color };
       claims.push(claim);
-      paint();
+      paint(delayMs);
       return () => {
         claims.splice(claims.indexOf(claim), 1);
-        paint();
+        paint(delayMs);
       };
-    }, [color]),
+    }, [color, delayMs]),
   );
   return null;
 }

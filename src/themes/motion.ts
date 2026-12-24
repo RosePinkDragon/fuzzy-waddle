@@ -219,3 +219,30 @@ export const SAFAR_WIN_LAST_LIFE_BEAT = Object.freeze([
 
 /** The opacity the lives sign fades up from on a relief beat. */
 export const RELIEF_FADE_FROM = 0.3;
+
+/**
+ * A move from one screen to the next (#257, `design/source/DefaultTransition.dc.html`). The backgrounds hold
+ * still and change in one frame; only content fades and slides. Times are ms from the start of the move.
+ * A theme may carry its own (`Theme.transition`); the arriving theme's wins.
+ */
+export interface ScreenTransition {
+  /** How far content slides: a card on top goes right of its place, the one under it left. */
+  slidePx: number;
+  /** Both screens share one background: the old content is gone by `outMs`, the new one comes in between. */
+  sameTheme: { outMs: number; inStartMs: number; inEndMs: number };
+  /** The backgrounds differ: old content out by `swapMs`, the background changes in that frame, then new in. */
+  betweenThemes: { swapMs: number; inEndMs: number };
+}
+
+export const DEFAULT_TRANSITION: ScreenTransition = Object.freeze({
+  slidePx: 16,
+  sameTheme: Object.freeze({ outMs: 160, inStartMs: 80, inEndMs: 280 }),
+  betweenThemes: Object.freeze({ swapMs: 120, inEndMs: 280 }),
+});
+
+/** Under reduce motion, every theme: a short fade and no slide. */
+export const REDUCED_TRANSITION: ScreenTransition = Object.freeze({
+  slidePx: 0,
+  sameTheme: Object.freeze({ outMs: 150, inStartMs: 0, inEndMs: 150 }),
+  betweenThemes: Object.freeze({ swapMs: 75, inEndMs: 150 }),
+});

@@ -6,6 +6,7 @@ import type { Theme } from '@/themes/types';
 
 import { BrowserColor } from './BrowserColor';
 import { ThemeProvider } from './ThemeContext';
+import { TransitionLayers } from './transition';
 
 /** Widest the layout gets (web on desktop shows a phone-width column). */
 export const MAX_WIDTH = 430;
@@ -39,8 +40,8 @@ export function Screen({ theme, children, gap = 12, fixed = true, testID }: Scre
   const insets = useSafeAreaInsets();
   return (
     <ThemeProvider value={theme}>
-      <BrowserColor color={theme.colors.bg} />
-      <View style={[styles.outer, { backgroundColor: theme.colors.bg }]} testID={testID}>
+      <BrowserColor color={theme.colors.bg} transition={theme.transition} />
+      <TransitionLayers color={theme.colors.bg} transition={theme.transition} testID={testID} contentStyle={styles.outer}>
         <View
           style={[
             styles.column,
@@ -54,12 +55,12 @@ export function Screen({ theme, children, gap = 12, fixed = true, testID }: Scre
         >
           {children}
         </View>
-      </View>
+      </TransitionLayers>
     </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  outer: { flex: 1, alignItems: 'center' },
+  outer: { alignItems: 'center' },
   column: { flex: 1, width: '100%', maxWidth: MAX_WIDTH, paddingHorizontal: 12 },
 });
