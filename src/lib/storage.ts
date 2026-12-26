@@ -16,6 +16,8 @@ export const keys = {
   /** The authoritative saved session for one theme + mode (see `runStore`). Only the difficulties have legacy `bag` and `best` keys. */
   run: (scope: RunScope, mode: RunMode) => `run:${scope}:${mode}`,
   playerName: 'playerName',
+  /** The install's random analytics id and the challenge words already reported (see `analytics`). */
+  analytics: 'analytics',
 };
 
 /** Best score for one theme + difficulty: hits and the club reached (crore), if any. */
