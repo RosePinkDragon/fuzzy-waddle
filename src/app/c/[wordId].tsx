@@ -4,7 +4,7 @@
  * built in the same visual language and flagged for design review.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BrowserColor } from '@/components/BrowserColor';
@@ -27,6 +27,7 @@ import type { Word } from '@/game/types';
 import { useChallengeShare } from '@/hooks/useChallengeShare';
 import { useChallenge } from '@/hooks/useChallenge';
 import { useFlopDelay } from '@/hooks/useFlopDelay';
+import { challengeOpened } from '@/lib/analytics';
 import { challengeUrl } from '@/lib/share';
 import { guardTaps, tapsGuarded } from '@/lib/tapGuard';
 import { FLOP_STAMP } from '@/screens/FlopView';
@@ -54,6 +55,8 @@ function Challenge({ word, from }: { word: Word; from: string }) {
   // A loss holds the game screen briefly; a win shows its result straight away.
   const flopReady = useFlopDelay(game.run.status === 'over', word.category);
   const home = () => router.dismissTo('/');
+  // Once per word, however often this mounts: only the category is sent.
+  useEffect(() => challengeOpened(word.id, word.category), [word.id, word.category]);
   const Scene = theme.scenes.Game;
   const Backdrop = theme.scenes.Backdrop;
   const Sky = theme.scenes.Sky;

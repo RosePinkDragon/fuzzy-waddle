@@ -6,12 +6,14 @@ import type { RunMode, RunScope, Word } from '@/game/types';
 import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
 import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
-import { createRunStore, type ActResult, type RawStorage } from '../runStore';
+import { track } from '../analytics';
+import { createRunStore, runStore, type ActResult, type RawStorage } from '../runStore';
 import { keys, type RawRead } from '../storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('../analytics', () => ({ track: jest.fn() }));
 
 // A short ladder: the second word is the first boss round.
 beforeAll(() => {
@@ -1314,5 +1316,64 @@ describe('changed word content', () => {
     const writes = storage.writes.length;
     expect(await makeStore(storage, [], 2).open('filmy', 'easy')).toEqual({ kind: 'empty', best: doc.best });
     expect(storage.writes).toHaveLength(writes);
+  });
+});
+
+describe('telling of saved transitions (#264)', () => {
+  function watched(storage: FakeStorage, onSaved = jest.fn<void, [SlotDoc | null, SlotDoc]>()) {
+    let n = 0;
+    const store = createRunStore({ storage, rng: seededRng(1), content: bankContent(), newRunId: () => `run-${(n += 1)}`, onSaved });
+    return { store, onSaved };
+  }
+
+  it('tells of a new run once and of each saved action, but not of a resume, a stale or an ignored action', async () => {
+    const storage = new FakeStorage();
+    const { store, onSaved } = watched(storage);
+    const doc = docOf(await store.open('filmy', 'easy'));
+    expect(onSaved.mock.calls).toEqual([[null, doc]]);
+
+    await store.open('filmy', 'easy');
+    await watched(storage, onSaved).store.open('filmy', 'easy');
+    await act(store, doc, { type: 'continue' });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+
+    const letter = [...lettersOf(answerOf(doc))][0];
+    const next = docOf(await act(store, doc, { type: 'guess', letter }));
+    expect(onSaved.mock.calls[1]).toEqual([doc, next]);
+    await act(store, doc, { type: 'guess', letter });
+    expect(onSaved).toHaveBeenCalledTimes(2);
+
+    const fresh = docOf(await act(store, next, { type: 'newRun' }));
+    expect(onSaved.mock.calls[2]).toEqual([next, fresh]);
+    expect(fresh.runId).not.toBe(next.runId);
+  });
+
+  it('says nothing of a write that fails, nor of the retry that saves it', async () => {
+    const storage = new FakeStorage();
+    storage.failWrites = true;
+    const { store, onSaved } = watched(storage);
+    const doc = docOf(await store.open('filmy', 'easy'));
+    await act(store, doc, { type: 'power', slot: 0 });
+    storage.failWrites = false;
+    expect((await store.open('filmy', 'easy')).kind).toBe('saved');
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('saves the action even when the listener throws', async () => {
+    const storage = new FakeStorage();
+    const { store } = watched(
+      storage,
+      jest.fn<void, [SlotDoc | null, SlotDoc]>(() => {
+        throw new Error('broken');
+      }),
+    );
+    const doc = docOf(await store.open('filmy', 'easy'));
+    expect((await act(store, doc, { type: 'power', slot: 0 })).kind).toBe('saved');
+    expect(stored(storage).revision).toBe(doc.revision + 1);
+  });
+
+  it('is wired to the sender in the app store', async () => {
+    await runStore.open('khana', 'classic');
+    expect(jest.mocked(track).mock.calls.map(([event]) => event)).toEqual([{ name: 'game_started', facts: { mode: 'classic', category: 'khana' } }]);
   });
 });

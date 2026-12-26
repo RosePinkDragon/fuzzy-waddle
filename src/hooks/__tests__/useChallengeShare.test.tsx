@@ -1,11 +1,12 @@
 import { StyleSheet, Pressable } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/components/ThemeContext';
 import { namePrompt } from '@/copy/strings';
 import type { ThemeId } from '@/game/types';
+import { track } from '@/lib/analytics';
 import { shareText } from '@/lib/share';
-import { save } from '@/lib/storage';
+import { load, save } from '@/lib/storage';
 import { THEMES } from '@/themes/themes';
 
 import { useChallengeShare } from '../useChallengeShare';
@@ -16,6 +17,7 @@ jest.mock('@/lib/storage', () => ({
   save: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/share', () => ({ shareText: jest.fn(() => Promise.resolve('shared')) }));
+jest.mock('@/lib/analytics', () => ({ track: jest.fn() }));
 
 // The first render on a cold cache loads the whole component graph.
 jest.setTimeout(30000);
@@ -105,5 +107,38 @@ describe('submit and cancel', () => {
     expect(shareText).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
     expect(screen.getByTestId('name-prompt')).toBeTruthy();
+  });
+});
+
+describe('reporting a sent challenge (#264)', () => {
+  const sent = (category: ThemeId) => [[{ name: 'challenge_sent', facts: { category } }]];
+
+  it('reports once, with the category only, after sharing from the name prompt', async () => {
+    await openPrompt('khana');
+    await fireEvent.changeText(input(), 'Ravi');
+    await fireEvent.press(shareButton());
+    expect(jest.mocked(track).mock.calls).toEqual(sent('khana'));
+  });
+
+  it.each([
+    ['shared', 1],
+    ['fallback', 1],
+    ['cancelled', 0],
+    ['failed', 0],
+  ] as const)('with a saved name, a share that is %s reports %d', async (result, times) => {
+    jest.mocked(load).mockResolvedValueOnce('Ravi');
+    jest.mocked(shareText).mockResolvedValueOnce(result);
+    await render(<Harness themeId="safar" build={defaultBuild} />);
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('open'));
+    });
+    expect(shareText).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(track).mock.calls).toEqual(times ? sent('safar') : []);
+  });
+
+  it('reports nothing for a cancelled name prompt', async () => {
+    await openPrompt('filmy');
+    await fireEvent.press(screen.getByRole('button', { name: namePrompt.cancel }));
+    expect(track).not.toHaveBeenCalled();
   });
 });
