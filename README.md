@@ -38,6 +38,18 @@ Two build-time switches exist for testing only. Release builds refuse them: a bu
 EXPO_PUBLIC_TEST_LADDER=1 npm run web
 ```
 
+## Anonymous play data
+
+The game sends anonymous play events to PostHog, so we can see what people play, which words are too hard and where they give up.
+
+- **What we collect:** a game started (mode, category); a word finished (mode, word ID, category, difficulty, boss or not, level, won or lost, wrong guesses, help used); a run ended (mode, category, lost or given up, level, solved count); a challenge sent or opened (category only). Each carries a random ID made for the install, not linked to the person.
+- **What we never collect:** names, typed text, challenge links or challenge words.
+- **Kept on the device:** that random ID, and the last 50 challenge words already reported as opened (never sent).
+- **When it sends:** from the live website and from store release builds. Never from development, tests, screenshot builds, Vercel previews, local exports or the EAS `preview` profile.
+- **Setup:** the public `phc_` project key and region are in `src/config/analytics.ts`, with nothing to set in Vercel. An empty key turns it off. Whether PostHog keeps the sender's IP address is a PostHog project setting (**IP data capture**), not something the app controls.
+
+The web build also counts page views with Vercel Analytics, which reports any challenge link as plain `/c`.
+
 ## How the code is laid out
 
 ```

@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/useChallenge', () => ({ useChallenge: () => ({ run: { current: null, status: 'playing' } }) }));
 jest.mock('@/hooks/useChallengeShare', () => ({ useChallengeShare: () => ({ share: jest.fn(), prompt: null }) }));
+jest.mock('@/lib/analytics', () => ({ challengeOpened: jest.fn() }));
 
 jest.setTimeout(30000);
 

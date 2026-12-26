@@ -15,6 +15,7 @@
  * Legacy bag/best keys are read only to seed a difficulty slot that has no document yet; Classic never reads them.
  */
 import { poolFor, wordById } from '@/data/words';
+import { runEvents } from '@/game/playEvents';
 import { defaultRng } from '@/game/rng';
 import {
   betterBest,
@@ -32,6 +33,7 @@ import type { PowerUpEffect } from '@/game/powerUps';
 import type { GuessResult } from '@/game/run';
 import type { RunMode, RunScope } from '@/game/types';
 
+import { track } from './analytics';
 import { keys, readRaw, writeRaw, type RawRead } from './storage';
 
 export interface RawStorage {
@@ -80,6 +82,11 @@ export interface RunStoreOptions {
   rng?: SessionEnv['rng'];
   content?: SessionEnv['content'];
   newRunId?: () => string;
+  /**
+   * Told of a new run and of each action once its write succeeds, never of a resume or a failed write,
+   * so a replayed action can't be told twice. `before` is null when there was no run to act on.
+   */
+  onSaved?: (before: SlotDoc | null, after: SlotDoc) => void;
 }
 
 export interface RunStore {
@@ -135,6 +142,15 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
     newRunId: options.newRunId ?? (() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`),
   };
   const slots = new Map<string, Slot>();
+
+  /** A listener can never break a saved action. */
+  function saved(before: SlotDoc | null, after: SlotDoc): void {
+    try {
+      options.onSaved?.(before, after);
+    } catch {
+      // Ignored: the run is already saved.
+    }
+  }
 
   function slotFor(theme: RunScope, difficulty: RunMode): Slot {
     const id = `${theme}:${difficulty}`;
@@ -306,6 +322,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
         const fresh = startDoc(theme, difficulty, { bag: loaded.bag, best: loaded.best }, env);
         if (!fresh) return { kind: 'empty', best: loaded.best };
         const cause = await commit(slot, theme, difficulty, fresh);
+        if (!cause) saved(null, fresh);
         if (cause) return { kind: 'unsaved', doc: fresh, cause, ...(loaded.recovery ? { recovery: loaded.recovery } : {}) };
         return loaded.recovery
           ? { kind: 'recovered', doc: fresh, reason: loaded.recovery }
@@ -337,6 +354,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
         const reduction = reduce(current, action, env);
         if (reduction.kind !== 'changed') return reduction;
         const cause = await commit(slot, theme, difficulty, reduction.doc);
+        if (!cause) saved(current, reduction.doc);
         const extra = { ...(reduction.guess ? { guess: reduction.guess } : {}), ...(reduction.effect ? { effect: reduction.effect } : {}) };
         return cause ? { kind: 'unsaved', doc: reduction.doc, cause, ...extra } : { kind: 'saved', doc: reduction.doc, ...extra };
       });
@@ -349,7 +367,7 @@ export function createRunStore(options: RunStoreOptions = {}): RunStore {
  * The store the app should use. Every screen must share it: two stores on one storage
  * don't see each other's pending work (the stale re-read in `act` is only a safety net).
  */
-export const runStore: RunStore = createRunStore();
+export const runStore: RunStore = createRunStore({ onSaved: (before, after) => runEvents(before, after).forEach(track) });
 
 function safeJson(raw: string): { ok: true; value: unknown } | { ok: false } {
   try {

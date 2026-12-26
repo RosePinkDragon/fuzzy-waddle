@@ -56,7 +56,9 @@ Platform versions, the helper commands, testing, building and the usual snags. R
 - `EXPO_PUBLIC_TEST_LADDER=1`: short club ladder (`TEST_CLUB_LADDER` in `src/game/config.ts`).
 - `EXPO_PUBLIC_TEST_HOOKS=1`: puts the current answer and run status on `globalThis.__HANGMAN__` (`exposeRunForTests` in `src/lib/device.ts`, used by `useChallenge`; the legacy `useRun` keeps its own copy until #94). It also lets a page hold saved-run reads back by setting `globalThis.__HANGMAN_READ_DELAY_MS__` (`src/lib/storage.ts`, #113).
 
-Release builds refuse both. `app.config.ts` calls `src/lib/releaseGuard.ts`, which fails a build when `RELEASE_BUILD=1` or the EAS profile is `preview` or `production` and either switch is set. `vercel.json`'s build command sets `RELEASE_BUILD=1`, so the deployed web bundle gets the same guard.
+**Play events (#264)** send only when all of these hold (`endpoint()` in `src/lib/analytics.ts`): the key in `src/config/analytics.ts` starts with `phc_`; not `__DEV__` (so never in development or Jest); neither switch above is set; `EXPO_PUBLIC_ANALYTICS_OFF` isn't `1` (`eas.json` sets it on the `preview` profile); and on web the page's origin is `webOrigin`. A native release build made outside EAS sends. To check in a browser, export with a fake key and answer the live host from request interception, with the browser's network otherwise closed: never send a real event from a check.
+
+Release builds refuse both test switches. `app.config.ts` calls `src/lib/releaseGuard.ts`, which fails a build when `RELEASE_BUILD=1` or the EAS profile is `preview` or `production` and either switch is set. `vercel.json`'s build command sets `RELEASE_BUILD=1`, so the deployed web bundle gets the same guard.
 
 ## CI and PR rules
 
