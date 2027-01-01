@@ -65,6 +65,8 @@ describe('summarize, checked against hand-computed values', () => {
     uses: [],
     earned: [0, 0, 0, 0],
     repeats: 0,
+    refund: { given: 0, wasted: 0 },
+    refilled: 0,
     ...over,
   });
   const boss = (club: number, won: boolean, livesLeft: number, stock: number[], bagSize: number) => ({ club, wordIndex: 0, livesLeft, stock, won, bagSize });
@@ -173,6 +175,51 @@ describe('power-ups earned are measured from stock, net of uses', () => {
 
   it('is zero when nothing is rewarded', () => {
     expect(sum({ cap: 25, runs: 5, config: { milestoneReward: { amount: 0 } } }).powerUps.earnedPerRun).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('healing, where runs end and words seen the run before', () => {
+  // Cap 25: words 10 and 20 are boss rounds, so 23 solves are followed by the refund.
+  it('splits the refund into lives given back and lives lost at full, and counts boss refills', () => {
+    const { records } = batch({ player: scriptedPlayer('oneMiss'), cap: 25, runs: 1 });
+    // One miss a word: the refund of 2 gives back 1 and loses 1. Each boss win restores 1.
+    expect(records[0].refund).toEqual({ given: 23, wasted: 23 });
+    expect(records[0].refilled).toBe(2);
+
+    const s = sum({ player: scriptedPlayer('oneMiss'), cap: 25, runs: 4 });
+    expect(s.healing).toEqual({ refundPerRun: 23, wastedPerRun: 23, wastedShare: 0.5, bossWinsPerRun: 2, refilledPerRun: 2 });
+  });
+
+  it('counts the whole refund as wasted for a player who never misses, and nothing with no refund', () => {
+    expect(sum({ cap: 25 }).healing).toMatchObject({ refundPerRun: 0, wastedPerRun: 46, wastedShare: 1, refilledPerRun: 0 });
+    expect(sum({ cap: 25, config: { livesBackOnSolve: 0 } }).healing).toMatchObject({ wastedPerRun: 0, wastedShare: null });
+  });
+
+  it('puts each lost run in the band of the level it was lost on', () => {
+    // One miss a word with no refund on 9 lives: 8 words are solved and the run is lost on level 9.
+    const s = sum({ player: scriptedPlayer('oneMiss'), cap: 25, config: { livesBackOnSolve: 0 } });
+    expect(s.endings.map((e) => [e.band, e.lost])).toEqual([['1-5', 0], ['6-10', 20], ['11-20', 0], ['21-35', 0], ['36-55', 0], ['56+', 0]]);
+    expect(s.endings[1].share).toBe(1);
+    // Runs still alive at the cap are in no band.
+    expect(sum({ cap: 25 }).endings.every((e) => e.lost === 0)).toBe(true);
+  });
+
+  it('reports the share of words the run before also drew', () => {
+    const result = batch({ runs: 3, cap: 2 });
+    result.records.forEach((r, i) => (r.wordIds = [['a', 'b'], ['b', 'c'], ['b', 'c']][i]));
+    // Run 2 repeats 1 of its 2 words, run 3 both: 3 of 4.
+    expect(summarize(result, CTX).seenInPreviousRun).toBe(0.75);
+    expect(sum({ runs: 1 }).seenInPreviousRun).toBeNull();
+  });
+
+  it('prints the new figures and compares them', () => {
+    const s = sum({ player: scriptedPlayer('oneMiss'), cap: 25 });
+    const text = renderText(s);
+    expect(text).toContain('Where runs end');
+    expect(text).toContain('won back by solves: 23.00   wasted at full lives: 23.00 (50.0%)');
+    expect(text).toContain('Words also drawn in the previous run:');
+    expect(metric(s, 'healing.wastedShare')).toBe(0.5);
+    expect(metric(s, 'end.6-10')).toBe(0);
   });
 });
 
@@ -468,6 +515,8 @@ describe('Classic summary, checked against hand-computed values', () => {
     uses: [],
     earned: [0, 0, 0, 0],
     repeats: 0,
+    refund: { given: 0, wasted: 0 },
+    refilled: 0,
   });
   const records: RunRecord[] = [
     // Run A: levels 1-5 easy, 6-8 medium, then a hard word at level 9.
@@ -548,6 +597,8 @@ describe('Adventure summary, checked against hand-computed values', () => {
     uses: [],
     earned: [0, 0, 0, 0],
     repeats: 0,
+    refund: { given: 0, wasted: 0 },
+    refilled: 0,
   });
   // Run A repeats filmy once (1 of its 4 follow-on words) and uses 3 categories; B uses 5 and never repeats; C has one word; D uses 2.
   // B's last two words are put at levels 10 and 11, either side of the first band's end.
