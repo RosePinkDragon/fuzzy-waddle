@@ -646,5 +646,161 @@
     "clue": "Bhopal ke paas ek purana gumbad wala smarak.",
     "extraClue": "Samrat Ashoka ne teesri sadi BCE mein banwana shuru kiya.",
     "status": "draft"
+  },
+  {
+    "id": "safar-055",
+    "answer": "COORG",
+    "difficulty": "medium",
+    "chips": [
+      "Karnataka",
+      "Coffee"
+    ],
+    "clue": "Western Ghats mein Karnataka ki haseen pahaadi jagah.",
+    "extraClue": "Kaveri nadi yahin Talakaveri se nikalti hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-056",
+    "answer": "KODAIKANAL",
+    "difficulty": "medium",
+    "chips": [
+      "Tamil Nadu",
+      "Hill station"
+    ],
+    "clue": "Tamil Nadu ki Palani pahaadiyon mein basa hill station.",
+    "extraClue": "Ise hill stations ki Princess kehte hain, lagbhag 2,225 metre upar.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-057",
+    "answer": "PUDUCHERRY",
+    "difficulty": "medium",
+    "chips": [
+      "Coast",
+      "French past"
+    ],
+    "clue": "Dakshin-poorvi samundar kinaare, French andaaz wala shehar.",
+    "extraClue": "French Quarter ghoomo, paas mein Auroville township hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-058",
+    "answer": "KUMBHALGARH",
+    "difficulty": "hard",
+    "chips": [
+      "Rajasthan",
+      "15th century"
+    ],
+    "clue": "Rajasthan mein 36 km lambi deewar wali mashhoor virasat.",
+    "extraClue": "Maharana Pratap ka janm yahin hua tha.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-059",
+    "answer": "ORCHHA",
+    "difficulty": "hard",
+    "chips": [
+      "Madhya Pradesh",
+      "Town"
+    ],
+    "clue": "Betwa nadi par basa MP ka ek itihaas wala shehar.",
+    "extraClue": "16vi sadi se Bundela Rajputon ki gaddi.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-060",
+    "answer": "BHIMBETKA",
+    "difficulty": "hard",
+    "chips": [
+      "Madhya Pradesh",
+      "UNESCO"
+    ],
+    "clue": "Bhopal ke paas chattanon wale purane thikaane.",
+    "extraClue": "India mein insaani zindagi ke sabse purane nishaan yahan mile hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-061",
+    "answer": "ZIRO",
+    "difficulty": "hard",
+    "chips": [
+      "Arunachal",
+      "Northeast"
+    ],
+    "clue": "Arunachal Pradesh ka shehar jo UNESCO ki tentative list mein hai.",
+    "extraClue": "Apatani samudaay ka ghar.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-062",
+    "answer": "MAWLYNNONG",
+    "difficulty": "hard",
+    "chips": [
+      "Meghalaya",
+      "Village"
+    ],
+    "clue": "Meghalaya ka gaon jo apni safai ke liye mashhoor hai.",
+    "extraClue": "East Khasi Hills mein hai, Asia ka sabse saaf gaon kaha gaya.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-063",
+    "answer": "LOKTAK LAKE",
+    "difficulty": "hard",
+    "chips": [
+      "Manipur",
+      "Northeast"
+    ],
+    "clue": "Manipur mein Northeast ka sabse bada meetha paani.",
+    "extraClue": "Tairte phumdi aur tairta national park yahan ki pehchaan.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-064",
+    "answer": "RANI KI VAV",
+    "difficulty": "hard",
+    "chips": [
+      "Gujarat",
+      "UNESCO"
+    ],
+    "clue": "Gujarat ke Patan mein 11vi sadi ki virasat.",
+    "extraClue": "Udayamati se juda, jise dekhne ke liye neeche utarna padta hai.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-065",
+    "answer": "GOL GUMBAZ",
+    "difficulty": "hard",
+    "chips": [
+      "Karnataka",
+      "Mausoleum"
+    ],
+    "clue": "Bijapur mein kaale basalt se bana mashhoor maqbara.",
+    "extraClue": "Yahan Mohammad Adil Shah dafan hain.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-066",
+    "answer": "PATTADAKAL",
+    "difficulty": "hard",
+    "chips": [
+      "Karnataka",
+      "UNESCO"
+    ],
+    "clue": "North Karnataka mein Hindu aur Jain mandiron ka samooh.",
+    "extraClue": "Malaprabha nadi ke kinaare, saatvi-aathvi sadi ke mandir.",
+    "status": "draft"
+  },
+  {
+    "id": "safar-067",
+    "answer": "MANDU",
+    "difficulty": "hard",
+    "chips": [
+      "Madhya Pradesh",
+      "Fort town"
+    ],
+    "clue": "Dhar zile mein chattaan par basa purana qile wala shehar.",
+    "extraClue": "Indore se kareeb 100 km, apni imaaraton ke liye mashhoor.",
+    "status": "draft"
   }
 ]

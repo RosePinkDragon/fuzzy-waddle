@@ -898,5 +898,185 @@
     "clue": "System ki ghutan, aur thaane mein ek inspector ka andar ka gussa.",
     "extraClue": "Govind Nihalani ki film, Vijay Tendulkar ki patkatha.",
     "status": "draft"
+  },
+  {
+    "id": "filmy-076",
+    "answer": "KARAN ARJUN",
+    "difficulty": "medium",
+    "chips": [
+      "1995",
+      "Action"
+    ],
+    "clue": "Do bhai maare gaye, phir naya janam lekar badla lene laute.",
+    "extraClue": "Rakesh Roshan ki banayi fantasy action drama.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-077",
+    "answer": "SEETA AUR GEETA",
+    "difficulty": "medium",
+    "chips": [
+      "1972",
+      "Comedy"
+    ],
+    "clue": "Janam pe bichhdi judwaa behnein ek doosre ki jagah pahunch gayin.",
+    "extraClue": "Ramesh Sippy ki film, R. D. Burman ka sangeet.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-078",
+    "answer": "AMAR AKBAR ANTHONY",
+    "difficulty": "medium",
+    "chips": [
+      "1977",
+      "Family"
+    ],
+    "clue": "Bachpan mein bichhde teen bhaiyon ki kahani.",
+    "extraClue": "Manmohan Desai ki film: teenon Hindu, Muslim aur Christian gharon mein pale.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-079",
+    "answer": "PADOSAN",
+    "difficulty": "medium",
+    "chips": [
+      "1968",
+      "Comedy"
+    ],
+    "clue": "Sunil Dutt, Saira Banu aur Mehmood wali musical comedy.",
+    "extraClue": "Kishore Kumar bhi saath, R. D. Burman ka sangeet. Bangla film ka remake.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-080",
+    "answer": "HUM DIL DE CHUKE SANAM",
+    "difficulty": "medium",
+    "chips": [
+      "1999",
+      "Romance"
+    ],
+    "clue": "Shaadi ke baad pata chala, biwi kisi aur se pyaar karti hai. Ab?",
+    "extraClue": "Sanjay Leela Bhansali ki film: pati khud biwi ko uske premi se milane chala.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-081",
+    "answer": "VEER ZAARA",
+    "difficulty": "medium",
+    "chips": [
+      "2004",
+      "Romance"
+    ],
+    "clue": "Indian Air Force officer aur ek Pakistani ladki ki prem kahani.",
+    "extraClue": "Yash Chopra ki film: 22 saal baad case ek Pakistani wakeel ke haath aaya.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-082",
+    "answer": "SARFAROSH",
+    "difficulty": "medium",
+    "chips": [
+      "1999",
+      "Thriller"
+    ],
+    "clue": "Ek IPS officer aur sarhad paar ke aatankvaad se takkar.",
+    "extraClue": "John Matthew Matthan ki film, National Award bhi jeeti.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-083",
+    "answer": "KHOSLA KA GHOSLA",
+    "difficulty": "medium",
+    "chips": [
+      "2006",
+      "Comedy"
+    ],
+    "clue": "Builder ne zameen hadap li, middle-class parivar use wapas paane nikla.",
+    "extraClue": "Dibakar Banerjee ki pehli film, Delhi mein set.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-084",
+    "answer": "DUM LAGA KE HAISHA",
+    "difficulty": "medium",
+    "chips": [
+      "2015",
+      "Romance"
+    ],
+    "clue": "Na chaahte hue shaadi karne wali jodi ki romantic comedy.",
+    "extraClue": "Sharat Katariya ki film, Bhumi Pednekar ki pehli film.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-085",
+    "answer": "ENGLISH VINGLISH",
+    "difficulty": "medium",
+    "chips": [
+      "2012",
+      "Language class"
+    ],
+    "clue": "Mithai aur snacks bechne wali mahila ne nayi bhasha seekhne ki thaani.",
+    "extraClue": "Gauri Shinde ki film, jisme Sridevi ek speaking course join karti hai.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-086",
+    "answer": "SPECIAL 26",
+    "difficulty": "medium",
+    "chips": [
+      "2013",
+      "Heist"
+    ],
+    "clue": "Nakli CBI officer ban ke netaon aur businessmen pe raid.",
+    "extraClue": "Neeraj Pandey ki film, 1987 ke Opera House heist se prerit.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-087",
+    "answer": "KAI PO CHE",
+    "difficulty": "hard",
+    "chips": [
+      "2013",
+      "Friendship"
+    ],
+    "clue": "Ahmedabad ke teen doston ki dosti wali kahani.",
+    "extraClue": "Abhishek Kapoor ki film, Chetan Bhagat ke 'The 3 Mistakes of My Life' pe bani.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-088",
+    "answer": "RAAZI",
+    "difficulty": "medium",
+    "chips": [
+      "2018",
+      "Spy"
+    ],
+    "clue": "1971 war se pehle ek Indian jaasoos Pakistani fauji parivar ki bahu bani.",
+    "extraClue": "Meghna Gulzar ki film, lead mein Alia Bhatt.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-089",
+    "answer": "CHHICHHORE",
+    "difficulty": "medium",
+    "chips": [
+      "2019",
+      "College"
+    ],
+    "clue": "College ke purane dost, jinhe sab loser kehte the.",
+    "extraClue": "Nitesh Tiwari ki comedy drama, kahani 1990s aur 2019 mein chalti hai.",
+    "status": "draft"
+  },
+  {
+    "id": "filmy-090",
+    "answer": "12TH FAIL",
+    "difficulty": "medium",
+    "chips": [
+      "2023",
+      "Biopic"
+    ],
+    "clue": "Gareebi se ladkar IPS officer banne wale ki kahani.",
+    "extraClue": "Vidhu Vinod Chopra ki film, ek aadmi ki asli zindagi par.",
+    "status": "draft"
   }
 ]
