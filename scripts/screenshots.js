@@ -517,6 +517,8 @@ class Shooter {
       await this.page.click(byTestId('accept-challenge'));
       await this.page.waitForSelector(byTestId('game-screen'));
       await this.currentAnswer();
+      // The board ignores taps for a moment after Accept (#262).
+      await this.settle();
       await this.solve(word.answer);
       await this.page.waitForSelector(byTestId('challenge-result'));
       await this.settle();
