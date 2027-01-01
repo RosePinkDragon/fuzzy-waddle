@@ -9,6 +9,11 @@ describe('chooseTests', () => {
     expect(chooseTests(changed(...files), DISK)).toEqual({ full: false, files: [...files, ...DISK] });
   });
 
+  it('follows the design files that tests import', () => {
+    const file = 'design/source/KhanaUndoWin.tracks.js';
+    expect(chooseTests(changed(file), DISK)).toEqual({ full: false, files: [file, ...DISK] });
+  });
+
   it('leaves out files that are never imported', () => {
     const files = ['BRIEF.md', 'design/source/FilmyCalm.dc.html', 'public/index.html', 'vercel.json'];
     expect(chooseTests(changed(...files), DISK)).toEqual({ full: false, files: DISK });

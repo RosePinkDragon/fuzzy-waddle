@@ -11,8 +11,8 @@ const RULES = [
   // These change how tests are mocked or picked, wherever they sit.
   ['full', /(^|\/)__mocks__\/|^scripts\/ci-tests\.js$/],
   // Jest follows these through imports.
-  ['related', /^(src|scripts)\/.*\.(ts|tsx|js|jsx|json)$/],
-  // Never imported. A test that reads one from disk runs anyway.
+  ['related', /^(src|scripts|design)\/.*\.(ts|tsx|js|jsx|json)$/],
+  // The rest of these folders is never imported. A test that reads one from disk runs anyway.
   ['skip', /\.md$|^(design|public|\.claude|\.vscode)\//],
   ['skip', /^(LICENSE|vercel\.json|eslint\.config\.js|commitlint\.config\.mjs)$/],
 ];
