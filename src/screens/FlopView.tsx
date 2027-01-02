@@ -67,7 +67,7 @@ export function FlopView({ theme, run, best, isNewBest, onRestart, onGoHome, onB
   const showLevels = runMode === 'adventure';
 
   return (
-    <Screen theme={theme} gap={compact ? 8 : 12} testID="flop-screen">
+    <Screen theme={theme} gap={compact ? 8 : 12} scroll testID="flop-screen">
       <Header
         label={level.headerLabel(runMode, category.label)}
         labelA11y={level.headerLabelA11y(runMode, category.name)}

@@ -79,7 +79,7 @@ The lives sign for a run shows 7 marks, none pre-locked. A challenge plays one w
 - **Answers:** stored in uppercase with one canonical spelling. Spaces, numbers and punctuation are revealed automatically.
 - **Keyboard:** QWERTY with 46px keys. Correct keys turn the accent colour and lock; wrong keys go dim, struck through, and lock. Wrong guesses give a short haptic.
 - **Layout:** power-ups sit right above the keyboard. On win and flop screens, the buttons sit at the bottom.
-- **Screen fit:** everything must fit from 700px to 844px tall without scrolling.
+- **Screen fit:** with normal text, everything must fit from 700px to 844px tall without scrolling. On a shorter screen, or with larger text or zoom, the win, flop and challenge result screens scroll when they don't fit, so every button can be reached. (Owner's decision, 2 January 2027, #275.)
 
 **Theme colours** (exact values are in `design/source/`)
 

@@ -117,7 +117,8 @@ function shortFit(room: { width: number; height: number }, artHeight: number, bo
 }
 
 const styles = StyleSheet.create({
-  room: { flex: 1 },
-  box: { flex: 1, borderRadius: 14, overflow: 'hidden' },
+  // A basis of 0 px, not `flex: 1`'s 0%: in a page that scrolls, web would size the scene to its full art.
+  room: { flex: 1, flexBasis: 0 },
+  box: { flex: 1, flexBasis: 0, borderRadius: 14, overflow: 'hidden' },
   scaled: { position: 'absolute', left: 0, transformOrigin: 'top left' },
 });
