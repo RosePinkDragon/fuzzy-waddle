@@ -850,5 +850,125 @@
     "clue": "Tandoor mein sekhi, maide ki gol roti. Aksar stuffed milti hai.",
     "extraClue": "Maide ka aata, mitti ke matke mein khamir uthta hai.",
     "status": "draft"
+  },
+  {
+    "id": "khana-072",
+    "answer": "KAJU KATLI",
+    "difficulty": "medium",
+    "chips": [
+      "Sweet",
+      "Festive"
+    ],
+    "clue": "Diamond shape ki mithai, upar aksar chaandi ka varq.",
+    "extraClue": "Meve ke paste se banti hai, aam taur par bina doodh ke.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-073",
+    "answer": "SHRIKHAND",
+    "difficulty": "medium",
+    "chips": [
+      "Sweet",
+      "Yogurt-based"
+    ],
+    "clue": "Dahi se bani gaadhi mithai, Gujarati aur Marathi khaane mein mashhoor.",
+    "extraClue": "Paani nikale dahi mein cheeni, kesar aur ilaichi. Aksar puri ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-074",
+    "answer": "PURAN POLI",
+    "difficulty": "medium",
+    "chips": [
+      "Maharashtra",
+      "Sweet"
+    ],
+    "clue": "Maharashtra mein tyohaar par banne wali meethi cheez.",
+    "extraClue": "Andar chana dal aur gud ya cheeni wala chapta pakwaan.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-075",
+    "answer": "SOAN PAPDI",
+    "difficulty": "medium",
+    "chips": [
+      "Sweet",
+      "Gift box"
+    ],
+    "clue": "Tyohaar pe dabbe mein gift hone wali parton wali mithai.",
+    "extraClue": "Besan, aata, ghee aur cheeni se bani, reshedaar aur bhurbhuri.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-076",
+    "answer": "ALOO TIKKI",
+    "difficulty": "medium",
+    "chips": [
+      "Snack",
+      "Chutney"
+    ],
+    "clue": "Garma-garam masaledaar snack, chutney ke saath.",
+    "extraClue": "Matar aur masale isme milte hain, kabhi dahi ya chole ke saath.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-077",
+    "answer": "RASAM",
+    "difficulty": "medium",
+    "chips": [
+      "South India",
+      "Spicy"
+    ],
+    "clue": "South India ka teekha aur patla zaayka.",
+    "extraClue": "Soup jaisi dish, jo aam taur par chawal ke saath parosi jaati hai.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-078",
+    "answer": "MOMOS",
+    "difficulty": "medium",
+    "chips": [
+      "Snack",
+      "Steamed"
+    ],
+    "clue": "Bhaap mein pake bharwan gole, chutney ke saath.",
+    "extraClue": "Nepali aur Tibetan rasoi se, India mein bhi bahut pasand.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-079",
+    "answer": "IMARTI",
+    "difficulty": "medium",
+    "chips": [
+      "Sweet",
+      "Urad dal"
+    ],
+    "clue": "Phool jaise gol design wali, chashni mein doobi mithai.",
+    "extraClue": "Urad ke ghol ko tal kar banti hai. Jaunpur ki mashhoor.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-080",
+    "answer": "PEDA",
+    "difficulty": "medium",
+    "chips": [
+      "Sweet",
+      "Mathura"
+    ],
+    "clue": "Naram, gol mithai jo Mathura se shuru hui.",
+    "extraClue": "Khoya, cheeni aur ilaichi se banti hai.",
+    "status": "draft"
+  },
+  {
+    "id": "khana-081",
+    "answer": "JALJEERA",
+    "difficulty": "medium",
+    "chips": [
+      "Drink",
+      "Chilled"
+    ],
+    "clue": "Garmi mein thanda, chatpata North Indian drink.",
+    "extraClue": "Pudina aur kaale namak wala swaad.",
+    "status": "draft"
   }
 ]

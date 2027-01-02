@@ -490,5 +490,77 @@
     "clue": "April-May mein Hindu aur Jain dono ka parv.",
     "extraClue": "Vaisakh mahine ke ujale pakh mein aata hai.",
     "status": "draft"
+  },
+  {
+    "id": "tyohar-042",
+    "answer": "MAHAVIR JAYANTI",
+    "difficulty": "medium",
+    "chips": [
+      "March–April",
+      "Jain"
+    ],
+    "clue": "March-April mein Jain samaj ka bada parv.",
+    "extraClue": "Jain dharm ke 24ve Tirthankar se juda khaas din.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-043",
+    "answer": "EASTER",
+    "difficulty": "medium",
+    "chips": [
+      "Christian",
+      "Holy Week"
+    ],
+    "clue": "Christian tyohaar, 40 din ke Lent ke baad aata hai.",
+    "extraClue": "Is din Jesus ke dobara jee uthne ki khushi manate hain.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-044",
+    "answer": "VISHU",
+    "difficulty": "hard",
+    "chips": [
+      "Kerala",
+      "April"
+    ],
+    "clue": "Malayali naya saal, 14 ya 15 April ko.",
+    "extraClue": "Din ki pehli nazar shubh cheezon aur sunehre Kani Konna phoolon par.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-045",
+    "answer": "GANGAUR",
+    "difficulty": "hard",
+    "chips": [
+      "March–April",
+      "Rajasthan"
+    ],
+    "clue": "Chaitra mahine mein auraton ka khaas tyohaar, Rajasthan mein dhoom.",
+    "extraClue": "Parvati ji ki pooja, Haryana aur MP ke kuch hisson mein bhi.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-046",
+    "answer": "BATHUKAMMA",
+    "difficulty": "hard",
+    "chips": [
+      "Telangana",
+      "Flowers"
+    ],
+    "clue": "Telangana ka nau din ka phoolon wala tyohaar.",
+    "extraClue": "Mausami phoolon ki parat dar parat sajawat, Devi Gauramma ke liye.",
+    "status": "draft"
+  },
+  {
+    "id": "tyohar-047",
+    "answer": "NUAKHAI",
+    "difficulty": "hard",
+    "chips": [
+      "Western Odisha",
+      "Harvest"
+    ],
+    "clue": "Western Odisha ka fasal wala tyohaar, August-September mein.",
+    "extraClue": "Bhadrapada mein dhaan ki fasal ka swagat.",
+    "status": "draft"
   }
 ]
