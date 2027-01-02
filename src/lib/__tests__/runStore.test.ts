@@ -3,7 +3,7 @@ import { seededRng } from '@/game/rng';
 import { parseDoc, serializeDoc, type SlotDoc } from '@/game/runSnapshot';
 import { isNewBest, type SessionAction } from '@/game/runSession';
 import type { RunMode, RunScope, Word } from '@/game/types';
-import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent } from '@/game/__tests__/helpers';
+import { bankContent, BANK_WORDS, MIXED_WORDS, scopedContent, word } from '@/game/__tests__/helpers';
 import { V1_DOCS } from '@/game/__tests__/v1Fixtures';
 
 import { track } from '../analytics';
@@ -287,7 +287,9 @@ describe('Classic', () => {
 
   it('keeps the bag and settles the best on a New run', async () => {
     const storage = new FakeStorage();
-    const store = makeStore(storage);
+    // Enough easy words that ten are still unused after this short run, so its bag is carried on.
+    const extra = ['ONE', 'TWO', 'SIX', 'TEN'].map((answer) => word(answer));
+    const store = makeStore(storage, [...BANK_WORDS, ...extra]);
     let doc = docOf(await store.open('filmy', 'classic'));
     doc = docOf(await actC(store, await solveC(store, doc), { type: 'continue' }));
     const lost = docOf(await actC(store, doc, { type: 'abandon' }));
@@ -309,15 +311,17 @@ describe('Classic', () => {
     expect(docOf(out).best).toEqual({ hits: 4, club: null });
   });
 
-  it('starts the recovered Classic run from a salvaged bag that still holds 5 easy words', async () => {
+  it('starts the recovered Classic run from a salvaged bag that still holds 10 easy words', async () => {
     const storage = new FakeStorage();
-    const easy = ['don', 'roja', 'sholay', 'dilwale', 'anari'];
+    const easy = BANK_WORDS.filter((w) => w.difficulty === 'easy').map((w) => w.id);
+    expect(easy).toHaveLength(10);
     storage.data.set(classicKey, JSON.stringify({ schema: 2, rulesVersion: 2, mode: 'classic', best: { hits: 4, club: null }, bag: { remaining: easy } }));
     const out = await makeStore(storage).open('filmy', 'classic');
     expect(out).toMatchObject({ kind: 'recovered', reason: 'corrupt' });
     const doc = docOf(out);
     expect(easy).toContain(doc.run.current!.word.id);
-    expect(doc.bag.remaining).toHaveLength(4);
+    // A fresh cycle would have left 13.
+    expect(doc.bag.remaining).toHaveLength(9);
   });
 });
 

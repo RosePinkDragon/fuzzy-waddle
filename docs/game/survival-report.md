@@ -6,7 +6,7 @@
 
 - **Recovery is the big lever.** At 1 back, most casual runs again end by level 10. At 3 back, casual runs go further, but skilled runs get 1.5 to 2 times as long and, in Classic, repeat far more words.
 - **Shorter club gaps barely matter to a casual player.** Gaps of 10 change nothing before level 21. Gaps of 7 leave the median level as it is and add boss rounds.
-- **Classic is the weak spot.** The simulated casual player passes level 10 in 38% of Classic runs and 67% of Adventure runs. Classic's words turn medium at level 6 (Adventure's at 11), and moving medium words to level 11 closes the gap in the simulation (72%). Whether to do that is open.
+- **Classic is the weak spot.** The simulated casual player passes level 10 in 38% of Classic runs and 67% of Adventure runs. Classic's words turn medium at level 6 (Adventure's at 11), and moving medium words to level 11 closes the gap in the simulation (72%). Decided since: done in #278.
 
 **Owner evidence (one player, not a measurement):** about level 5, then about 8, before the easing of #183, #196 and #31; level 16 afterwards. The simulated casual Adventure median went 5, then 9 after #183, 13 after #196 and 14 today (earlier figures as recorded in [game-systems](../../.claude/reference/game-systems.md): 1000 runs, seed 7, the rules and words of the time). The direction and size agree; it does not calibrate the model.
 
@@ -133,10 +133,10 @@ A run in progress keeps its saved rules, so any change reaches new runs only.
 
 Limits: events come only from the live site and release builds; there is no run id (group by player, mode and, for Classic, category, in time order); failed sends are lost; the owner's own play cannot be separated. Use only runs that have a `game_started`, so that older saved rules are left out. Events carry no rules version: compare before and after a change by date and `game_started`.
 
-## Open owner decisions (not decided)
+## Owner decisions
 
-1. **Move Classic to medium from 11 and hard from 21 now, or wait for PostHog?** The evidence is simulated only, but the effect is large and shows in every category. The game designer leans towards now, as its own issue.
-2. **The review date.** Proposed: six weeks after the first live event.
+1. **Move Classic to medium from 11 and hard from 21 now, or wait for PostHog?** Decided (owner, 2 January 2027): now, in #278. The numbers above are from before the change.
+2. **The review date** (open). Proposed: six weeks after the first live event.
 
 ## Still open
 
