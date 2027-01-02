@@ -1,6 +1,7 @@
 # Runs on every pull request and on pushes to main.
 # On a pull request, the "Decide what to run" step skips the steps the changed
-# files can't affect. The job itself always runs and reports as "check", so a
+# files can't affect, and the unit tests run only those related to the change
+# (scripts/ci-tests.js). The job itself always runs and reports as "check", so a
 # required status check never waits for a job that was skipped.
 name: CI
 
@@ -40,6 +41,7 @@ jobs:
           files=$(git diff --name-only --no-renames HEAD^1 HEAD) || full "could not list changed files"
           [ -n "$files" ] || full "no changed files found"
           printf '%s\n' "$files"
+          echo "base=HEAD^1" >> "$GITHUB_OUTPUT"
 
           checks=false
           export=false
@@ -88,7 +90,10 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         if: steps.scope.outputs.checks == 'true'
-        run: npm test -- --ci
+        # The base is set on pull requests only; without it every test runs.
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: node scripts/ci-tests.js --base="$BASE"
       - name: Simulator smoke
         if: steps.scope.outputs.checks == 'true'
         run: |

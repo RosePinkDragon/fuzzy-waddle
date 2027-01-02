@@ -143,6 +143,23 @@ export interface AdventureSummary {
   coverage: CoverageRow[];
 }
 
+/** Where runs end: the runs lost on a level in this band, as a share of all runs. Capped runs are in no band. */
+export interface EndRow {
+  band: string;
+  lost: number;
+  share: number;
+}
+
+export interface Healing {
+  /** Lives per run from the refund after a solved word, and lives per run that refund lost at full lives. */
+  refundPerRun: number;
+  wastedPerRun: number;
+  wastedShare: number | null;
+  /** Boss wins per run, and lives per run they restored. */
+  bossWinsPerRun: number;
+  refilledPerRun: number;
+}
+
 export interface Summary {
   header: Header;
   outcomes: { lost: number; capped: number };
@@ -151,6 +168,10 @@ export interface Summary {
   clubs: ClubRow[];
   powerUps: { earnedPerRun: number[]; usedPerRun: number[]; usedTotal: number[] };
   repeats: { mean: number; max: number };
+  endings: EndRow[];
+  healing: Healing;
+  /** Share of the words drawn (after the first run) that the run before also drew. */
+  seenInPreviousRun: number | null;
   remove: { uses: number; avgRemoved: number | null; shareShort: number | null; asked: number };
   boss: { draws: number; shareSmallBag: number | null; candidates: number };
   /** Present only when a Classic schedule was simulated, so the report for Easy, Medium and Hard is unchanged. */
@@ -185,6 +206,9 @@ function bandsOf(steps: readonly TierStep[]): Band[] {
     return { label: to === Infinity ? `${from}+` : `${from}-${to}`, from, to };
   });
 }
+
+/** Fixed level bands, whatever the ladder, so two ladders compare. */
+const END_BANDS: readonly (readonly [number, number])[] = [[1, 5], [6, 10], [11, 20], [21, 35], [36, 55], [56, Infinity]];
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const ratio = (a: number, b: number) => (b === 0 ? null : r6(a / b));
@@ -392,6 +416,39 @@ function classicSummary(result: BatchResult): ClassicSummary | undefined {
   return { bands: bandRows(records, bands), offSchedule: { draws: off, of, share: ratio(off, of), runs } };
 }
 
+/** The level a lost run ended on is its hits plus one. */
+function endRows(records: readonly RunRecord[]): EndRow[] {
+  return END_BANDS.map(([from, to]) => {
+    const lost = records.filter((r) => r.outcome === 'lost' && r.hits + 1 >= from && r.hits + 1 <= to).length;
+    return { band: to === Infinity ? `${from}+` : `${from}-${to}`, lost, share: r6(lost / records.length) };
+  });
+}
+
+function healing(records: readonly RunRecord[]): Healing {
+  const total = (f: (r: RunRecord) => number) => records.reduce((s, r) => s + f(r), 0);
+  const per = (x: number) => r6(x / records.length);
+  const given = total((r) => r.refund.given);
+  const wasted = total((r) => r.refund.wasted);
+  return {
+    refundPerRun: per(given),
+    wastedPerRun: per(wasted),
+    wastedShare: ratio(wasted, given + wasted),
+    bossWinsPerRun: per(total((r) => r.bosses.filter((b) => b.won).length)),
+    refilledPerRun: per(total((r) => r.refilled)),
+  };
+}
+
+function seenInPreviousRun(records: readonly RunRecord[]): number | null {
+  let seen = 0;
+  let of = 0;
+  records.slice(1).forEach((r, i) => {
+    const before = new Set(records[i].wordIds);
+    of += r.wordIds.length;
+    seen += r.wordIds.filter((id) => before.has(id)).length;
+  });
+  return ratio(seen, of);
+}
+
 export function summarize(result: BatchResult, ctx: ReportContext): Summary {
   const { records, options } = result;
   const n = records.length;
@@ -415,6 +472,9 @@ export function summarize(result: BatchResult, ctx: ReportContext): Summary {
       usedTotal,
     },
     repeats: { mean: r6(records.reduce((s, r) => s + r.repeats, 0) / n), max: maxOf(records.map((r) => r.repeats)) },
+    endings: endRows(records),
+    healing: healing(records),
+    seenInPreviousRun: seenInPreviousRun(records),
     remove: {
       uses: removes.length,
       avgRemoved: mean(removes.map((u) => u.removed ?? 0)),
@@ -474,6 +534,13 @@ export function metrics(s: Summary): Metric[] {
   s.powerUps.usedPerRun.forEach((v, slot) => add(`used${slot}`, `${SLOT_NAMES[slot]} used per run`, 'num', v));
   add('repeats.mean', 'repeats per run (mean)', 'num', s.repeats.mean);
   add('repeats.max', 'repeats per run (max)', 'int', s.repeats.max);
+  for (const e of s.endings) add(`end.${e.band}`, `runs lost on levels ${e.band}`, 'pct', e.share);
+  add('healing.refund', 'lives won back per run', 'num', s.healing.refundPerRun);
+  add('healing.wasted', 'refund lives wasted at full lives per run', 'num', s.healing.wastedPerRun);
+  add('healing.wastedShare', 'share of the refund wasted', 'pct', s.healing.wastedShare);
+  add('healing.bossWins', 'boss wins per run', 'num', s.healing.bossWinsPerRun);
+  add('healing.refilled', 'lives restored by boss wins per run', 'num', s.healing.refilledPerRun);
+  add('repeats.previousRun', 'words also drawn in the previous run', 'pct', s.seenInPreviousRun);
   add('remove.avg', 'letters removed per Remove (average)', 'num', s.remove.avgRemoved);
   add('remove.short', 'Removes that took fewer than asked', 'pct', s.remove.shareShort);
   add('boss.smallBag', 'boss draws from a bag no bigger than bossCandidates', 'pct', s.boss.shareSmallBag);
@@ -597,9 +664,16 @@ export function renderText(s: Summary): string {
   lines.push(`  words at loss p10/p50/p90: ${fmt(s.wordsAtLoss.p10, 'int')}/${fmt(s.wordsAtLoss.p50, 'int')}/${fmt(s.wordsAtLoss.p90, 'int')}`);
   lines.push('', 'Clubs (row N is the stretch that ends in club N; survival = reached / (reached + lost), capped runs excluded)');
   lines.push(...clubTable(s).map((l) => `  ${l}`));
+  lines.push('', 'Where runs end (the level a run was lost on; share of all runs, capped runs in no band)');
+  lines.push(...table([['levels', 'lost', 'share'], ...s.endings.map((e) => [e.band, String(e.lost), fmt(e.share, 'pct')])]).map((l) => `  ${l}`));
+  const h = s.healing;
+  lines.push('', 'Healing per run');
+  lines.push(`  won back by solves: ${fmt(h.refundPerRun, 'num')}   wasted at full lives: ${fmt(h.wastedPerRun, 'num')} (${fmt(h.wastedShare, 'pct')})`);
+  lines.push(`  boss wins: ${fmt(h.bossWinsPerRun, 'num')}   lives they restored: ${fmt(h.refilledPerRun, 'num')}`);
   lines.push('', 'Power-ups per run');
   lines.push(...table([['slot', 'earned', 'used'], ...SLOT_NAMES.map((n, i) => [n, fmt(s.powerUps.earnedPerRun[i], 'num'), fmt(s.powerUps.usedPerRun[i], 'num')])]).map((l) => `  ${l}`));
   lines.push('', `Repeats per run: mean ${fmt(s.repeats.mean, 'num')}, max ${s.repeats.max}`);
+  lines.push(`Words also drawn in the previous run: ${fmt(s.seenInPreviousRun, 'pct')}`);
   lines.push(
     `Remove: ${s.remove.uses} uses, asked for ${s.remove.asked}, average letters removed ${fmt(s.remove.avgRemoved, 'num')}, fewer than asked ${fmt(s.remove.shareShort, 'pct')}`,
   );

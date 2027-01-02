@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   sheet: { width: '100%', maxWidth: 360, borderRadius: 16, borderWidth: 1, padding: 18, gap: 10 },
   input: { height: 46, borderRadius: 10, paddingHorizontal: 12, fontSize: 17 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 },
-  action: { height: 42, paddingHorizontal: 16, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  action: { height: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   primary: { minWidth: 96 },
 });

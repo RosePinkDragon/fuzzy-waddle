@@ -79,6 +79,10 @@ export interface RunRecord {
   earned: number[];
   /** Words that had already been played earlier in the same run. */
   repeats: number;
+  /** Lives the refund after a solved word gave back, and the part of it lost because lives were already full. */
+  refund: { given: number; wasted: number };
+  /** Lives restored by boss wins. */
+  refilled: number;
 }
 
 export interface BatchOptions {
@@ -130,8 +134,11 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
   // An Adventure run carries no bag, as `startDoc` starts it from an empty one.
   let bag = adventure ? emptyBag() : schedule ? startingBag(o.bag, pool.words, schedule) : o.bag;
   let history: WordRecord[] = [];
-  /** Keeps the history the way `reduce` does: one record when an action finishes the word. */
+  const refund = { given: 0, wasted: 0 };
+  let refilled = 0;
+  /** Counts a boss refill, and keeps the history the way `reduce` does: one record when an action finishes the word. */
   const note = (before: RunState, after: RunState) => {
+    if (after.status === 'milestone') refilled += rules.livesLeft(after) - rules.livesLeft(before);
     const record = adventure ? rules.recordOf(before, after) : null;
     if (adventure && record) history = noteCompleted({ history }, record, adventure.keep).history;
   };
@@ -216,7 +223,15 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
       earned[slot] += count - stockBefore[slot] + usedHere;
     });
     if (boss && run.status !== 'over') boss.won = true;
-    if (run.status === 'solved' || run.status === 'milestone') run = rules.continueRun(run);
+    if (run.status === 'solved' || run.status === 'milestone') {
+      const next = rules.continueRun(run);
+      if (run.status === 'solved') {
+        const given = rules.livesLeft(next) - rules.livesLeft(run);
+        refund.given += given;
+        refund.wasted += rules.config.livesBackOnSolve - given;
+      }
+      run = next;
+    }
   }
 
   const record: RunRecord = {
@@ -235,6 +250,8 @@ export function simulateRun(o: RunOptions): { record: RunRecord; bag: BagState }
     uses,
     earned,
     repeats,
+    refund,
+    refilled,
   };
   return { record, bag };
 }
