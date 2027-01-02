@@ -519,12 +519,12 @@ describe('Classic summary, checked against hand-computed values', () => {
     refilled: 0,
   });
   const records: RunRecord[] = [
-    // Run A: levels 1-5 easy, 6-8 medium, then a hard word at level 9.
-    rec([E, E, E, E, E, M, M, M, H]),
-    // Run B: a medium word at level 2 and a hard word at level 5 are off the schedule (the easy words at levels 6-7 are too, but past level 5).
-    rec([E, M, E, E, H, E, E]),
-    // Run C reaches level 17: the hard word at level 4 is a boss (index 3), so it is not off the schedule.
-    rec([E, E, E, H, E, ...Array(10).fill(M), H, E], [3]),
+    // Run A: levels 1-10 easy, 11-13 medium, then a hard word at level 14.
+    rec([...Array(10).fill(E), M, M, M, H]),
+    // Run B: a medium word at level 2 and a hard word at level 5 are off the schedule (the easy words at levels 11-12 are too, but past level 10).
+    rec([E, M, E, E, H, E, E, E, E, E, E, E]),
+    // Run C reaches level 22: the hard word at level 4 is a boss (index 3), so it is not off the schedule.
+    rec([E, E, E, H, E, E, E, E, E, E, ...Array(10).fill(M), H, E], [3]),
   ];
   const result: BatchResult = {
     options: { ...batch().options, runs: 3, difficulty: 'medium', schedule: CLASSIC_RULES.schedule },
@@ -534,38 +534,38 @@ describe('Classic summary, checked against hand-computed values', () => {
 
   it('counts the words drawn from each tier by level band', () => {
     expect(s.classic!.bands.map((b) => [b.band, b.draws, b.counts])).toEqual([
-      ['1-5', 15, { easy: 12, medium: 1, hard: 2 }],
-      ['6-15', 16, { easy: 2, medium: 13, hard: 1 }],
-      ['16+', 2, { easy: 1, medium: 0, hard: 1 }],
+      ['1-10', 30, { easy: 27, medium: 1, hard: 2 }],
+      ['11-20', 16, { easy: 2, medium: 13, hard: 1 }],
+      ['21+', 2, { easy: 1, medium: 0, hard: 1 }],
     ]);
   });
 
   it('gives each band its shares of the draws, and null for a band nobody reached', () => {
-    expect(s.classic!.bands[0].shares).toEqual({ easy: 0.8, medium: 0.066667, hard: 0.133333 });
+    expect(s.classic!.bands[0].shares).toEqual({ easy: 0.9, medium: 0.033333, hard: 0.066667 });
     const none = summarize({ ...result, records: [rec([E, E])] }, CTX).classic!.bands[2];
-    expect(none).toEqual({ band: '16+', draws: 0, counts: { easy: 0, medium: 0, hard: 0 }, shares: { easy: null, medium: null, hard: null } });
+    expect(none).toEqual({ band: '21+', draws: 0, counts: { easy: 0, medium: 0, hard: 0 }, shares: { easy: null, medium: null, hard: null } });
   });
 
-  it('counts off-schedule draws in levels 1-5 only, leaving boss words out', () => {
-    // Run B: level 2 medium and level 5 hard. Run C: level 5 is easy; the hard word at level 4 is a boss. Run A: none.
-    expect(s.classic!.offSchedule).toEqual({ draws: 2, of: 14, share: 0.142857, runs: 1 });
+  it('counts off-schedule draws in levels 1-10 only, leaving boss words out', () => {
+    // Run B: level 2 medium and level 5 hard. Run C: the hard word at level 4 is a boss, so 9 of its 10 count. Run A: none.
+    expect(s.classic!.offSchedule).toEqual({ draws: 2, of: 29, share: 0.068966, runs: 1 });
   });
 
   it('shows the header as classic and adds the band metrics', () => {
     expect(s.header.difficulty).toBe('classic');
     const keys = metrics(s).map((m) => m.key);
-    expect(keys).toContain('classic.1-5.easy');
+    expect(keys).toContain('classic.1-10.easy');
     expect(keys).toContain('classic.offSchedule');
-    expect(metrics(s).find((m) => m.key === 'classic.offSchedule')!.value).toBe(0.142857);
+    expect(metrics(s).find((m) => m.key === 'classic.offSchedule')!.value).toBe(0.068966);
   });
 
   it('prints the band table and off-schedule line in text and the same numbers in JSON', () => {
     const text = renderText(s);
     expect(text).toContain('Classic tier mix by level band');
-    expect(text).toMatch(/1-5\s+15\s+80\.0%\s+6\.7%\s+13\.3%/);
-    expect(text).toContain('Levels 1-5 off the schedule: 2 of 14 draws (14.3%), in 1 runs');
+    expect(text).toMatch(/1-10\s+30\s+90\.0%\s+3\.3%\s+6\.7%/);
+    expect(text).toContain('Levels 1-10 off the schedule: 2 of 29 draws (6.9%), in 1 runs');
     expect(text).toContain('Difficulty: classic');
-    expect(JSON.parse(renderJson(s)).classic.offSchedule).toEqual({ draws: 2, of: 14, share: 0.142857, runs: 1 });
+    expect(JSON.parse(renderJson(s)).classic.offSchedule).toEqual({ draws: 2, of: 29, share: 0.068966, runs: 1 });
   });
 
   it('adds nothing for Easy, Medium and Hard', () => {
@@ -743,7 +743,7 @@ describe('runCli', () => {
       expect(r.code).toBe(0);
       const json = JSON.parse(r.out);
       expect(json.header).toMatchObject({ theme, difficulty: 'classic' });
-      expect(json.classic.bands.map((b: { band: string }) => b.band)).toEqual(['1-5', '6-15', '16+']);
+      expect(json.classic.bands.map((b: { band: string }) => b.band)).toEqual(['1-10', '11-20', '21+']);
       expect(json.header.pool.size).toBe(poolFor(theme as 'filmy', 'easy', ['easy', 'medium', 'hard']).length);
     }
     const text = run([...small, '--difficulty', 'classic']);
@@ -823,7 +823,7 @@ describe('runCli', () => {
   it('records the rules tier and the schedule a Classic report ran', () => {
     const json = JSON.parse(run([...small, '--difficulty', 'classic', '--json']).out);
     expect(json.header.classic).toEqual({ rules: CLASSIC_RULES.rules, schedule: CLASSIC_RULES.schedule });
-    expect(run([...small, '--difficulty', 'classic']).out).toContain('Classic: plays medium rules; schedule easy from level 1, medium from level 6, hard from level 16');
+    expect(run([...small, '--difficulty', 'classic']).out).toContain('Classic: plays medium rules; schedule easy from level 1, medium from level 11, hard from level 21');
     expect(JSON.parse(run([...small, '--difficulty', 'medium', '--json']).out).header.classic).toBeUndefined();
   });
 

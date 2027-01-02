@@ -557,24 +557,25 @@ describe('Classic', () => {
     expect(CLASSIC_RULES.rules).toBe('medium');
   });
 
-  it('draws easy words for levels 1-5, medium for 6-15 and hard from 16, with no repeat', () => {
-    const env = testEnv(5, tiered(6, 10, 6));
-    const { words, doc } = play(classic(env), 21, env);
-    expect(tiers(words)).toEqual([...Array(5).fill('easy'), ...Array(10).fill('medium'), ...Array(6).fill('hard')]);
-    expect(new Set(ids(words)).size).toBe(21);
-    expect(doc.run.hits).toBe(20);
+  it('draws easy words for levels 1-10, medium for 11-20 and hard from 21, with no repeat', () => {
+    const env = testEnv(5, tiered(11, 10, 6));
+    const { words, doc } = play(classic(env), 26, env);
+    expect(tiers(words)).toEqual([...Array(10).fill('easy'), ...Array(10).fill('medium'), ...Array(6).fill('hard')]);
+    expect(new Set(ids(words)).size).toBe(26);
+    expect(doc.run.hits).toBe(25);
   });
 
   it('falls back to the nearest tier once a tier is used up, and repeats nothing until the pool is used', () => {
-    const env = testEnv(3);
-    const { words } = play(classic(env), BANK_WORDS.length, env);
-    expect(new Set(ids(words)).size).toBe(BANK_WORDS.length);
+    const pool = tiered(15, 2, 2);
+    const env = testEnv(3, pool);
+    const { words } = play(classic(env), pool.length, env);
+    expect(new Set(ids(words)).size).toBe(pool.length);
     const t = tiers(words);
-    expect(t.slice(0, 5)).toEqual(Array(5).fill('easy'));
-    // Levels 6-7 take the two medium words; the rest of 6-15 falls back to easy, then to hard.
-    expect(t.slice(5, 7)).toEqual(['medium', 'medium']);
-    expect(t.slice(7, 12)).toEqual(Array(5).fill('easy'));
-    expect(t.slice(12)).toEqual(['hard', 'hard']);
+    expect(t.slice(0, 10)).toEqual(Array(10).fill('easy'));
+    // Levels 11-12 take the two medium words; the rest of 11-20 falls back to easy, then to hard.
+    expect(t.slice(10, 12)).toEqual(['medium', 'medium']);
+    expect(t.slice(12, 17)).toEqual(Array(5).fill('easy'));
+    expect(t.slice(17)).toEqual(['hard', 'hard']);
   });
 
   it('draws a boss round through drawBoss, over the whole category, and goes back to the schedule after it', () => {
@@ -597,9 +598,9 @@ describe('Classic', () => {
   });
 
   it('replaces a removed word at the tier of its level', () => {
-    const words = tiered(6, 10, 6);
+    const words = tiered(12, 10, 6);
     const env = testEnv(4, words);
-    const { doc } = play(classic(env), 6, env);
+    const { doc } = play(classic(env), 11, env);
     const gone = doc.run.current!.word;
     expect(gone.difficulty).toBe('medium');
     const out = reconcileContent(doc, { ...env, content: bankContent(words.filter((w) => w.id !== gone.id)) });
@@ -621,6 +622,32 @@ describe('Classic', () => {
     const tweaked = JSON.parse(serializeDoc(doc));
     tweaked.run.livesLost = lives + 1;
     expect(parseDoc(JSON.stringify(tweaked), 'filmy', 'classic').ok).toBe(false);
+  });
+
+  it('keeps a run saved with medium from 6 and hard from 16 on that timing, while a new run gets the later one', () => {
+    const env = testEnv(7, tiered(12, 12, 6));
+    const doc = classic(env);
+    const old: SlotDoc = {
+      ...doc,
+      rules: {
+        ...doc.rules,
+        draw: {
+          kind: 'schedule',
+          steps: [
+            { from: 1, tier: 'easy' },
+            { from: 6, tier: 'medium' },
+            { from: 16, tier: 'hard' },
+          ],
+        },
+      },
+    };
+    // Saved at level 5, loaded again, then played on across both of its old edges.
+    const before = play(roundtrip(old), 5, env);
+    const after = play(next(roundtrip(before.doc), env), 11, env);
+    expect(after.doc.rules.draw).toEqual(old.rules.draw);
+    expect(tiers([...before.words, ...after.words])).toEqual([...Array(5).fill('easy'), ...Array(10).fill('medium'), 'hard']);
+    const other = testEnv(7, tiered(12, 12, 6));
+    expect(tiers(play(classic(other), 6, other).words)).toEqual(Array(6).fill('easy'));
   });
 
   describe('validation of a saved schedule', () => {
@@ -682,23 +709,23 @@ describe('Classic', () => {
   describe('the start of a run', () => {
     const newRunFrom = (bag: SlotDoc['bag'], env: SessionEnv) => startDoc('filmy', 'classic', { bag, best: null }, env)!;
 
-    it('keeps levels 1-5 easy in every run, however many runs came before it (the 4th run no longer starts harder)', () => {
-      const env = testEnv(11);
+    it('keeps levels 1-10 easy in every run, however many runs came before it (the 4th run no longer starts harder)', () => {
+      const env = testEnv(11, tiered(25, 5, 5));
       let bag = emptyBag();
       for (let run = 1; run <= 8; run += 1) {
-        const played = play(noBosses(newRunFrom(bag, env)), 5, env);
-        expect(`run ${run}: ${tiers(played.words)}`).toBe(`run ${run}: ${Array(5).fill('easy')}`);
-        expect(new Set(ids(played.words)).size).toBe(5);
+        const played = play(noBosses(newRunFrom(bag, env)), 10, env);
+        expect(`run ${run}: ${tiers(played.words)}`).toBe(`run ${run}: ${Array(10).fill('easy')}`);
+        expect(new Set(ids(played.words)).size).toBe(10);
         bag = played.doc.bag;
       }
     });
 
     it('carries the bag while it still holds enough easy words, so a cycle finishes before it restarts', () => {
-      const env = testEnv(12);
-      const first = play(noBosses(newRunFrom(emptyBag(), env)), 5, env);
-      const second = play(noBosses(newRunFrom(first.doc.bag, env)), 5, env);
-      // Ten easy words, five used by the first run: the second run takes the other five.
-      expect(new Set([...ids(first.words), ...ids(second.words)]).size).toBe(10);
+      const env = testEnv(12, tiered(20, 5, 5));
+      const first = play(noBosses(newRunFrom(emptyBag(), env)), 10, env);
+      const second = play(noBosses(newRunFrom(first.doc.bag, env)), 10, env);
+      // Twenty easy words, ten used by the first run: the second run takes the other ten.
+      expect(new Set([...ids(first.words), ...ids(second.words)]).size).toBe(20);
     });
 
     it('starts a fresh cycle without handing back the word just played', () => {
@@ -710,19 +737,21 @@ describe('Classic', () => {
       }
     });
 
-    it('starts a fresh cycle when the carried bag holds only 4 unused easy words (levels 1-5 need 5)', () => {
-      const easy = BANK_WORDS.filter((w) => w.difficulty === 'easy').map((w) => w.id);
-      const doc = newRunFrom({ remaining: easy.slice(0, 4) }, testEnv(15));
+    it('starts a fresh cycle when the carried bag holds only 9 unused easy words (levels 1-10 need 10)', () => {
+      const words = tiered(15, 2, 2);
+      const nine = words.slice(0, 9).map((w) => w.id);
+      const doc = newRunFrom({ remaining: nine }, testEnv(15, words));
       expect(doc.run.current!.word.difficulty).toBe('easy');
       // The first word came from a full bag, so the rest of the bank is left in it.
-      expect(doc.bag.remaining).toHaveLength(BANK_WORDS.length - 1);
+      expect(doc.bag.remaining).toHaveLength(words.length - 1);
     });
 
-    it('keeps a carried bag that holds 5 unused easy words, and draws the first word from them', () => {
-      const five = BANK_WORDS.filter((w) => w.difficulty === 'easy').slice(0, 5).map((w) => w.id);
-      const doc = newRunFrom({ remaining: five }, testEnv(15));
-      expect(five).toContain(doc.run.current!.word.id);
-      expect(doc.bag.remaining).toHaveLength(4);
+    it('keeps a carried bag that holds 10 unused easy words, and draws the first word from them', () => {
+      const words = tiered(15, 2, 2);
+      const ten = words.slice(0, 10).map((w) => w.id);
+      const doc = newRunFrom({ remaining: ten }, testEnv(15, words));
+      expect(ten).toContain(doc.run.current!.word.id);
+      expect(doc.bag.remaining).toHaveLength(9);
     });
 
     it('keeps the last word out of a fresh cycle, for every seed, when the pool has only 2 easy words', () => {
@@ -734,14 +763,15 @@ describe('Classic', () => {
     });
 
     it('judges a tier smaller than the step by its own size', () => {
-      // Three easy words, fewer than the 5 levels of the first step: a bag holding all three is kept.
-      const env = testEnv(14, tiered(3, 5, 5));
+      // Eight easy words, fewer than the 10 levels of the first step: a bag holding all eight is kept.
+      const env = testEnv(14, tiered(8, 5, 5));
       const first = newRunFrom(emptyBag(), env);
-      expect(first.bag.remaining).toHaveLength(12);
-      const kept = newRunFrom({ remaining: ['e0', 'e1', 'e2', 'm0'] }, env);
-      expect(kept.bag.remaining).toHaveLength(3);
-      // Two unused easy words are fewer than the three there are: a fresh cycle.
-      expect(newRunFrom({ remaining: ['e0', 'e1', 'm0'] }, env).bag.remaining).toHaveLength(12);
+      expect(first.bag.remaining).toHaveLength(17);
+      const all = Array.from({ length: 8 }, (_, i) => `e${i}`);
+      const kept = newRunFrom({ remaining: [...all, 'm0'] }, env);
+      expect(kept.bag.remaining).toHaveLength(8);
+      // Seven unused easy words are fewer than the eight there are: a fresh cycle.
+      expect(newRunFrom({ remaining: [...all.slice(0, 7), 'm0'] }, env).bag.remaining).toHaveLength(17);
     });
   });
 });
@@ -1375,9 +1405,9 @@ describe('slot identity', () => {
   });
 
   // Serialized by `origin/main` (4177e3e), from `startDoc('filmy', mode, { bag: emptyBag(), best: null }, testEnv(5))`, re-pinned by #183
-  // (rules 3, `livesBackOnSolve`, Classic chips) and #31 (rules 4, the version number only). Their bytes must not change. The older bytes are in `v2Fixtures.ts`.
+  // (rules 3, `livesBackOnSolve`, Classic chips), #31 (rules 4, the version number only) and #278 (the Classic schedule's levels only). Their bytes must not change. The older bytes are in `v2Fixtures.ts`.
   const MAIN_MEDIUM = "{\"schema\":2,\"rulesVersion\":4,\"theme\":\"filmy\",\"mode\":\"medium\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":false,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\"],\"draw\":{\"kind\":\"bag\"}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"jab-we-met\",\"answer\":\"JAB WE MET\",\"difficulty\":\"medium\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"roja\",\"don-2\",\"dilwale\",\"golmaal\",\"koi-mil-gaya\",\"anari\",\"don\",\"bhoot\",\"sholay\",\"pk\",\"raaz\"],\"last\":\"jab-we-met\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
-  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":4,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":true,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":6,\"tier\":\"medium\"},{\"from\":16,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
+  const MAIN_CLASSIC = "{\"schema\":2,\"rulesVersion\":4,\"theme\":\"filmy\",\"mode\":\"classic\",\"difficulty\":\"medium\",\"runId\":\"run-1\",\"revision\":0,\"rules\":{\"config\":{\"lives\":{\"easy\":9,\"medium\":7,\"hard\":5},\"livesBackOnSolve\":2,\"ladder\":[{\"crore\":50,\"hits\":2},{\"crore\":100,\"hits\":4},{\"crore\":200,\"hits\":7},{\"crore\":500,\"hits\":11},{\"crore\":1000,\"hits\":16}],\"ladderExtension\":{\"gapGrowth\":5,\"croreSteps\":[1500,2000],\"croreEvery\":1000},\"startPowerUps\":[2,1,1,1],\"milestoneReward\":{\"slot\":0,\"amount\":1},\"removeWrongCount\":3,\"bossCandidates\":3},\"clues\":{\"showChips\":true,\"shownClues\":[\"clue\"],\"hiddenClues\":[\"extraClue\"]},\"pool\":[\"easy\",\"medium\",\"hard\"],\"draw\":{\"kind\":\"schedule\",\"steps\":[{\"from\":1,\"tier\":\"easy\"},{\"from\":11,\"tier\":\"medium\"},{\"from\":21,\"tier\":\"hard\"}]}},\"run\":{\"theme\":\"filmy\",\"difficulty\":\"medium\",\"hits\":0,\"livesLost\":0,\"powerUps\":[2,1,1,1],\"current\":{\"word\":{\"id\":\"anari\",\"answer\":\"ANARI\",\"difficulty\":\"easy\",\"chips\":[\"1998\",\"Romance\"],\"clue\":\"A clue\",\"extraClue\":\"An extra clue\",\"status\":\"draft\",\"category\":\"filmy\"},\"correct\":[],\"wrong\":[],\"undone\":[],\"removed\":[],\"revealed\":[],\"cluesRevealed\":0,\"isBoss\":false},\"status\":\"playing\",\"lastClub\":null},\"bag\":{\"remaining\":[\"devdas\",\"pk\",\"lagaan\",\"roja\",\"don-2\",\"dilwale\",\"raaz\",\"bhoot\",\"don\",\"koi-mil-gaya\",\"sholay\",\"jab-we-met\",\"golmaal\"],\"last\":\"anari\"},\"best\":null,\"bestAtStart\":null,\"terminal\":null}";
 
   it('writes a difficulty document and a Classic document byte for byte as before', () => {
     for (const [mode, literal] of [['medium', MAIN_MEDIUM], ['classic', MAIN_CLASSIC]] as const) {
