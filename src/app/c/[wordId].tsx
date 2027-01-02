@@ -137,7 +137,7 @@ function Challenge({ word, from }: { word: Word; from: string }) {
     const { Win, Lose } = theme.scenes;
     const facts = sceneFacts(run);
     content = (
-      <Screen theme={theme} testID="challenge-result">
+      <Screen theme={theme} scroll testID="challenge-result">
         <Header mark label={challenge.label} title={`${copy.name} · ${challenge.oneWord}`} onBack={home} backLabel={challenge.home} />
         <SceneBox
           artHeight={won ? 200 : 220}

@@ -51,7 +51,7 @@ export function MilestoneView({ theme, run, onKeepPlaying, onBack, share, rules,
   const category = themeCopy[word.category];
 
   return (
-    <Screen theme={theme} gap={compact ? 6 : 8} testID="milestone-screen">
+    <Screen theme={theme} gap={compact ? 6 : 8} scroll testID="milestone-screen">
       <Header
         label={level.headerLabel(runMode, category.label)}
         labelA11y={level.headerLabelA11y(runMode, category.name)}
