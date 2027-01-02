@@ -66,7 +66,7 @@ describe('ADVENTURE_RULES', () => {
     });
   });
 
-  it('turns medium at level 11 and hard at 21, later than Classic does', () => {
+  it('turns medium at level 11 and hard at 21, the same timing as Classic', () => {
     expect(ADVENTURE_RULES.schedule).toEqual([
       { from: 1, tier: 'easy' },
       { from: 11, tier: 'medium' },
@@ -74,8 +74,8 @@ describe('ADVENTURE_RULES', () => {
     ]);
     expect(CLASSIC_RULES.schedule).toEqual([
       { from: 1, tier: 'easy' },
-      { from: 6, tier: 'medium' },
-      { from: 16, tier: 'hard' },
+      { from: 11, tier: 'medium' },
+      { from: 21, tier: 'hard' },
     ]);
   });
 });

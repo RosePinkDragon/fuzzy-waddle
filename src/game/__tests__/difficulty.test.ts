@@ -40,11 +40,11 @@ describe('tierForLevel', () => {
 
   it.each<[number, Difficulty]>([
     [1, 'easy'],
-    [5, 'easy'],
-    [6, 'medium'],
-    [15, 'medium'],
-    [16, 'hard'],
-    [17, 'hard'],
+    [10, 'easy'],
+    [11, 'medium'],
+    [20, 'medium'],
+    [21, 'hard'],
+    [22, 'hard'],
     [1000, 'hard'],
   ])('level %i of the Classic schedule is %s', (level, tier) => {
     expect(tierForLevel(classic, level)).toBe(tier);
